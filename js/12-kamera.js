@@ -78,23 +78,23 @@ function cameraFailed(e){
   if(d.open)d.close();
   toast(e&&e.name==="NotAllowedError"
     ? "Kameran är blockerad. Tillåt kamera för sidan och försök igen."
-    : "Kunde inte starta kameran. Använd Välj en bild istället.");
+    : "Kunde inte starta kameran. Använd Välj bild i stället.");
 }
 async function openCamera(target){
   camTarget=target==="doc"?"doc":"photo";
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){
-    toast("Kameran går inte att använda här. Använd Välj en bild istället.");
+    toast("Kameran går inte att använda här. Använd Välj bild i stället.");
     return;
   }
   const ref=camTarget==="doc"?null:ghostReference();
   const g=$("camGhost");
   if(ref){
-    g.src=ref.data;
+    showPhoto(g,ref.id);
     g.style.display="block";
     $("camSliderRow").style.display="flex";
     $("camRefText").textContent="Spöke: "+formatDate(ref.date)+(ref.rootPhoto?" · rotbild":"");
   }else{
-    g.removeAttribute("src");
+    clearPhoto(g);
     g.style.display="none";
     $("camSliderRow").style.display="none";
     $("camRefText").textContent=camTarget==="doc"?"Ta en närbild av det skadade bladet":"Ingen tidigare bild att visa som spöke";
@@ -114,20 +114,20 @@ function takeShot(){
   c.toBlob(blob=>{
     if(!blob){toast("Kunde inte ta bilden");return}
     const file=new File([blob],"kamera-"+Date.now()+".jpg",{type:"image/jpeg"});
-    const url=URL.createObjectURL(blob);
     $("cameraDialog").close();
     if(camTarget==="doc"){
       docFile=file;
       $("docFileInput").value="";
-      showDocPreview(url);
+      showDocPreview(file);
       toast("Bilden är tagen. Spara dokumentationen för att behålla den.");
       return;
     }
     selectedFile=file;
+    selectedMany=[];
     $("photoFile").value="";
-    const pv=$("preview");
-    pv.src=url;
-    pv.style.display="block";
+    if(!editingPhotoId){$("photoDate").value=today();$("savePhoto").textContent="Lägg till bild"}
+    showPreview(file);
+    setPhotoHint("Bilden är tagen idag.");
     toast("Bilden är tagen. Tryck på spara för att lägga till den.");
   },"image/jpeg",.92);
 }

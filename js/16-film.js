@@ -35,7 +35,7 @@ function filmFrame(photo){
       resolve(c);
     };
     img.onerror=()=>reject(new Error("bild"));
-    img.src=imgSrc(photo);
+    photoUrl(photo.id).then(u=>{img.src=u},reject);
   });
 }
 function filmDraw(ctx,a,b,k,p,photo,day){
@@ -114,20 +114,6 @@ async function saveFilm(){
   const p=plants.find(x=>x.id===film.id),ext=film.blob.type.includes("mp4")?"mp4":"webm";
   const base=(p?p.name:"vaxt").replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"vaxt";
   await shareOrSave(film.blob,`${base}-film-${today()}.${ext}`,"Filmen sparades");
-}
-/* Delar filen via telefonens delaruta, eller laddar ner den om det inte går */
-async function shareOrSave(blob,name,ok){
-  const file=new File([blob],name,{type:blob.type});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:name});toast(ok);return true}
-    catch(e){if(e&&e.name==="AbortError")return false}
-  }
-  const url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download=name;
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),4000);
-  toast(ok);
-  return true;
 }
 $("filmMake").onclick=makeFilm;
 $("filmSave").onclick=saveFilm;

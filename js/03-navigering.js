@@ -17,7 +17,6 @@ function savedGroup(){
 function saveGroup(){
   try{localStorage.setItem(GROUP_KEY,activeGroup)}catch(e){}
 }
-const urlCache=new Map();
 const MON=["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"];
 
 function shortDate(v){
@@ -25,42 +24,6 @@ function shortDate(v){
   const [y,m,d]=v.split("-");
   return `${Number(d)} ${MON[Number(m)-1]} ${y}`;
 }
-function findPhoto(pid){
-  for(const p of plants){
-    const x=(p.photos||[]).find(q=>q.id===pid);
-    if(x)return x;
-    const d=(p.documents||[]).find(q=>q.id===pid&&q.damagePhoto);
-    if(d)return {id:d.id,data:d.damagePhoto};
-  }
-  return null;
-}
-/* Bilder visas via korta blob-adresser istället för enorma data-adresser i HTML-koden.
-   Om webbläsaren vägrar blob-adresser faller bilden tillbaka på data-adressen. */
-function imgSrc(photo){
-  try{
-    const c=urlCache.get(photo.id);
-    if(c&&c.data===photo.data)return c.url;
-    if(c)URL.revokeObjectURL(c.url);
-    const d=photo.data,comma=d.indexOf(",");
-    if(d.slice(0,5)!=="data:"||comma<0)return d;
-    const mime=d.slice(5,d.indexOf(";"))||"image/jpeg";
-    const bin=atob(d.slice(comma+1));
-    const arr=new Uint8Array(bin.length);
-    for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
-    const url=URL.createObjectURL(new Blob([arr],{type:mime}));
-    urlCache.set(photo.id,{data:photo.data,url});
-    return url;
-  }catch(e){return photo.data}
-}
-document.addEventListener("error",e=>{
-  const t=e.target;
-  if(t&&t.tagName==="IMG"&&t.dataset&&t.dataset.pid&&!t.dataset.fb){
-    t.dataset.fb="1";
-    const ph=findPhoto(t.dataset.pid);
-    if(ph)t.src=ph.data;
-  }
-},true);
-
 const ICONS={
   grid:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
   plus:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',

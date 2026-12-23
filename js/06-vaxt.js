@@ -228,10 +228,10 @@ function showFrame(i,opt={}){
   const ph=photos[i];
   ui.sel[p.id]=ph.id;
   const img=$("heroImg");
-  img.dataset.pid=ph.id;
-  delete img.dataset.fb;
-  img.src=imgSrc(ph);
+  showPhoto(img,ph.id);
   img.alt=`${p.name}, ${formatDate(ph.date)}`;
+  /* Läs in grannarna i förväg, så att det går att bläddra utan väntan */
+  [i+1,i-1,i+2].forEach(k=>{if(photos[k])photoUrl(photos[k].id).catch(()=>{})});
   const badges=[];
   if(ph.newLeaf)badges.push('<span class="chip lime">Nytt blad</span>');
   if(ph.newLeafPending)badges.push('<span class="chip glow">Blad på väg</span>');
@@ -298,7 +298,7 @@ function openPhotoById(plantId,photoId){
   const ph=(p&&p.photos||[]).find(x=>x.id===photoId);
   if(!ph)return;
   stopPlay();
-  openLightbox(ph.data,formatDate(ph.date)+(ph.rootPhoto?" · Rotbild":""),plantId,photoId,!!ph.rootPhoto);
+  openLightbox(ph.id,formatDate(ph.date)+(ph.rootPhoto?" · Rotbild":""),plantId,photoId,!!ph.rootPhoto);
 }
 function lightboxEdit(){
   const pid=lightboxPlantId,ph=lightboxPhotoId;
@@ -315,9 +315,7 @@ function paintCompare(photo,side){
   if(!photo)return;
   const S=side.toUpperCase();
   const img=$("cmp"+S);
-  img.dataset.pid=photo.id;
-  delete img.dataset.fb;
-  img.src=imgSrc(photo);
+  showPhoto(img,photo.id);
   $("cmpTag"+S).textContent=shortDate(photo.date)+(photo.newLeaf?" · nytt blad":"");
   const s=$("cmpSel"+S);
   if(s&&s.value!==photo.id)s.value=photo.id;

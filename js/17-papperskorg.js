@@ -32,7 +32,7 @@ async function trashErase(id){
   const p=trash.find(x=>x.id===id);
   if(!p)return;
   if(!(await ask({title:`Radera ${p.name}?`,text:"Alla bilder och all dokumentation försvinner. Det går inte att ångra.",ok:"Radera",danger:true})))return;
-  await eraseForever(id);
+  try{await eraseForever(id)}catch(e){toast("Kunde inte radera växten");return}
   renderTrash();
   toast("Växten raderades");
 }

@@ -11,14 +11,15 @@ $("documentationDialog").addEventListener("click",e=>{if(e.target===$("documenta
 
 (async()=>{
   try{
+    myRevision=readRevision()||"";
     await loadPlants();
-    await emptyOldTrash();
-    protectStorage();
     const h0=parseHash();
     activeGroup=h0.group;
     view=normView(h0.view);
     render();
     window.addEventListener("hashchange",syncView);
+    /* Städning får vänta tills första sidan syns */
+    setTimeout(()=>emptyOldTrash().then(sweepImages).then(protectStorage).catch(e=>console.warn(e)),1500);
   }catch(e){
     console.error(e);
     $("app").innerHTML=`<section class="welcome"><h1 class="display">Databasen startade inte</h1><p>Din webbläsare verkar blockera lokal lagring. Tillåt webbplatsdata och öppna filen i en vanlig flik, inte i privat läge.</p></section>`;

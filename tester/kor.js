@@ -17,7 +17,7 @@ const server=http.createServer((q,r)=>{
 const SHOTS=process.env.BILDER;
 const tests=[],only=process.argv[2];
 const test=(name,fn,opt={})=>tests.push({name,fn,opt});
-const eq=(a,b,m="")=>{if(JSON.stringify(a)!==JSON.stringify(b))throw new Error(`${m} fick ${JSON.stringify(a)}, väntade ${JSON.stringify(b)}`)};
+const eq=(a,b,m="")=>{if(JSON.stringify(a)!==JSON.stringify(b))throw new Error(`${m} fick ${String(JSON.stringify(a)).slice(0,300)}, väntade ${String(JSON.stringify(b)).slice(0,300)}`)};
 const ok=(v,m)=>{if(!v)throw new Error(m)};
 const load=async(p,s=seed())=>{await p.evaluate(async s=>{for(const x of s.plants)await put(x);await loadPlants();go("home")},s)};
 const text=(p,sel)=>p.evaluate(s=>document.querySelector(s)?.innerText??null,sel);
@@ -179,21 +179,57 @@ test("ta bort, återställ och släkt",async p=>{
 });
 test("papperskorgen töms efter 30 dagar",async p=>{
   const s=seed();s.plants[0].trashedAt=iso(-31);s.plants[1].parentId="albo1";s.plants[2].trashedAt=iso(-29);
-  await load(p,s);await p.reload();await p.waitForSelector(".tile");
+  await load(p,s);await p.reload();await p.waitForFunction(()=>trash.length===1);
   eq(await p.evaluate(()=>[trash.map(x=>x.id),plants.find(x=>x.id==="thai").parentId]),[["del"],null]);
 });
 /* ── Backup ── */
-test("backup ut och in ger samma data",async p=>{
-  await load(p);
-  const before=await p.evaluate(async()=>JSON.stringify(await getAll()));
+/* Allt innehåll i databasen, med bilderna som kontrollsummor, i fast ordning */
+const dump=p=>p.evaluate(async()=>{
+  const sort=v=>Array.isArray(v)?v.map(sort):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sort(v[k])])):v;
+  const out=[];
+  for(const x of await getAll()){
+    const im={};
+    for(const id of imageIds(x)){const b=await imageBlob(id);im[id]=b?b.type+":"+[...new Uint8Array(await crypto.subtle.digest("SHA-1",await b.arrayBuffer()))].join():null}
+    out.push(sort({x,im}));
+  }
+  return JSON.stringify(out);
+});
+const exportFile=async p=>{
   await p.evaluate(()=>{navigator.canShare=undefined;openBackupDialog()});
   const [d]=await Promise.all([p.waitForEvent("download"),p.click("#exportBackupBtn")]);
-  const f=path.join(os.tmpdir(),"vaxt-test-backup.json");await d.saveAs(f);
-  JSON.parse(fs.readFileSync(f,"utf8"));
-  await p.evaluate(async()=>{for(const x of await getAll())await remove(x.id);await loadPlants();localStorage.clear();render()});
-  await p.setInputFiles("#importFile",f);await p.click("#askOk");await p.waitForFunction(()=>plants.length===6);
-  eq(await p.evaluate(async()=>JSON.stringify(await getAll())),before);
+  const f=path.join(os.tmpdir(),"vaxt-test-backup.json");await d.saveAs(f);return f;
+};
+const wipe=p=>p.evaluate(async()=>{for(const x of await getAll())await remove(x.id);await loadPlants();localStorage.clear();render()});
+test("backup ut och in ger samma data och samma bilder",async p=>{
+  const s=seed();s.plants[0].documents[0].damagePhoto=s.plants[0].photos[0].data;s.plants[0].name=`Knepig "\\" } ] {"plants":[`;
+  await load(p,s);
+  const before=await dump(p),f=await exportFile(p);
+  const j=JSON.parse(fs.readFileSync(f,"utf8"));
+  eq([j.app,j.version,j.plants.length],["MonsteraTimeline",1,6]);
+  ok(j.plants.find(x=>x.id==="albo1").photos.every(x=>x.data.startsWith("data:image/")),"bilder saknas i filen");
+  await wipe(p);
+  eq(await p.evaluate(()=>withTx(FULL,"readonly",t=>t.objectStore(FULL).count())),0,"bilder kvar efter radering");
+  await p.setInputFiles("#importFile",f);await p.click("#askOk");await p.waitForFunction(()=>plants.length===6&&!$("backupDialog").open);
+  eq(await dump(p),before);
   ok(await p.evaluate(()=>!!getLastBackup()),"datum för backup sattes inte");
+});
+test("backup från gamla appen och ren lista går att läsa in",async p=>{
+  for(const c of [JSON.stringify(seed()),JSON.stringify(seed(),null,2),JSON.stringify(seed().plants)]){
+    await wipe(p);
+    await p.setInputFiles("#importFile",{name:"b.json",mimeType:"application/json",buffer:Buffer.from(c)});
+    await p.click("#askOk");await p.waitForFunction(()=>plants.length===6);
+    eq(await p.evaluate(()=>withTx(FULL,"readonly",t=>t.objectStore(FULL).count())),15);
+    await p.waitForFunction(()=>!$("backupDialog").open);
+  }
+});
+test("läsaren klarar att filen delas var som helst",async p=>{
+  const s=seed();s.plants=s.plants.slice(3,5);s.plants[0].name='å"\\"}]{["';s.plants[1].photos=[];
+  const c=JSON.stringify(s);
+  eq(await p.evaluate(async c=>{
+    const want=JSON.stringify(JSON.parse(c).plants),bad=[];
+    for(let n=1;n<80;n++){const got=[];for await(const x of readPlants(new Blob([c]),n))got.push(x);if(JSON.stringify(got)!==want)bad.push(n)}
+    return bad;
+  },c),[]);
 });
 test("backuppåminnelse visas och kan skjutas upp",async p=>{
   await load(p);ok(await text(p,".due-row.backup"),"saknas");
@@ -201,12 +237,127 @@ test("backuppåminnelse visas och kan skjutas upp",async p=>{
 });
 test("trasig backupfil avvisas",async p=>{
   await load(p);
-  for(const c of ["inte json","{}",'{"plants":[{"id":1}]}',"[]"]){
+  for(const c of ["inte json","{}",JSON.stringify(seed()).slice(0,-40),'{"plants":[{"id":1}]}',"[]"]){
     await p.evaluate(()=>$("toast").textContent="");
     await p.setInputFiles("#importFile",{name:"x.json",mimeType:"application/json",buffer:Buffer.from(c)});
     await p.waitForFunction(()=>$("toast").textContent!=="");
   }
   eq(await p.evaluate(()=>plants.length),6);
+});
+/* ── Lagring ── */
+test("databas från version 1 flyttas över",async p=>{
+  const s=seed();
+  await p.evaluate(async s=>{
+    (await openDB()).close();dbConn=null;
+    await new Promise((r,j)=>{const q=indexedDB.deleteDatabase(DB_NAME);q.onsuccess=r;q.onerror=j;q.onblocked=j});
+    await new Promise((r,j)=>{const q=indexedDB.open(DB_NAME,1);q.onupgradeneeded=()=>q.result.createObjectStore("plants",{keyPath:"id"});
+      q.onsuccess=()=>{const t=q.result.transaction("plants","readwrite");s.plants.forEach(x=>t.objectStore("plants").put(x));t.oncomplete=()=>{q.result.close();r()}};q.onerror=j});
+  },s);
+  await p.reload();await p.waitForSelector(".tile");
+  eq(await p.evaluate(async()=>[(await getAll()).some(x=>(x.photos||[]).some(q=>q.data)),await withTx(FULL,"readonly",t=>t.objectStore(FULL).count()),await withTx(THUMB,"readonly",t=>t.objectStore(THUMB).count())]),[false,15,15]);
+  await p.waitForFunction(()=>[...document.querySelectorAll(".tile img")].every(i=>i.src.startsWith("blob:")&&i.naturalWidth>100));
+});
+test("trasiga uppgifter stoppar inte appen",async p=>{
+  await p.evaluate(async()=>{
+    const bad=[{id:"b1"},{id:"b2",name:"Utan datum",photos:[{id:"q1",data:"data:image/png;base64,%%%"},null,{date:"igår"}],documents:"x",cutting:{startDate:null},water:{every:"x"},sale:"nej",info:3,parentId:"');alert(1)//"},{id:"b3",name:"Slinga",parentId:"b3",createdAt:"2026-13-45"}];
+    await withTx(STORE,"readwrite",t=>{bad.forEach(x=>t.objectStore(STORE).put(x))});
+  });
+  await p.reload();await p.waitForFunction(()=>plants.length===3);
+  for(const v of ["b1","b2","b3","stats","sale","home"]){await p.evaluate(v=>go(v),v);await p.waitForTimeout(30)}
+  await p.evaluate(()=>openTree());await p.evaluate(()=>$("treeDialog").close());
+  await p.evaluate(()=>go("b2"));await p.click(".ql-btn >> text=Beskuren");await p.waitForSelector(".ql-btn.on");
+  eq(await p.evaluate(async()=>(await getAll()).find(x=>x.id==="b2").photos[0].data),"data:image/png;base64,%%%","trasig bild ska lämnas orörd");
+});
+test("fullt minne ger besked och skärmen visar det som är sparat",async p=>{
+  await load(p);await p.evaluate(()=>go("albo1"));
+  await p.evaluate(()=>{const o=IDBObjectStore.prototype.put;window._put=o;IDBObjectStore.prototype.put=function(){throw new DOMException("fullt","QuotaExceededError")}});
+  await p.click(".ql-btn >> text=Vattnad");
+  await p.waitForFunction(()=>/slut på utrymme/.test($("toast").textContent));
+  await p.waitForFunction(()=>!document.querySelector(".ql-btn.on"));
+  await p.evaluate(()=>{IDBObjectStore.prototype.put=window._put});
+  await p.click(".ql-btn >> text=Vattnad");await p.waitForSelector(".ql-btn.on");
+});
+test("tappad databasanslutning öppnas igen",async p=>{
+  await load(p);await p.evaluate(async()=>{(await openDB()).close()});
+  await p.evaluate(()=>go("albo1"));await p.click(".ql-btn >> text=Vattnad");await p.waitForSelector(".ql-btn.on");
+});
+test("snabba tryck efter varandra tappar inget",async p=>{
+  await load(p);await p.evaluate(async()=>{go("albo1");await Promise.all(["watered","fertilized","repotted","pruned"].map(k=>quickLog("albo1",k)))});
+  eq(await p.evaluate(async()=>{const d=(await getAll()).find(x=>x.id==="albo1").documents.filter(x=>x.quick);return [d.length,d[0].watered&&d[0].fertilized&&d[0].repotted&&d[0].pruned]}),[1,true]);
+});
+test("skötsel skriver inte om bilderna",async p=>{
+  await load(p);await p.evaluate(()=>go("albo1"));
+  const n=await p.evaluate(async()=>{let n=0;const o=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...a){if(this.name!=="plants")n++;return o.apply(this,a)};await quickLog("albo1","watered");return n});
+  eq(n,0);
+});
+test("ny dag visas utan omstart",async p=>{
+  await load(p);
+  await p.evaluate(()=>{const o=today;const d=plusDays(o(),3);window.today=today=()=>d;return refreshIfOld()});
+  ok((await text(p,"#app")).includes("23 dagar gammal"),"gammal dag visas");
+});
+/* ── Bilder ── */
+const jpegWithDate=async(p,day)=>{
+  const b=Buffer.from(await p.evaluate(async()=>{const c=document.createElement("canvas");c.width=300;c.height=400;const x=c.getContext("2d");x.fillStyle="#2f7a4f";x.fillRect(0,0,300,400);return c.toDataURL("image/jpeg").split(",")[1]}),"base64");
+  if(!day)return b;
+  const t=Buffer.alloc(64);t.write("MM\0*",0,"latin1");t.writeUInt32BE(8,4);t.writeUInt16BE(1,8);t.writeUInt16BE(0x8769,10);t.writeUInt16BE(4,12);t.writeUInt32BE(1,14);t.writeUInt32BE(26,18);
+  t.writeUInt16BE(1,26);t.writeUInt16BE(0x9003,28);t.writeUInt16BE(2,30);t.writeUInt32BE(20,32);t.writeUInt32BE(44,36);t.write(day.replace(/-/g,":")+" 10:11:12",44,"latin1");
+  const ex=Buffer.concat([Buffer.from("Exif\0\0","latin1"),t]),h=Buffer.alloc(4);h.writeUInt16BE(0xFFE1,0);h.writeUInt16BE(ex.length+2,2);
+  return Buffer.concat([b.subarray(0,2),h,ex,b.subarray(2)]);
+};
+test("datum hämtas ur bilden",async p=>{
+  await load(p);await p.evaluate(()=>{go("albo1");openPhotoDialog("albo1")});
+  await p.setInputFiles("#photoFile",{name:"a.jpg",mimeType:"image/jpeg",buffer:await jpegWithDate(p,"2026-03-04")});
+  await p.waitForFunction(()=>$("photoDate").value==="2026-03-04");
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"dialog-bild.png")});
+  await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);
+  eq(await p.evaluate(()=>currentPlant().photos.filter(x=>x.date==="2026-03-04").length),1);
+});
+test("flera bilder på en gång får rätt datum",async p=>{
+  await load(p);await p.evaluate(()=>{go("del");openPhotoDialog("del")});
+  const f=[];for(const d of ["2026-01-02","2026-02-03",null])f.push({name:d+".jpg",mimeType:"image/jpeg",buffer:await jpegWithDate(p,d)});
+  f.push({name:"trasig.jpg",mimeType:"image/jpeg",buffer:Buffer.from("nej")});
+  await p.setInputFiles("#photoFile",f);eq(await text(p,"#savePhoto"),"Lägg till 4 bilder");
+  await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);
+  ok((await toastText(p)).includes("3 bilder lades till, 1 gick inte"),await toastText(p));
+  eq(await p.evaluate(()=>mainPhotos(currentPlant()).map(x=>x.date)),["2026-01-02","2026-02-03",iso(-90),iso(-50),iso(-20),iso(0)]);
+});
+test("byta ut och ta bort bild",async p=>{
+  await load(p);await p.evaluate(()=>go("del"));await p.click(".frame-meta .link-btn");
+  await p.setInputFiles("#photoFile",{name:"b.jpg",mimeType:"image/jpeg",buffer:await jpegWithDate(p)});
+  await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);
+  eq(await p.evaluate(async()=>(await imageBlob("e3")).type),"image/jpeg");
+  await p.click(".frame-meta .link-btn");await p.click("#deletePhotoBtn");await p.click("#deletePhotoBtn");
+  await p.waitForFunction(()=>!$("photoDialog").open);
+  eq(await p.evaluate(async()=>[currentPlant().photos.length,await imageBlob("e3")]),[2,null]);
+  await p.evaluate(()=>openPhotoDialog("del"));eq(await p.evaluate(()=>$("deletePhotoBtn").style.background),"");
+});
+test("skadat blad: bild sparas, visas och försvinner",async p=>{
+  await load(p);await p.evaluate(()=>{go("del");openDocumentationDialog("del")});
+  await p.setInputFiles("#docFileInput",{name:"b.jpg",mimeType:"image/jpeg",buffer:await jpegWithDate(p)});
+  await p.click("#saveDocumentation");await p.waitForSelector(".dmg-thumb");
+  await p.click(".dmg-thumb");await p.waitForFunction(()=>$("lightboxImg").naturalWidth===300);await p.click(".lightbox-close");
+  await p.click(".log-item .danger");await p.click("#askOk");await p.waitForFunction(()=>!document.querySelector(".dmg-thumb"));
+  eq(await p.evaluate(()=>withTx(FULL,"readonly",t=>t.objectStore(FULL).count())),15);
+});
+test("bildvisaren: bläddra, zooma och stäng",async p=>{
+  await load(p);await p.evaluate(()=>go("albo1"));await p.click("#heroImg");
+  await p.waitForFunction(()=>$("lightboxImg").naturalWidth>100);
+  const d=await text(p,"#lightboxDate");await p.keyboard.press("ArrowLeft");ok(d!==await text(p,"#lightboxDate"),"bläddrade inte");
+  await p.waitForFunction(()=>$("lightboxImg").src.startsWith("blob:"));
+  const b=await p.locator("#lightboxImg").boundingBox(),x=b.x+b.width/3,y=b.y+b.height/3;
+  await p.mouse.dblclick(x,y);eq(await p.evaluate(()=>lbZoom.s),2.5);
+  const now=await text(p,"#lightboxDate");
+  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x-120,y,{steps:4});await p.mouse.up();
+  eq(await text(p,"#lightboxDate"),now,"får inte bläddra när bilden är inzoomad");
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"zoom.png")});
+  await p.mouse.dblclick(x,y);eq(await p.evaluate(()=>lbZoom.s),1);
+  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+120,y,{steps:4});await p.mouse.up();
+  ok(await text(p,"#lightboxDate")!==now,"svep bläddrar");
+  await p.keyboard.press("Escape");eq(await p.evaluate(()=>$("lightbox").classList.contains("show")),false);
+});
+test("uppspelning går till sista bilden",async p=>{
+  await load(p);await p.evaluate(()=>go("del"));await p.click("#playBtn");
+  await p.waitForFunction(()=>!ui.playTimer,null,{timeout:6000});eq(await text(p,"#heroDay"),"Dag 70");
 });
 /* ── Film ── */
 test("film av tidslinjen",async p=>{

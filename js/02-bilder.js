@@ -25,6 +25,7 @@ let deletePhotoArmed = false;
 function openDocumentationDialog(id){
   activePlantId=id;
   $("docDate").value=today();
+  $("docDate").max=today();
   ["docHeight","docLeaves","docShoots","docLargestLeaf","docPpfd","docHumidity","docTemperature","docNote"]
     .forEach(x=>$(x).value="");
   ["docWatered","docFertilized","docRepotted","docPruned"].forEach(x=>$(x).checked=false);
@@ -37,7 +38,7 @@ async function saveDocumentation(){
   if(!plant)return;
   const doc={
     id:uid(),
-    date:$("docDate").value||today(),
+    date:pastDate($("docDate").value),
     height:$("docHeight").value.trim(),
     leaves:$("docLeaves").value.trim(),
     shoots:$("docShoots").value.trim(),
@@ -66,42 +67,156 @@ async function saveDocumentation(){
   toast("Dokumentationen sparades");
 }
 
-let lightboxPlantId=null, lightboxPhotoId=null, lightboxRoot=false, lightboxTouchX=0;
-function openLightbox(src,dateText,plantId=null,photoId=null,isRoot=false){
-  const box=$("lightbox"); $("lightboxImg").src=src; $("lightboxDate").textContent=dateText||"";
-  lightboxPlantId=plantId; lightboxPhotoId=photoId; lightboxRoot=isRoot; box.classList.toggle("single",!plantId); box.classList.add("show");
+/* Datum framåt i tiden skulle hamna fel i tidslinjen och i alla dagräkningar */
+function pastDate(v){return goodDate(v)&&v<=today()?v:today()}
+
+/* ───────── Bildvisaren: bläddra, nyp för att zooma, dubbeltryck ───────── */
+let lightboxPlantId=null, lightboxPhotoId=null, lightboxRoot=false;
+const lbZoom={s:1,x:0,y:0,pts:new Map(),dist:0,mid:null,startX:0,startY:0,moved:false,lastTap:0};
+function openLightbox(id,dateText,plantId=null,photoId=null,isRoot=false){
+  const box=$("lightbox");
+  clearPhoto($("lightboxImg"));
+  resetZoom();
+  showPhoto($("lightboxImg"),id);
+  $("lightboxDate").textContent=dateText||"";
+  lightboxPlantId=plantId; lightboxPhotoId=photoId; lightboxRoot=isRoot;
+  box.classList.toggle("single",!plantId);
+  box.classList.add("show");
+  warmLightbox();
 }
 function lightboxPhotos(){
   const p=plants.find(x=>x.id===lightboxPlantId);
   return (p?.photos||[]).filter(x=>!!x.rootPhoto===!!lightboxRoot).sort((a,b)=>a.date.localeCompare(b.date));
 }
+function warmLightbox(){
+  const arr=lightboxPhotos(),i=arr.findIndex(x=>x.id===lightboxPhotoId);
+  if(i>=0)[i+1,i-1].forEach(k=>{if(arr[k])photoUrl(arr[k].id).catch(()=>{})});
+}
 function moveLightbox(dir){
   const arr=lightboxPhotos(), i=arr.findIndex(x=>x.id===lightboxPhotoId);
   if(i<0)return; const next=arr[i+dir]; if(!next)return;
-  lightboxPhotoId=next.id; $("lightboxImg").src=next.data; $("lightboxDate").textContent=formatDate(next.date)+(lightboxRoot?" · Rotbild":"");
+  lightboxPhotoId=next.id;
+  resetZoom();
+  showPhoto($("lightboxImg"),next.id);
+  $("lightboxDate").textContent=formatDate(next.date)+(lightboxRoot?" · Rotbild":"");
+  warmLightbox();
 }
-function closeLightbox(){ $("lightbox").classList.remove("show"); $("lightboxImg").removeAttribute("src"); lightboxPlantId=null; lightboxPhotoId=null; }
+function closeLightbox(){
+  $("lightbox").classList.remove("show");
+  clearPhoto($("lightboxImg"));
+  resetZoom();
+  lightboxPlantId=null; lightboxPhotoId=null;
+}
+function resetZoom(){Object.assign(lbZoom,{s:1,x:0,y:0,dist:0,mid:null,moved:false});lbZoom.pts.clear();paintZoom()}
+function paintZoom(){
+  const img=$("lightboxImg"),z=lbZoom;
+  /* Bilden får aldrig dras så långt att den försvinner */
+  const mx=img.offsetWidth*(z.s-1)/2,my=img.offsetHeight*(z.s-1)/2;
+  z.x=Math.max(-mx,Math.min(mx,z.x));z.y=Math.max(-my,Math.min(my,z.y));
+  img.style.transform=z.s===1?"":`translate(${z.x}px,${z.y}px) scale(${z.s})`;
+}
+function zoomTo(s,cx,cy){
+  const z=lbZoom,r=$("lightboxImg").getBoundingClientRect(),n=Math.max(1,Math.min(5,s));
+  const dx=cx-(r.left+r.width/2),dy=cy-(r.top+r.height/2);
+  z.x-=dx*(n/z.s-1);z.y-=dy*(n/z.s-1);z.s=n;
+  paintZoom();
+}
+$("lightboxImg").addEventListener("pointerdown",e=>{
+  const z=lbZoom;
+  z.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  try{e.target.setPointerCapture(e.pointerId)}catch(_){}
+  if(z.pts.size===1){z.startX=e.clientX;z.startY=e.clientY;z.moved=false}
+  z.dist=0;
+});
+$("lightboxImg").addEventListener("pointermove",e=>{
+  const z=lbZoom,was=z.pts.get(e.pointerId);
+  if(!was)return;
+  z.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(z.pts.size===2){
+    const [a,b]=[...z.pts.values()],dist=Math.hypot(a.x-b.x,a.y-b.y),mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    if(z.dist){z.x+=mid.x-z.mid.x;z.y+=mid.y-z.mid.y;zoomTo(z.s*dist/z.dist,mid.x,mid.y)}
+    z.dist=dist;z.mid=mid;z.moved=true;
+  }else if(z.s>1){
+    z.x+=e.clientX-was.x;z.y+=e.clientY-was.y;z.moved=true;paintZoom();
+  }
+});
+function lbUp(e){
+  const z=lbZoom,one=z.pts.size===1;
+  if(!z.pts.delete(e.pointerId))return;
+  z.dist=0;
+  if(!one||e.type==="pointercancel")return;
+  const dx=e.clientX-z.startX,dy=e.clientY-z.startY;
+  if(z.s===1&&!z.moved&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){moveLightbox(dx<0?1:-1);return}
+  if(Math.hypot(dx,dy)<12&&!z.moved){
+    const now=performance.now();
+    if(now-z.lastTap<320){z.lastTap=0;if(z.s>1){resetZoom()}else zoomTo(2.5,e.clientX,e.clientY)}
+    else z.lastTap=now;
+  }
+}
+["pointerup","pointercancel"].forEach(n=>$("lightboxImg").addEventListener(n,lbUp));
 $("lightbox").addEventListener("click",function(e){if(e.target===this)closeLightbox()});
 $("lightboxImg").addEventListener("click",e=>e.stopPropagation());
+$("lightboxImg").addEventListener("dragstart",e=>e.preventDefault());
 $("lightbox").querySelector(".lightbox-close").addEventListener("click",e=>{e.stopPropagation();closeLightbox()});
-$("lightboxImg").addEventListener("touchstart",e=>{lightboxTouchX=e.changedTouches[0].screenX},{passive:true});
-$("lightboxImg").addEventListener("touchend",e=>{const dx=e.changedTouches[0].screenX-lightboxTouchX;if(Math.abs(dx)>45)moveLightbox(dx<0?1:-1)},{passive:true});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLightbox();if(e.key==="ArrowLeft")moveLightbox(-1);if(e.key==="ArrowRight")moveLightbox(1)});
+document.addEventListener("keydown",e=>{
+  if(!$("lightbox").classList.contains("show"))return;
+  if(e.key==="Escape")closeLightbox();
+  if(e.key==="ArrowLeft")moveLightbox(-1);
+  if(e.key==="ArrowRight")moveLightbox(1);
+});
 
+/* ───────── Datum ur bilden ─────────
+   Läser när bilden togs ur filens EXIF-uppgifter, så att gamla bilder hamnar rätt i tidslinjen */
+async function photoTakenDate(file){
+  try{
+    const v=new DataView(await file.slice(0,262144).arrayBuffer());
+    if(v.getUint16(0)!==0xFFD8)return null;
+    for(let o=2;o+10<v.byteLength;){
+      const mark=v.getUint16(o),len=v.getUint16(o+2);
+      if(mark===0xFFE1&&v.getUint32(o+4)===0x45786966)return exifDay(v,o+10);
+      if(mark<0xFF00||mark===0xFFDA||len<2)break;
+      o+=2+len;
+    }
+  }catch(e){}
+  return null;
+}
+function exifDay(v,t){
+  const le=v.getUint16(t)===0x4949,u16=o=>v.getUint16(t+o,le),u32=o=>v.getUint32(t+o,le);
+  const find=(dir,tag)=>{
+    for(let i=0,n=u16(dir);i<n;i++){const e=dir+2+i*12;if(u16(e)===tag)return e}
+    return 0;
+  };
+  const first=u32(4),sub=find(first,0x8769);
+  const e=(sub&&find(u32(sub+8),0x9003))||find(first,0x0132);
+  if(!e)return null;
+  let s="";
+  for(let i=0,o=u32(e+8);i<10;i++)s+=String.fromCharCode(v.getUint8(t+o+i));
+  const day=s.replace(/:/g,"-");
+  return goodDate(day)&&day>="1990-01-01"&&day<=today()?day:null;
+}
+
+/* ───────── Lägga till och ändra bilder ───────── */
+let selectedMany=[];
+function setPhotoHint(t){$("photoHint").textContent=t}
 function openPhotoDialog(id,isRoot=false){
   activePlantId=id;
   editingPhotoId=null;
   selectedFile=null;
+  selectedMany=[];
   $("photoFile").value="";
+  $("photoFile").multiple=true;
+  $("photoDate").max=today();
   $("photoDate").value=today();
   $("newLeaf").checked=false;
   $("newLeafPending").checked=false;
   $("rootPhoto").checked=!!isRoot;
   $("photoNote").value="";
   $("photoDialogTitle").textContent=isRoot ? "Ny rotbild" : "Ny bild";
+  $("savePhoto").textContent="Lägg till bild";
+  setPhotoHint("Datumet hämtas från bilden om det finns, annars blir det dagens. Du kan välja flera bilder samtidigt.");
   deletePhotoArmed=false;
   resetDeletePhotoBtn("none");
-  $("preview").style.display="none";
+  hidePreview();
   $("photoDialog").showModal();
 }
 function editPhoto(plantId,photoId){
@@ -111,15 +226,21 @@ function editPhoto(plantId,photoId){
   activePlantId=plantId;
   editingPhotoId=photoId;
   selectedFile=null;
+  selectedMany=[];
   $("photoFile").value="";
+  $("photoFile").multiple=false;
+  $("photoDate").max=today();
   $("photoDate").value=photo.date;
   $("newLeaf").checked=!!photo.newLeaf;
   $("newLeafPending").checked=!!photo.newLeafPending;
   $("rootPhoto").checked=!!photo.rootPhoto;
   $("photoNote").value=photo.note||"";
-  $("preview").src=photo.data;
+  clearPhoto($("preview"));
+  showPhoto($("preview"),photo.id);
   $("preview").style.display="block";
   $("photoDialogTitle").textContent=photo.rootPhoto ? "Redigera rotbild" : "Redigera bild";
+  $("savePhoto").textContent="Spara";
+  setPhotoHint("Välj en ny bild bara om du vill byta ut den här.");
   deletePhotoArmed=false;
   resetDeletePhotoBtn("inline-block");
   $("deletePhotoBtn").onclick=()=>deletePhotoFromDialog(plantId,photoId);
@@ -133,76 +254,102 @@ function resetDeletePhotoBtn(display){
   b.style.color="";
   b.textContent="Ta bort bild";
 }
+let previewUrl=null;
+function showPreview(file){
+  const pv=$("preview");
+  if(previewUrl)URL.revokeObjectURL(previewUrl);
+  previewUrl=URL.createObjectURL(file);
+  clearPhoto(pv);
+  pv.src=previewUrl;
+  pv.style.display="block";
+}
+function hidePreview(){
+  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
+  clearPhoto($("preview"));
+  $("preview").style.display="none";
+}
 function closePhotoDialog(){
   $("photoDialog").close();
+}
+$("photoDialog").addEventListener("close",()=>{
   editingPhotoId=null;
   deletePhotoArmed=false;
-}
-$("photoFile").addEventListener("change",e=>{
-  selectedFile=e.target.files[0] || null;
-  if(!selectedFile)return;
-  const reader=new FileReader();
-  reader.onload=()=>{$("preview").src=reader.result;$("preview").style.display="block"};
-  reader.readAsDataURL(selectedFile);
+  selectedFile=null;
+  selectedMany=[];
+  hidePreview();
 });
-function resizeImage(file,maxSide=1800,quality=.88){
-  return new Promise((resolve,reject)=>{
-    const reader=new FileReader();
-    reader.onerror=reject;
-    reader.onload=()=>{
-      const img=new Image();
-      img.onload=()=>{
-        const scale=Math.min(1,maxSide/Math.max(img.width,img.height));
-        const canvas=document.createElement("canvas");
-        canvas.width=Math.round(img.width*scale);
-        canvas.height=Math.round(img.height*scale);
-        canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-        resolve(canvas.toDataURL("image/jpeg",quality));
-      };
-      img.onerror=reject;
-      img.src=reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
+$("photoFile").addEventListener("change",async e=>{
+  const files=[...e.target.files];
+  if(!files.length)return;
+  if(files.length>1){
+    selectedMany=files;
+    selectedFile=null;
+    hidePreview();
+    $("savePhoto").textContent=`Lägg till ${files.length} bilder`;
+    setPhotoHint(`${files.length} bilder är valda. Varje bild får datumet då den togs. Saknas det används datumet nedan.`);
+    return;
+  }
+  selectedMany=[];
+  selectedFile=files[0];
+  showPreview(selectedFile);
+  if(editingPhotoId)return;
+  $("savePhoto").textContent="Lägg till bild";
+  const file=selectedFile,day=await photoTakenDate(file);
+  if(selectedFile!==file)return;
+  if(day)$("photoDate").value=day;
+  setPhotoHint(day?`Bilden togs ${formatDate(day)}.`:"Bilden saknar datum, så dagens datum används. Ändra om det är fel.");
+});
 async function savePhoto(){
-  const plant=plants.find(p=>p.id===activePlantId);
-  if(!plant)return;
+  const plant=plants.find(p=>p.id===activePlantId),btn=$("savePhoto");
+  if(!plant||btn.disabled)return;
+  const editing=editingPhotoId,file=selectedFile,many=selectedMany;
+  if(!editing&&!file&&!many.length){toast("Välj en bild först");return}
+  const label=btn.textContent;
+  btn.disabled=true;
   try{
-    plant.photos=plant.photos||[];
-    if(editingPhotoId){
-      const photo=plant.photos.find(x=>x.id===editingPhotoId);
+    const fields={newLeaf:$("newLeaf").checked,newLeafPending:$("newLeafPending").checked,rootPhoto:$("rootPhoto").checked,note:$("photoNote").value.trim()};
+    if(editing){
+      const photo=plant.photos.find(x=>x.id===editing);
       if(!photo)return;
-      if(selectedFile) photo.data=await resizeImage(selectedFile);
-      photo.date=$("photoDate").value||today();
-      photo.newLeaf=$("newLeaf").checked;
-      photo.newLeafPending=$("newLeafPending").checked;
-      photo.rootPhoto=$("rootPhoto").checked;
-      photo.note=$("photoNote").value.trim();
+      if(file)photo.data=await resizeImage(file);
+      Object.assign(photo,fields,{date:pastDate($("photoDate").value)});
       await put(plant);
       closePhotoDialog();
       render();
       toast("Bilden uppdaterades");
       return;
     }
-    if(!selectedFile){toast("Välj en bild först");return}
-    const data=await resizeImage(selectedFile);
-    plant.photos.push({
-      id:uid(),
-      date:$("photoDate").value||today(),
-      data,
-      newLeaf:$("newLeaf").checked,
-      newLeafPending:$("newLeafPending").checked,
-      rootPhoto:$("rootPhoto").checked,
-      note:$("photoNote").value.trim()
-    });
-    const added=plant.photos[plant.photos.length-1];
+    if(many.length){await saveMany(plant,many,fields,btn);return}
+    const added=Object.assign({id:uid(),date:pastDate($("photoDate").value),data:await resizeImage(file)},fields);
+    plant.photos.push(added);
     if(added.rootPhoto)ui.open.roots=true;else ui.sel[plant.id]=added.id;
     await put(plant);
     closePhotoDialog();
     render();
     toast("Bilden lades till");
-  }catch(e){toast("Kunde inte läsa bilden")}
+  }catch(e){
+    if(!e||!e.shown)toast("Kunde inte läsa bilden");
+  }finally{
+    btn.disabled=false;
+    if($("photoDialog").open)btn.textContent=label;
+  }
+}
+/* Flera bilder sparas en i taget. Går något fel ligger de tidigare bilderna ändå kvar. */
+async function saveMany(plant,files,fields,btn){
+  const fallback=pastDate($("photoDate").value);
+  let done=0,failed=0;
+  for(const f of files){
+    btn.textContent=`Sparar ${done+failed+1} av ${files.length}`;
+    let data;
+    try{data=await resizeImage(f)}catch(e){failed++;continue}
+    plant.photos.push(Object.assign({id:uid(),date:(await photoTakenDate(f))||fallback,data},fields,{newLeaf:false,newLeafPending:false}));
+    await put(plant);
+    done++;
+  }
+  if(fields.rootPhoto)ui.open.roots=true;else delete ui.sel[plant.id];
+  closePhotoDialog();
+  render();
+  toast(failed?`${done} bilder lades till, ${failed} gick inte att läsa`:`${plural(done,"bild","bilder")} lades till`);
 }
 async function deletePhotoFromDialog(plantId,photoId){
   const btn=$("deletePhotoBtn");
@@ -213,23 +360,12 @@ async function deletePhotoFromDialog(plantId,photoId){
     btn.style.color="#fff";
     return;
   }
-
   const plant=plants.find(p=>p.id===plantId);
   if(!plant)return;
-
   plant.photos=(plant.photos||[]).filter(x=>x.id!==photoId);
   await put(plant);
-
-  deletePhotoArmed=false;
+  await dropImage(photoId);
   closePhotoDialog();
   render();
   toast("Bilden togs bort");
-}
-async function deletePhoto(plantId,photoId){
-  const plant=plants.find(p=>p.id===plantId);
-  if(!plant)return;
-  if(!confirm("Ta bort den här bilden?"))return;
-  plant.photos=plant.photos.filter(x=>x.id!==photoId);
-  await put(plant);
-  render();
 }

@@ -93,6 +93,7 @@ async function deleteDocumentation(plantId,docId){
   if(!yes)return;
   plant.documents=(plant.documents||[]).filter(x=>x.id!==docId);
   await put(plant);
+  if(doc&&doc.damagePhoto)await dropImage(docId);
   render();
   toast("Dokumentationen togs bort");
 }
@@ -100,23 +101,27 @@ async function deleteDocumentation(plantId,docId){
 /* ───────── Skadat blad: bild som bara hör till dokumentationen ───────── */
 /* Bilden sparas på dokumentposten (damagePhoto) och inte i plant.photos, så den
    syns aldrig i tidslinjen, uppspelningen, jämförelsen, påminnelsen eller bildräknaren. */
-function docPhoto(d){return {id:d.id,data:d.damagePhoto}}
+function docPhoto(d){return {id:d.id}}
 function openDocPhoto(plantId,docId){
   const p=plants.find(x=>x.id===plantId);
   const d=p&&(p.documents||[]).find(x=>x.id===docId);
   if(!d||!d.damagePhoto)return;
   stopPlay();
-  openLightbox(d.damagePhoto,formatDate(d.date)+" · Skadat blad");
+  openLightbox(d.id,formatDate(d.date)+" · Skadat blad");
 }
 let docFile=null;
-function showDocPreview(src){
+let docPreviewUrl=null;
+function showDocPreview(file){
   const pv=$("docPreview");
-  pv.src=src;
+  if(docPreviewUrl)URL.revokeObjectURL(docPreviewUrl);
+  docPreviewUrl=URL.createObjectURL(file);
+  pv.src=docPreviewUrl;
   pv.style.display="block";
   $("docPhotoClear").style.display="";
 }
 function resetDocPhoto(){
   docFile=null;
+  if(docPreviewUrl){URL.revokeObjectURL(docPreviewUrl);docPreviewUrl=null}
   $("docFileInput").value="";
   const pv=$("docPreview");
   pv.removeAttribute("src");
@@ -127,9 +132,7 @@ $("docFileInput").addEventListener("change",e=>{
   const f=e.target.files[0]||null;
   if(!f)return;
   docFile=f;
-  const r=new FileReader();
-  r.onload=()=>showDocPreview(r.result);
-  r.readAsDataURL(f);
+  showDocPreview(f);
 });
 $("docCamBtn").onclick=()=>openCamera("doc");
 $("docPhotoClear").onclick=resetDocPhoto;

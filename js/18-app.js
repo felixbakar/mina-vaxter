@@ -47,6 +47,19 @@ async function paintStorage(){
   }catch(e){}
 }
 
+/* Hålls appen öppen över natten ska den ändå visa rätt dag. Har en annan flik ändrat något läses allt in på nytt. */
+let shownDay=today();
+async function refreshIfOld(){
+  if(document.hidden||document.querySelector("dialog[open]")||$("lightbox").classList.contains("show"))return;
+  const rev=readRevision();
+  if(rev&&myRevision!==null&&rev!==myRevision){myRevision=rev;await loadPlants();shownDay=today();render();return}
+  if(shownDay!==today()){shownDay=today();render()}
+}
+document.addEventListener("visibilitychange",()=>refreshIfOld().catch(()=>{}));
+window.addEventListener("focus",()=>refreshIfOld().catch(()=>{}));
+window.addEventListener("storage",e=>{if(e.key===REV_KEY)refreshIfOld().catch(()=>{})});
+setInterval(()=>refreshIfOld().catch(()=>{}),60000);
+
 /* Offline och uppdatering: en ny version hämtas i bakgrunden och startar när du trycker Uppdatera */
 let swWaiting=null,swReload=false;
 function showUpdate(w){swWaiting=w;$("updateBar").classList.add("show")}

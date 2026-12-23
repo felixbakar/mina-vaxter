@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#EDF1E4">
 <meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -55,10 +56,10 @@
 <dialog id="photoDialog">
   <div class="modal">
     <h2 id="photoDialogTitle">Ny bild</h2>
-    <p>Bilden får dagens datum automatiskt, men du kan ändra datumet.</p>
+    <p id="photoHint"></p>
     <label for="photoFile">Bild</label>
     <label class="drop" for="photoFile" style="margin:0">
-      <strong>Välj en bild</strong>
+      <strong>Välj bild</strong>
       <span>Tryck här för att välja från telefonen eller datorn</span>
       <input id="photoFile" type="file" accept="image/*">
     </label>
@@ -175,7 +176,7 @@
     <button class="primary" id="exportBackupBtn" style="width:100%;margin-top:16px">Spara backup</button>
     <label class="drop" for="importFile" style="margin-top:12px">
       <strong>Återställ från backup</strong>
-      <span>Välj en .json-fil. Befintliga växter behålls, och växter med samma id skrivs över.</span>
+      <span id="importText">Välj en .json-fil. Befintliga växter behålls, och växter med samma id skrivs över.</span>
       <input id="importFile" type="file" accept="application/json,.json">
     </label>
     <div class="bk-more"><button type="button" class="link-btn" id="openTrash">Papperskorg</button><span id="storageText"></span></div>

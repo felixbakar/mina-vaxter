@@ -2,6 +2,40 @@
 
 Nyaste versionen överst.
 
+## 2.1.0 – 2026-12-23
+
+Lagringen är ombyggd från grunden. Gamla data flyttas över automatiskt, och backupfilen har samma format som förut.
+
+### Snabbare och säkrare
+
+Mätt med 12 växter och 360 bilder på 1 MB styck, i Chrome på en server (inte på en iPhone):
+
+| | Före | Efter |
+| --- | --- | --- |
+| Minne efter start | 356 MB | 2 MB |
+| Starttid | 927 ms | 203 ms |
+| Spara ett kryss | 137 ms | 4 ms |
+| Miniatyrer i växtvyn | 260 MB | 35 MB |
+
+- Bilderna ligger i egna poster i databasen och läses in när de behövs. `js/01-databas.js`
+- Riktiga miniatyrer i stället för förminskade originalbilder.
+- Backupen skrivs och läses en växt i taget. En trasig fil avvisas innan något sparas. `js/11-backup.js`
+- Tar utrymmet slut får du veta det, och skärmen visar det som verkligen är sparat.
+- Appen klarar att iPhone stänger databasen i bakgrunden.
+- Ett datum som saknas eller en trasig uppgift stoppar inte längre hela appen.
+- Appen visar rätt dag även om den legat öppen över natten.
+- Sidan får bara hämta typsnittet utifrån. Inget annat kan skickas eller laddas från andra adresser. `index.html`
+
+### Nytt
+
+- **Datum ur bilden**: väljer du en äldre bild används dagen då den togs. `js/02-bilder.js`
+- **Flera bilder samtidigt**, var och en med sitt eget datum.
+- **Zooma i bildvisaren**: nyp, dubbeltryck och dra.
+
+### Borttaget
+
+- Kod som bara gällde när appen låg i Claude, och en oanvänd funktion för att ta bort bilder.
+
 ## 2.0.0 – 2026-12-23
 
 Allt i 1.0.0 finns kvar. Data och backupfiler har samma format, så en backup från gamla appen går rakt in.
