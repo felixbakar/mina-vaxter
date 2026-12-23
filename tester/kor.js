@@ -302,7 +302,8 @@ test("databas från version 1 flyttas över",async p=>{
     await new Promise((r,j)=>{const q=indexedDB.open(DB_NAME,1);q.onupgradeneeded=()=>q.result.createObjectStore("plants",{keyPath:"id"});
       q.onsuccess=()=>{const t=q.result.transaction("plants","readwrite");s.plants.forEach(x=>t.objectStore("plants").put(x));t.oncomplete=()=>{q.result.close();r()}};q.onerror=j});
   },s);
-  await p.reload();await p.waitForSelector(".tile");
+  await p.reload();await p.waitForFunction(()=>/Växt \d av 6/.test(document.getElementById("app").textContent),null,{polling:5});
+  await p.waitForSelector(".tile");
   eq(await p.evaluate(async()=>[(await getAll()).some(x=>(x.photos||[]).some(q=>q.data)),await withTx(FULL,"readonly",t=>t.objectStore(FULL).count()),await withTx(THUMB,"readonly",t=>t.objectStore(THUMB).count())]),[false,15,15]);
   await p.waitForFunction(()=>[...document.querySelectorAll(".tile img")].every(i=>i.src.startsWith("blob:")&&i.naturalWidth>100));
 });

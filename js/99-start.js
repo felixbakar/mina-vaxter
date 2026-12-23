@@ -20,7 +20,9 @@ document.querySelectorAll("dialog").forEach(d=>{
 (async()=>{
   try{
     myRevision=readRevision()||"";
-    await loadPlants();
+    await loadPlants((i,n)=>{
+      $("app").innerHTML=`<section class="welcome">${leafmark()}<h1 class="display">Ett ögonblick</h1><p>Bilderna flyttas till appens nya lagring. Växt ${i} av ${n}. Det görs bara en gång.</p></section>`;
+    });
     const h0=parseHash();
     activeGroup=h0.group;
     view=normView(h0.view);

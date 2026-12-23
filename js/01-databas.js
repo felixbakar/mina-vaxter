@@ -220,12 +220,15 @@ function sweepImages(){
 
 /* Läser in alla växter, en i taget. Växter från äldre versioner får sina bilder flyttade till
    egna poster. Papperskorgen skiljs ut, så att resten av appen bara ser levande växter. */
-async function loadPlants(){
+async function loadPlants(moving){
   const ids=await withTx(STORE,"readonly",tx=>tx.objectStore(STORE).getAllKeys());
   const all=[];
   for(const id of ids){
     const p=normalizePlant(await withTx(STORE,"readonly",tx=>tx.objectStore(STORE).get(id)));
-    if(looseImages(p).length)await savePlant(p);
+    if(looseImages(p).length){
+      if(moving)moving(all.length+1,ids.length);
+      await savePlant(p);
+    }
     all.push(p);
   }
   plants=all.filter(p=>!p.trashedAt);
