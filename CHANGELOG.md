@@ -2,6 +2,10 @@
 
 Nyaste versionen överst.
 
+## 2.4.4 – 2026-12-24
+
+- Rättat från originalet: monsterabladet syntes inte på växter utan bild. `css/plus.css`
+
 ## 2.4.3 – 2026-12-24
 
 - Rättat: stor bokstav i texten om nästa blad. `js/14-tillvaxt.js`

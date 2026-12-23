@@ -66,6 +66,11 @@ test("alla vyer ritas utan fel och utan sidledsrullning",async p=>{
   await p.setViewportSize({width:390,height:844});
   for(const v of ["home","stats"]){await p.evaluate(v=>{setGroup("other");go(v)},v);await p.waitForTimeout(60);await shot(p,"andra-"+v)}
 });
+test("bladet syns på växter utan bild",async p=>{
+  const s=seed();s.plants[2].photos=[];await load(p,s);
+  const c=()=>p.evaluate(()=>{const f=document.querySelector(".fallback .leafmark");return getComputedStyle(f).color!==getComputedStyle(f.closest(".tile-photo,.sale-photo")).backgroundColor});
+  ok(await c(),"samling");await p.evaluate(()=>go("sale"));ok(await c(),"till salu");
+});
 test("adresser och bakåtknapp",async p=>{
   await load(p);
   await p.click(".tab:nth-child(3)");eq(await p.evaluate(()=>location.hash),"#/oversikt");

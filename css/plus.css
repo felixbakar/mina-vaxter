@@ -1,5 +1,8 @@
 /* Version 2: allt nytt ligger här. app.css är originaldesignen. */
 
+/* Växter utan bild: ljust blad på mörk botten (var mörkt på mörkt och syntes inte) */
+.fallback .leafmark{color:var(--lime)}
+
 /* Tre flikar */
 .tabs{gap:4px}
 .tab{gap:6px;padding:0 6px;font-size:15px;white-space:nowrap}
