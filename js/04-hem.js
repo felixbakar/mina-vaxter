@@ -14,7 +14,7 @@ function render(){
   lastView=view;
 }
 
-/* ───────── Veckopåminnelse: ny bild efter 7 dagar ───────── */
+/* ───────── Weekly reminder: new photo after 7 days ───────── */
 const REMIND_DAYS=7,DUE_SHOWN=3;
 function toggleDue(){ui.open.due=!ui.open.due;render()}
 function reminderInfo(p){
@@ -87,7 +87,7 @@ function renderHome(root){
   const dueRows=[...wdue.map(x=>waterDueRow(x.p,x.i)),...rdue.map(x=>rootDueRow(x.p,x.i)),...fdue.map(x=>feedDueRow(x.p,x.i)),...due.map(x=>dueRow(x.p,x.i))];
   const backupRow=backupRowHtml();
   if(backupRow)dueRows.push(backupRow);
-  /* Fler än tre påminnelser fälls ihop, så att samlingen inte hamnar långt ner */
+  /* Collapse long reminder lists so that the collection is not pushed far down. A single extra row is shown instead of hidden. */
   const few=ui.open.due||dueRows.length<=DUE_SHOWN+1?dueRows:dueRows.slice(0,DUE_SHOWN);
   const moreDue=dueRows.length>DUE_SHOWN+1?`<button class="link-btn due-more" onclick="toggleDue()">${ui.open.due?"Visa färre":`Visa alla ${dueRows.length} påminnelser`}</button>`:"";
   const dueHtml=dueRows.length?`<section class="due" aria-label="Påminnelser">${few.join("")}${moreDue}</section>`:"";
@@ -105,14 +105,14 @@ function renderHome(root){
   ${body}`;
 }
 
-/* ───────── Sök, sortera och filtrera samlingen ───────── */
+/* ───────── Search, sort and filter the collection ───────── */
 const SORT_KEY="vaxterSort";
 const SORTS=[["egen","Min ordning"],["bild","Senaste bild"],["namn","Namn A till Ö"],["blad","Flest nya blad"],["snabb","Snabbast växande"],["ny","Nyast först"]];
 function savedSort(){
   try{const v=localStorage.getItem(SORT_KEY);return SORTS.some(s=>s[0]===v)?v:"egen"}catch(e){return "egen"}
 }
 function needsCare(p){return !!(waterDue(p)||rootDue(p)||feedDue(p)||reminderInfo(p))}
-/* Filtren byggs av det som finns: platser från växtkorten och de lägen som någon växt är i */
+/* Filters are derived from the data: locations from the plant cards, and states that at least one plant is in */
 function filterOptions(mine){
   const out=[["","Alla"]];
   if(mine.some(needsCare))out.push(["care","Behöver något"]);
@@ -159,7 +159,7 @@ function gridHtml(mine){
   return list.length?`<div class="grid">${list.map(tileHtml).join("")}</div>`
     :`<section class="sale-empty"><strong>Ingen växt passar.</strong>Ändra sökningen eller välj Alla.</section>`;
 }
-/* Ritar bara om rutnätet, så att sökfältet behåller markören */
+/* Redraws only the grid so that the search field keeps its focus and caret position */
 function repaintGrid(){
   const w=$("gridWrap");
   if(w)w.innerHTML=gridHtml(scope().filter(p=>!isSold(p)));

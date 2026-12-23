@@ -1,4 +1,4 @@
-/* ───────── Papperskorg: borttagna växter kan återställas i 30 dagar ───────── */
+/* ───────── Trash: deleted plants can be restored for 30 days ───────── */
 const TRASH_DAYS=30;
 async function eraseForever(id){
   await remove(id);

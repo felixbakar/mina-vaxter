@@ -1,5 +1,5 @@
-/* ───────── Sticklingsguide: när kommer rötterna? ───────── */
-/* Riktvärden i dagar för när första rötterna brukar synas. Det är tumregler, inte mätvärden. */
+/* ───────── Rooting guide: when do the roots appear? ───────── */
+/* Typical number of days until the first roots are visible. These are rules of thumb, not measurements. */
 const ROOT_WINDOWS={"Vatten":[14,28],"Sphagnum":[14,28],"Perlit":[14,28],"Perlite":[14,28],"LECA":[14,28],"Jord":[21,42],"Annat":[14,35]};
 const SPEED_LABEL={snabb:"Snabb",normal:"Normal",segare:"Segare"};
 const SPEED_TXT={snabb:"snabbt",normal:"normalt tempo",segare:"lite segare än vanligt"};
@@ -13,7 +13,7 @@ function plusDays(iso,n){
   d.setDate(d.getDate()+n);
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
-/* Snitt för dina övriga sticklingar som har fått rötter */
+/* Average for the user's other cuttings that have rooted */
 function rootStats(exceptId){
   const v=[];
   scope().forEach(q=>{
@@ -23,7 +23,7 @@ function rootStats(exceptId){
   });
   return v.length?{n:v.length,avg:Math.round(v.reduce((a,b)=>a+b,0)/v.length)}:null;
 }
-/* Påminnelse: stickling som passerat början av rotfönstret utan att rötter noterats */
+/* Reminder: a cutting has reached the start of its rooting window and no roots have been recorded */
 function rootDue(p){
   if(isSold(p))return null;
   const ci=cuttingInfo(p);
@@ -131,7 +131,7 @@ function rootGuideHtml(p){
   </section>`;
 }
 
-/* ───────── Släkt och stickling: länkar och text ───────── */
+/* ───────── Family and cuttings: links and text ───────── */
 function plantLink(pl){
   return `<button class="lnk" onclick="openPlant('${pl.id}')">${escapeHtml(pl.name)}</button>`;
 }

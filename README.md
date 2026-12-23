@@ -1,41 +1,47 @@
 # Mina växter
 
-App för monsteror och andra växter, med tidslinje, skötsel, sticklingar och försäljning. Den körs i mobilen via GitHub Pages och kan läggas på hemskärmen.
+A plant-tracking web app for monsteras and other houseplants, with photo timelines, care logging, cuttings and sales. It runs on the phone through GitHub Pages and can be added to the home screen. The user interface is in Swedish.
 
-Sida: https://felixbakar.github.io/mina-vaxter/
+App: https://felixbakar.github.io/mina-vaxter/
 
-## Kom igång på iPhone
+## Getting started on iPhone
 
-1. Tryck på **Backup** och **Spara backup** i den gamla appen.
-2. Öppna sidan ovan, tryck på dela-knappen och välj **Lägg till på hemskärmen**.
-3. Öppna appen från hemskärmen och välj **Återställ från backup**.
+1. In the original app, tap **Backup** and then **Spara backup**.
+2. Open the link above, tap the share button and choose **Lägg till på hemskärmen** (Add to Home Screen).
+3. Open the app from the home screen and choose **Återställ från backup**.
 
-## Bra att veta
+## Good to know
 
-- Alla växter och bilder sparas i telefonen, inte här. Repot innehåller bara appens kod.
-- Hemskärmsappen och webbläsaren har var sitt minne. Flytta mellan dem med Backup.
-- Grenen `original-1-1` är en exakt kopia av den gamla appen, om du vill gå tillbaka.
+- All plants and photos are stored on the device, never in this repository. The repository contains only the app's source code.
+- The home screen app and the browser have separate storage. Use Backup to move data between them.
+- The branch `original-1-1` is an exact copy of the original app and can be used for rollback.
 
-## Filer
+## Project structure
 
-| Fil | Innehåll |
+| File | Contents |
 | --- | --- |
-| `index.html` | Sidans grund och alla dialoger |
-| `css/app.css` | Originaldesignen |
-| `css/plus.css` | Allt utseende som kom i version 2 |
-| `js/01` till `js/12` | Originalappen, en fil per del |
-| `js/13` till `js/18` | Nytt i version 2 |
-| `js/99-start.js` | Startar appen |
-| `sw.js` | Gör att appen fungerar utan internet |
-| `version.js` | Versionsnumret |
-| `tester/` | Automatiska tester |
+| `index.html` | Page shell and all dialogs |
+| `css/app.css` | Original design |
+| `css/plus.css` | All styles added in version 2 |
+| `js/01` to `js/12` | The original app, one file per area |
+| `js/13` to `js/18` | Features added in version 2 |
+| `js/99-start.js` | App startup |
+| `sw.js` | Service worker for offline support |
+| `version.js` | Version number |
+| `tester/` | Automated tests |
 
-## När något ändras
+The scripts are classic scripts that share the global scope and are loaded in numerical order.
 
-1. Ändra koden. En ny fil i `js/` eller `css/` måste även läggas in i `index.html` och i listan `FILES` i `sw.js`.
-2. Höj numret i `version.js`. Annars får telefonen inte uppdateringen.
-3. Kör `node tester/kor.js`.
-4. Skriv ändringen högst upp i [CHANGELOG.md](CHANGELOG.md).
-5. Lägg upp på `main`. Appen visar "Ny version finns" nästa gång den öppnas med internet.
+## Making changes
 
-Lägg aldrig backupfiler eller egna växtbilder i repot.
+1. Edit the code. New files in `js/` or `css/` must also be added to `index.html` and to the `FILES` list in `sw.js`.
+2. Bump the number in `version.js`. Otherwise installed clients never receive the update.
+3. Run `node tester/kor.js`.
+4. Describe the change at the top of [CHANGELOG.md](CHANGELOG.md).
+5. Push to `main`. The app picks up the new version the next time it is opened with a network connection.
+
+Never commit backup files or personal plant photos.
+
+## Language policy
+
+All technical text is written in English: code comments, documentation, the changelog, commit messages, test descriptions and developer log messages. User-facing text in the app stays in Swedish.

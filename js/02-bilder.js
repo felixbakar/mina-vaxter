@@ -22,7 +22,7 @@ let editingPhotoId = null;
 let deletePhotoArmed = false;
 
 
-/* ───────── Dokumentation: ny post eller ändra en gammal ───────── */
+/* ───────── Documentation entries: create or edit ───────── */
 const DOC_TEXT={height:"docHeight",leaves:"docLeaves",shoots:"docShoots",largestLeaf:"docLargestLeaf",ppfd:"docPpfd",humidity:"docHumidity",temperature:"docTemperature",note:"docNote"};
 const DOC_CHECK={watered:"docWatered",fertilized:"docFertilized",repotted:"docRepotted",pruned:"docPruned"};
 let editingDocId=null;
@@ -35,7 +35,7 @@ function openDocumentationDialog(id,docId=null){
   $("docDate").value=d?d.date:today();
   for(const k in DOC_TEXT)$(DOC_TEXT[k]).value=d&&d[k]!=null?d[k]:"";
   for(const k in DOC_CHECK)$(DOC_CHECK[k]).checked=!!(d&&d[k]);
-  /* Visar förra värdet i tomma fält, så att det är lätt att jämföra */
+  /* Show the previous value in empty fields to make comparison easy */
   METRICS.forEach(m=>{
     const el=$(DOC_TEXT[m.key]),last=metricPoints(p,m.key).pop();
     if(el.dataset.ph===undefined)el.dataset.ph=el.placeholder;
@@ -83,12 +83,12 @@ async function saveDocumentation(){
   }finally{btn.disabled=false}
 }
 
-/* Datum framåt i tiden skulle hamna fel i tidslinjen och i alla dagräkningar */
+/* A future date would end up in the wrong place in the timeline and break every day count */
 function pastDate(v){return goodDate(v)&&v<=today()?v:today()}
 
-/* ───────── Bildvisaren: bläddra, nyp för att zooma, dubbeltryck ───────── */
+/* ───────── Image viewer: swipe, pinch to zoom, double tap ───────── */
 let lightboxPlantId=null, lightboxPhotoId=null, lightboxRoot=false;
-let lbReturn=null;   /* det som var valt innan bilden öppnades */
+let lbReturn=null;   /* the element that had focus before the viewer was opened */
 const lbZoom={s:1,x:0,y:0,pts:new Map(),dist:0,mid:null,startX:0,startY:0,moved:false,lastTap:-1e9};
 function openLightbox(id,dateText,plantId=null,photoId=null,isRoot=false){
   const box=$("lightbox");
@@ -131,7 +131,7 @@ function closeLightbox(){
 function resetZoom(){Object.assign(lbZoom,{s:1,x:0,y:0,dist:0,mid:null,moved:false});lbZoom.pts.clear();paintZoom()}
 function paintZoom(){
   const img=$("lightboxImg"),z=lbZoom;
-  /* Bilden får aldrig dras så långt att den försvinner */
+  /* Never let the image be dragged completely out of view */
   const mx=img.offsetWidth*(z.s-1)/2,my=img.offsetHeight*(z.s-1)/2;
   z.x=Math.max(-mx,Math.min(mx,z.x));z.y=Math.max(-my,Math.min(my,z.y));
   img.style.transform=z.s===1?"":`translate(${z.x}px,${z.y}px) scale(${z.s})`;
@@ -142,7 +142,7 @@ function zoomTo(s,cx,cy){
   z.x-=dx*(n/z.s-1);z.y-=dy*(n/z.s-1);z.s=n;
   paintZoom();
 }
-/* Lyssnar på hela visaren, så att det går att nypa även när ett finger hamnar utanför bilden */
+/* Listen on the entire viewer so that pinching works even when one finger is outside the image */
 $("lightbox").addEventListener("pointerdown",e=>{
   if(e.target.closest("button"))return;
   const z=lbZoom;
@@ -171,7 +171,7 @@ function lbUp(e){
   const dx=e.clientX-z.startX,dy=e.clientY-z.startY;
   if(z.s===1&&!z.moved&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){moveLightbox(dx<0?1:-1);return}
   if(Math.hypot(dx,dy)<12&&!z.moved&&e.target===$("lightboxImg")){
-    /* Tiden då fingret släppte, inte när koden hann köra. Annars missas dubbeltryck när telefonen är upptagen. */
+    /* Use the time of the event, not the time the handler ran. Otherwise double taps are missed on a busy device. */
     const now=e.timeStamp;
     if(now-z.lastTap<320){z.lastTap=-1e9;if(z.s>1){resetZoom()}else zoomTo(2.5,e.clientX,e.clientY)}
     else z.lastTap=now;
@@ -189,8 +189,8 @@ document.addEventListener("keydown",e=>{
   if(e.key==="ArrowRight")moveLightbox(1);
 });
 
-/* ───────── Datum ur bilden ─────────
-   Läser när bilden togs ur filens EXIF-uppgifter, så att gamla bilder hamnar rätt i tidslinjen */
+/* ───────── Date from image metadata ─────────
+   Reads the capture date from the EXIF data so that older photos end up in the right place in the timeline */
 async function photoTakenDate(file){
   try{
     const v=new DataView(await file.slice(0,262144).arrayBuffer());
@@ -219,7 +219,7 @@ function exifDay(v,t){
   return goodDate(day)&&day>="1990-01-01"&&day<=today()?day:null;
 }
 
-/* ───────── Lägga till och ändra bilder ───────── */
+/* ───────── Adding and editing photos ───────── */
 let selectedMany=[];
 function setPhotoHint(t){$("photoHint").textContent=t}
 function openPhotoDialog(id,isRoot=false){
@@ -270,7 +270,7 @@ function editPhoto(plantId,photoId){
   $("deletePhotoBtn").onclick=()=>deletePhotoFromDialog(plantId,photoId);
   $("photoDialog").showModal();
 }
-/* Återställer även färgen från "Tryck igen", som annars låg kvar till nästa bild */
+/* Also resets the colour of the "tap again to confirm" state, which previously carried over to the next photo */
 function resetDeletePhotoBtn(display){
   const b=$("deletePhotoBtn");
   b.style.display=display;
@@ -358,7 +358,7 @@ async function savePhoto(){
     if($("photoDialog").open)btn.textContent=label;
   }
 }
-/* Flera bilder sparas en i taget. Går något fel ligger de tidigare bilderna ändå kvar. */
+/* Saves several photos one at a time. If one fails, the photos already saved are kept. */
 async function saveMany(plant,files,fields,btn){
   const fallback=pastDate($("photoDate").value);
   let done=0,failed=0;

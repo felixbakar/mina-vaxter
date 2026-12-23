@@ -226,7 +226,7 @@ function renderPlant(root,p){
   }
 }
 
-/* ───────── Tidslinjen: bläddra och spela upp ───────── */
+/* ───────── Timeline: scrubbing and playback ───────── */
 function showFrame(i,opt={}){
   const p=currentPlant();
   if(!p)return;
@@ -238,7 +238,7 @@ function showFrame(i,opt={}){
   const img=$("heroImg");
   showPhoto(img,ph.id);
   img.alt=`${p.name}, ${formatDate(ph.date)}`;
-  /* Läs in grannarna i förväg, så att det går att bläddra utan väntan */
+  /* Preload the neighbouring images so that scrubbing has no delay */
   [i+1,i-1,i+2].forEach(k=>{if(photos[k])photoUrl(photos[k].id).catch(()=>{})});
   const badges=[];
   if(ph.newLeaf)badges.push('<span class="chip lime">Nytt blad</span>');
@@ -314,7 +314,7 @@ function lightboxEdit(){
   if(pid&&ph)editPhoto(pid,ph);
 }
 
-/* ───────── Jämför ───────── */
+/* ───────── Compare ───────── */
 function cmpMove(v){
   const b=$("cmpBox");
   if(b)b.style.setProperty("--x",v+"%");

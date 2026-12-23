@@ -1,4 +1,4 @@
-/* ───────── Skötsel: snabblogg, näring, växtkort, ljus och logga flera ───────── */
+/* ───────── Care: quick log, feeding, plant card, light and bulk logging ───────── */
 const CARE=[
   {key:"watered",label:"Vattnad",icon:"💧"},
   {key:"fertilized",label:"Gödslad",icon:"🌱"},
@@ -22,7 +22,7 @@ function emptyDoc(date){
   return {id:uid(),date,height:"",leaves:"",shoots:"",largestLeaf:"",ppfd:"",humidity:"",temperature:"",
     watered:false,fertilized:false,repotted:false,pruned:false,note:""};
 }
-/* Senaste datum då något gjordes. Vattning räknar även droppens egen logg. */
+/* Most recent date an action was performed. Watering also takes the drop's own log into account. */
 function lastCare(p,key){
   const t=today();
   const ds=(p.documents||[]).filter(d=>d[key]&&d.date&&d.date<=t).map(d=>d.date);
@@ -30,7 +30,7 @@ function lastCare(p,key){
   return ds.length?ds.sort()[ds.length-1]:null;
 }
 
-/* Snabblogg: ett tryck loggar dagens skötsel, ett tryck till ångrar */
+/* Quick log: one tap logs today's care, a second tap undoes it */
 function quickDoc(p){return (p.documents||[]).find(d=>d.quick&&d.date===today())||null}
 async function quickLog(id,key){
   const p=plants.find(x=>x.id===id);
@@ -49,7 +49,7 @@ async function quickLog(id,key){
   toast(on?`${label} idag, loggat`:`${label} idag är ångrat`);
 }
 
-/* Näring: eget intervall per växt, fungerar för båda samlingarna */
+/* Feeding: one interval per plant, available in both collections */
 function feedInfo(p){
   const f=p&&p.feed;
   if(!f||!(f.every>0)||isSold(p))return null;
@@ -143,7 +143,7 @@ function careHtml(p){
   </section>`;
 }
 
-/* Växtkort: fasta uppgifter om växten */
+/* Plant card: static facts about the plant */
 const INFO_FIELDS=[
   ["sort","Sort"],["plats","Plats"],["kruka","Kruka"],["jord","Jord"],["lampa","Lampa"],
   ["kopt","Köpt"],["fran","Köpt från"],["pris","Inköpspris"]
@@ -192,7 +192,7 @@ async function saveInfo(){
 $("infoSave").onclick=saveInfo;
 $("infoCancel").onclick=()=>$("infoDialog").close();
 
-/* Ljus per dygn (DLI) = PPFD × timmar × 0,0036. Zonerna är riktvärden för monstera. */
+/* Daily light integral (DLI) = PPFD × hours × 0.0036. The zones are guideline values for monstera. */
 function dliInfo(p){
   const d=(p.documents||[]).filter(x=>num(x.ppfd)>0).sort((a,b)=>a.date.localeCompare(b.date)).pop();
   const h=num(p.info&&p.info.lampa);
@@ -228,7 +228,7 @@ function lightHtml(p){
     ${calc}${tip}<p class="rg-note small">Zonerna är riktvärden för monstera.</p></div>`;
 }
 
-/* Logga flera växter på en gång */
+/* Log care for several plants at once */
 let bulkSel=new Set();
 function openBulkDialog(){
   const list=scope().filter(p=>!isSold(p));

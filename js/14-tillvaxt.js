@@ -1,4 +1,4 @@
-/* ───────── Tillväxt: diagram, takt och prognos för nästa blad ───────── */
+/* ───────── Growth: chart, rate and next-leaf forecast ───────── */
 const METRICS=[
   {key:"height",label:"Höjd",unit:"cm",grow:true},
   {key:"leaves",label:"Antal blad",unit:"blad",grow:true},
@@ -7,7 +7,7 @@ const METRICS=[
   {key:"humidity",label:"Luftfuktighet",unit:"%"},
   {key:"temperature",label:"Temperatur",unit:"°C"}
 ];
-/* Ett värde per dag, i datumordning. Flera värden samma dag: det senast sparade gäller. */
+/* One value per day, in date order. If a day has several values, the most recently saved one is used. */
 function metricPoints(p,key){
   const m=new Map();
   (p.documents||[]).forEach(d=>{const v=num(d[key]);if(v!==null&&d.date)m.set(d.date,v)});
@@ -59,7 +59,7 @@ function growthSummary(mt,pts){
   return `<strong class="display">${dec(b.v)} <small>${mt.unit}</small></strong><span>${t}</span>`;
 }
 
-/* Nästa blad: sista bladet + snittet av de senaste tre intervallen */
+/* Next leaf: date of the latest leaf plus the average of the three most recent intervals */
 function leafForecast(p){
   const photos=mainPhotos(p);
   const vals=leafIntervalList(photos).filter(v=>v>0).slice(-3);
@@ -97,7 +97,7 @@ function repaintGrowth(){
   const p=currentPlant(),el=$("growth");
   if(p&&el)el.outerHTML=growthHtml(p);
 }
-/* Tryck eller dra i diagrammet för att läsa av ett värde */
+/* Tap or drag in the chart to read a value */
 function growthPoint(e){
   const svg=e.target.closest&&e.target.closest("#growthSvg");
   if(!svg)return;
@@ -118,7 +118,7 @@ document.addEventListener("pointermove",growthPoint);
 let growthW=window.innerWidth;
 window.addEventListener("resize",()=>{if(window.innerWidth!==growthW){growthW=window.innerWidth;repaintGrowth()}});
 
-/* Blad på väg räknas bara tills nästa nya blad har registrerats */
+/* An upcoming leaf only counts until the next new leaf has been recorded */
 function activePending(p){
   const photos=mainPhotos(p);
   const lastLeaf=photos.filter(x=>x.newLeaf).map(x=>x.date).pop()||"";

@@ -1,4 +1,4 @@
-/* ───────── Översikt: siffror, kommande två veckor, blad per månad, takt och ekonomi ───────── */
+/* ───────── Overview: key figures, two-week agenda, leaves per month, growth rate and economy ───────── */
 const AGENDA_DAYS=14;
 function agendaItems(){
   const t=dayNum(today()),out=[];
@@ -66,7 +66,7 @@ function rankingHtml(){
     <p class="sec-sub">Dagar mellan nya blad, i snitt per växt</p>
     ${list.map(x=>`<div class="fam-row">${plantLink(x.p)}<b>${plural(x.avg,"dag","dagar")}</b></div>`).join("")}</section>`;
 }
-/* Hur snabbt sticklingarna rotar sig i olika medium */
+/* How quickly cuttings root in different media */
 function rootingHtml(){
   const list=scope().map(p=>cuttingInfo(p)).filter(Boolean);
   if(!list.length)return "";

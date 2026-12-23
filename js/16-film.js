@@ -1,4 +1,4 @@
-/* ───────── Tidslinjefilm: gör en video av växtens bilder, direkt i telefonen ───────── */
+/* ───────── Timeline film: renders a video from the plant's photos, directly on the device ───────── */
 const FILM_W=720,FILM_H=900,FILM_FADE=260;
 let film=null;
 function filmMime(){
@@ -23,7 +23,7 @@ function openFilmDialog(id){
   $("filmDialog").showModal();
   filmFrame(mainPhotos(p)[0]).then(f=>{if(film&&film.id===id&&!film.busy)filmDraw(c.getContext("2d"),f,null,0,p,mainPhotos(p)[0],0)}).catch(()=>{});
 }
-/* Skalar ner bilden till filmens storlek, så att många bilder inte fyller minnet */
+/* Scales the image down to the film size so that many images do not exhaust memory */
 function filmFrame(photo){
   return new Promise((resolve,reject)=>{
     const img=new Image();
@@ -34,7 +34,7 @@ function filmFrame(photo){
       c.getContext("2d").drawImage(img,(FILM_W-w)/2,(FILM_H-h)/2,w,h);
       resolve(c);
     };
-    img.onerror=()=>reject(new Error("bild"));
+    img.onerror=()=>reject(new Error("Image could not be loaded"));
     photoUrl(photo.id).then(u=>{img.src=u},reject);
   });
 }
@@ -85,7 +85,7 @@ async function makeFilm(){
     await stopped;
     if(!alive())return;
     me.blob=new Blob(chunks,{type:mime.split(";")[0]});
-    if(!me.blob.size)throw new Error("tom film");
+    if(!me.blob.size)throw new Error("Recording is empty");
     $("filmStatus").textContent=`Filmen är klar, ${dec(me.blob.size/1048576)} MB.`;
     $("filmSave").style.display="";
     $("filmMake").textContent="Gör om";

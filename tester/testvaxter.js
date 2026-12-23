@@ -1,4 +1,4 @@
-// Bygger en påhittad backup med testväxter (inga riktiga bilder)
+// Builds a synthetic backup with test plants (no real photos)
 module.exports = function(){
   const iso=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
   const svg=(c,s,t)=>"data:image/svg+xml;base64,"+Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="750"><rect width="600" height="750" fill="#dfe6d2"/><ellipse cx="300" cy="${520-s}" rx="${80+s}" ry="${110+s}" fill="${c}"/><rect x="230" y="560" width="140" height="130" fill="#9a6b4a"/><text x="20" y="50" font-size="34" font-family="sans-serif">${t}</text></svg>`).toString("base64");

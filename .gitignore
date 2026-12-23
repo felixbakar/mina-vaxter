@@ -1,4 +1,4 @@
-# Säkerhetskopior och bilder från appen ska aldrig hamna i repot
+# Backups and photos from the app must never be committed
 *backup*.json
 *export*.json
 /privat/

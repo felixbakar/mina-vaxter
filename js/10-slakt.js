@@ -1,4 +1,4 @@
-/* ───────── Sticklingar och släktträd ───────── */
+/* ───────── Cuttings and family tree ───────── */
 let cuttingPlantId=null,cutDraftLogs=[];
 function parentOf(p){return p.parentId?(plants.find(x=>x.id===p.parentId)||null):null}
 function childrenOf(id){return plants.filter(p=>p.parentId===id)}
@@ -143,8 +143,8 @@ $("cutCancel").onclick=()=>$("cuttingDialog").close();
 $("cutSave").onclick=saveCutting;
 $("closeTree").onclick=()=>$("treeDialog").close();
 
-/* ───────── Nya sticklingar från en växt ─────────
-   Skapar en eller flera sticklingar på en gång, kopplade till moderväxten */
+/* ───────── New cuttings from a plant ─────────
+   Creates one or more cuttings at once, linked to the parent plant */
 let splitFrom=null;
 function splitNames(p,n){
   const base=`${p.name} stickling`,taken=new Set([...plants,...trash].map(x=>x.name)),out=[];

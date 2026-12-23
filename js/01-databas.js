@@ -1,13 +1,13 @@
-/* ───────── Grund: konstanter, datum och små hjälpare ───────── */
+/* ───────── Foundation: constants, dates and small helpers ───────── */
 const DB_NAME = "MinaVaxterDB";
 const DB_VERSION = 2;
-const STORE = "plants";     /* en post per växt, utan bilddata */
-const FULL = "photos";      /* bild-id → {type, buf}, stora bilden */
-const THUMB = "thumbs";     /* bild-id → {type, buf}, liten bild för rutor och listor */
+const STORE = "plants";     /* one record per plant, without image data */
+const FULL = "photos";      /* image ID → {type, buf}, full-size image */
+const THUMB = "thumbs";     /* image ID → {type, buf}, thumbnail for tiles and lists */
 const PHOTO_SIDE = 1800, THUMB_SIDE = 640;
 
 let plants = [];
-let trash = [];   /* växter i papperskorgen, se 17-papperskorg.js */
+let trash = [];   /* plants in the trash, see 17-papperskorg.js */
 let activePlantId = null;
 let selectedFile = null;
 
@@ -42,9 +42,9 @@ function averageLeafInterval(photos){
   return Math.round(total/(dates.length-1));
 }
 
-/* ───────── Databasen ─────────
-   Bilderna ligger i egna poster. Då kan appen starta utan att läsa in en enda stor bild,
-   och ett tryck på Vattnad skriver bara några rader i stället för växtens alla bilder. */
+/* ───────── Database ─────────
+   Images are stored in separate records. The app can therefore start without loading a single
+   full-size image, and logging a watering writes a few lines instead of all images of the plant. */
 let dbConn=null;
 function openDB(){
   if(dbConn)return dbConn;
@@ -67,8 +67,8 @@ function openDB(){
   c.catch(()=>{if(dbConn===c)dbConn=null});
   return c;
 }
-/* Kör fn i en transaktion och svarar först när allt är skrivet. iPhone kan stänga databasen
-   när appen legat i bakgrunden. Då öppnas den igen och försöket görs om en gång. */
+/* Runs fn in a transaction and resolves only once everything has been written. iOS may close the
+   database while the app is in the background; in that case it is reopened and the call is retried once. */
 async function withTx(stores,mode,fn){
   for(let again=false;;again=true){
     try{
@@ -77,7 +77,7 @@ async function withTx(stores,mode,fn){
         const tx=db.transaction(stores,mode);
         let req;
         tx.oncomplete=()=>resolve(req instanceof IDBRequest?req.result:req);
-        tx.onabort=()=>reject(tx.error||new Error("Databasen avbröt"));
+        tx.onabort=()=>reject(tx.error||new Error("Database transaction aborted"));
         try{req=fn(tx)}catch(e){try{tx.abort()}catch(_){}reject(e)}
       });
     }catch(e){
@@ -89,7 +89,7 @@ async function withTx(stores,mode,fn){
 }
 function getAll(){return withTx(STORE,"readonly",tx=>tx.objectStore(STORE).getAll())}
 
-/* ───────── Bildformat ───────── */
+/* ───────── Image formats ───────── */
 function dataUrlToBlob(d){
   const comma=d.indexOf(","),mime=d.slice(5,d.indexOf(";"))||"image/jpeg";
   const bin=atob(d.slice(comma+1)),arr=new Uint8Array(bin.length);
@@ -104,7 +104,7 @@ function blobToDataUrl(blob){
     r.readAsDataURL(blob);
   });
 }
-/* Skalar ner en bild och svarar med en JPEG */
+/* Scales an image down and resolves with a JPEG blob */
 function resizeImage(file,maxSide=PHOTO_SIDE,quality=.88){
   return new Promise((resolve,reject)=>{
     const url=URL.createObjectURL(file),img=new Image();
@@ -116,17 +116,17 @@ function resizeImage(file,maxSide=PHOTO_SIDE,quality=.88){
         c.width=Math.max(1,Math.round(img.width*scale));
         c.height=Math.max(1,Math.round(img.height*scale));
         c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-        c.toBlob(b=>{done();c.width=c.height=0;b?resolve(b):reject(new Error("Bilden gick inte att spara"))},"image/jpeg",quality);
+        c.toBlob(b=>{done();c.width=c.height=0;b?resolve(b):reject(new Error("Image could not be encoded"))},"image/jpeg",quality);
       }catch(e){done();reject(e)}
     };
-    img.onerror=()=>{done();reject(new Error("Bilden gick inte att läsa"))};
+    img.onerror=()=>{done();reject(new Error("Image could not be decoded"))};
     img.src=url;
   });
 }
 
-/* ───────── Spara, läsa och ta bort ───────── */
-/* Bilder som ännu inte ligger i egna poster: nya bilder (Blob) och gamla växter eller
-   backupfiler, där bilden ligger som text inne i växten */
+/* ───────── Saving, reading and deleting ───────── */
+/* Images that do not have their own records yet: new images (Blob), and plants from older versions
+   or backup files, where the image is embedded in the plant as a data URL */
 function looseImages(p){
   const out=[];
   (p.photos||[]).forEach(x=>{if(x.data)out.push({id:x.id,src:x.data})});
@@ -136,8 +136,8 @@ function looseImages(p){
 function imageIds(p){
   return [...(p.photos||[]).map(x=>x.id),...(p.documents||[]).filter(d=>d.damagePhoto).map(d=>d.id)];
 }
-/* Växten som den ska ligga i databasen. En bild som inte hunnit sparas får vänta till nästa gång,
-   och en trasig bildtext (bad) lämnas orörd i växten i stället för att stoppa sparningen. */
+/* Builds the plant record as it should be stored. An image that has not been saved yet is left for the
+   next save, and a corrupt data URL (bad) stays untouched in the plant instead of blocking the save. */
 function plantRecord(p,saved,bad){
   const rec=Object.assign({},p);
   if(p.photos)rec.photos=p.photos.filter(x=>!x.data||saved.has(x.id)||bad.has(x.id)).map(x=>{const {data,...rest}=x;return bad.has(x.id)?x:rest});
@@ -170,22 +170,22 @@ async function savePlant(p){
     forgetUrls(x.id);
   }
 }
-/* Sparningar görs en i taget, i den ordning de kom. Misslyckas en sparning visas ett tydligt
-   besked, och skärmen ritas om från det som verkligen är sparat. */
+/* Saves run one at a time, in the order they were requested. If a save fails, the user is told and the
+   screen is redrawn from what is actually stored. */
 let saveChain=Promise.resolve();
 function put(plant){
   const job=saveChain.then(()=>savePlant(plant));
   saveChain=job.catch(()=>{});
   return job.then(()=>{bumpRevision()},async e=>{
-    console.warn("Kunde inte spara",e);
+    console.warn("Saving the plant failed",e);
     toast(e&&e.name==="QuotaExceededError"?"Telefonen har slut på utrymme. Ändringen sparades inte.":"Kunde inte spara. Försök igen.");
     try{await loadPlants();render()}catch(_){}
-    throw Object.assign(new Error("Kunde inte spara"),{shown:true});
+    throw Object.assign(new Error("Save failed"),{shown:true});
   });
 }
 window.addEventListener("unhandledrejection",e=>{if(e.reason&&e.reason.shown)e.preventDefault()});
 
-/* Tar bort en växt och alla dess bilder för gott */
+/* Permanently deletes a plant and all of its images */
 function remove(id){
   const job=saveChain.then(()=>erasePlant(id));
   saveChain=job.catch(()=>{});
@@ -205,7 +205,7 @@ async function dropImage(id){
   await withTx([FULL,THUMB],"readwrite",tx=>{tx.objectStore(FULL).delete(id);tx.objectStore(THUMB).delete(id)});
   forgetUrls(id);
 }
-/* Tar bort bildposter som ingen växt använder längre, till exempel efter ett avbrott */
+/* Deletes image records that no plant references any more, for example after an interrupted operation */
 function sweepImages(){
   return withTx([STORE,FULL,THUMB],"readwrite",tx=>{
     tx.objectStore(STORE).getAll().onsuccess=e=>{
@@ -218,8 +218,8 @@ function sweepImages(){
   });
 }
 
-/* Läser in alla växter, en i taget. Växter från äldre versioner får sina bilder flyttade till
-   egna poster. Papperskorgen skiljs ut, så att resten av appen bara ser levande växter. */
+/* Loads all plants, one at a time. Plants from older versions have their images moved to separate
+   records. The trash is split out so that the rest of the app only sees active plants. */
 async function loadPlants(moving){
   const ids=await withTx(STORE,"readonly",tx=>tx.objectStore(STORE).getAllKeys());
   const all=[];
@@ -235,8 +235,8 @@ async function loadPlants(moving){
   trash=all.filter(p=>p.trashedAt);
 }
 
-/* ───────── Kontroll av data ─────────
-   En enda trasig uppgift, till exempel ett datum som saknas, ska aldrig kunna stoppa appen. */
+/* ───────── Data validation ─────────
+   A single corrupt value, such as a missing date, must never prevent the app from starting. */
 const ID_OK=/^[\w-]{1,80}$/;
 function goodDate(v){return typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(new Date(v+"T12:00:00"))}
 function listOf(v){return Array.isArray(v)?v.filter(x=>x&&typeof x==="object"):[]}
@@ -278,9 +278,9 @@ function normalizePlant(p){
   return p;
 }
 
-/* ───────── Bilder på skärmen ─────────
-   imgSrc ger en adress direkt om bilden redan är inläst. Annars en tom ruta, som fylls så fort
-   bilden har hämtats. Bara de senast använda bilderna hålls kvar i minnet. */
+/* ───────── On-screen images ─────────
+   imgSrc returns a URL immediately if the image is already loaded. Otherwise it returns a blank
+   placeholder that is filled in once the image arrives. Only recently used images are kept in memory. */
 const BLANK="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 const KEEP={full:12,thumb:300};
 const urls={full:new Map(),thumb:new Map()},urlJobs=new Map();
@@ -312,7 +312,7 @@ function photoUrl(id,size="full"){
   if(urlJobs.has(key))return urlJobs.get(key);
   const job=(async()=>{
     const blob=(await imageBlob(id,size))||(size==="thumb"?await imageBlob(id,"full"):null);
-    if(!blob)throw new Error("Bilden saknas");
+    if(!blob)throw new Error("Image record not found");
     if(urlJobs.get(key)!==job)return photoUrl(id,size);
     const url=URL.createObjectURL(blob);
     rememberUrl(size,id,url);
@@ -331,7 +331,7 @@ function imgSrc(photo){
   }).catch(()=>{});
   return BLANK;
 }
-/* Stor bild: miniatyren syns direkt och byts mot originalet när det är inläst */
+/* Full-size image: shows the thumbnail immediately and swaps in the original once it has loaded */
 function showPhoto(img,id){
   img.dataset.pid=id;
   img.dataset.full="1";
@@ -345,7 +345,7 @@ function clearPhoto(img){
   img.removeAttribute("src");
 }
 
-/* Räknare som visar om en annan flik har ändrat något, se 18-app.js */
+/* Revision counter that reveals whether another tab has changed the data, see 18-app.js */
 const REV_KEY="vaxterRevision";
 let myRevision=null;
 function readRevision(){try{return localStorage.getItem(REV_KEY)}catch(e){return null}}

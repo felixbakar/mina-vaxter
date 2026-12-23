@@ -1,2 +1,2 @@
-/* Höj numret vid varje ny version, annars får telefonen inte uppdateringen */
-self.APP_VERSION="2.4.4";
+/* Bump this number for every release, otherwise installed clients never receive the update */
+self.APP_VERSION="2.4.5";

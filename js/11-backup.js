@@ -1,6 +1,6 @@
 /* ───────── Backup ─────────
-   Filen har samma format som i den gamla appen: en växt i taget med bilderna som text.
-   Den skrivs och läses bit för bit, så att hundratals bilder inte fyller telefonens minne. */
+   The file format is the same as in the original app: one plant at a time with images as data URLs.
+   The file is written and read in pieces so that hundreds of images do not exhaust the device's memory. */
 const BACKUP_KEY="monsteraLastBackup";
 function getLastBackup(){
   try{return localStorage.getItem(BACKUP_KEY)}catch(e){return null}
@@ -22,7 +22,7 @@ function openBackupDialog(){
   $("backupDialog").showModal();
 }
 
-/* ── Spara ── */
+/* ── Export ── */
 async function plantParts(p){
   const {photos=[],documents=[],...rest}=p;
   const parts=[JSON.stringify(rest).slice(0,-1),',"photos":['];
@@ -81,7 +81,7 @@ async function exportBackup(){
       btn.textContent=`Spara filen (${dec(Math.max(.1,r.blob.size/1048576))} MB)`;
     }
     const res=await shareOrSave(backupReady.blob,backupReady.name,backupReady.missing?`Backupen sparades, men ${plural(backupReady.missing,"bild","bilder")} saknades`:"Backupen sparades");
-    /* "tap": delningen kräver ett nytt tryck, eftersom filen tog tid att bygga. Knappen står kvar. */
+    /* "tap": sharing requires a new user gesture because building the file took too long. The button stays active. */
     if(res==="tap"){toast("Backupen är klar. Tryck en gång till för att spara den.");return}
     if(res){setLastBackup();updateBackupText();resetBackupBtn();render()}
   }catch(e){
@@ -90,8 +90,8 @@ async function exportBackup(){
   }
 }
 
-/* Delar filen via telefonens delaruta, eller laddar ner den om det inte går.
-   Svarar true (sparad), false (avbruten) eller "tap" (användaren måste trycka igen). */
+/* Shares the file through the system share sheet, or downloads it if sharing is not available.
+   Resolves to true (saved), false (cancelled) or "tap" (the user has to tap again). */
 async function shareOrSave(blob,name,ok){
   const file=new File([blob],name,{type:blob.type});
   if(navigator.canShare&&navigator.canShare({files:[file]})){
@@ -109,8 +109,8 @@ async function shareOrSave(blob,name,ok){
   return true;
 }
 
-/* ── Återställa ── */
-/* Läser filen i bitar och lämnar ut en växt i taget. Hittar listan "plants", eller en ren lista. */
+/* ── Import ── */
+/* Reads the file in chunks and yields one plant at a time. Accepts an object with a "plants" array, or a bare array. */
 async function* readPlants(file,step=4194304){
   const dec=new TextDecoder();
   let text="",i=0,pos=0,depth=0,inside=false,level=0,start=-1,word="";
@@ -142,7 +142,7 @@ async function* readPlants(file,step=4194304){
       i++;
     }
     if(start<0&&i>0){text=text.slice(i);i=0}
-    if(pos>=file.size)throw new Error("Filen tar slut mitt i");
+    if(pos>=file.size)throw new Error("Unexpected end of backup file");
     text+=dec.decode(await file.slice(pos,pos+step).arrayBuffer(),{stream:true});
     pos+=step;
   }
@@ -151,12 +151,12 @@ async function importBackup(file){
   if(!file)return;
   const box=$("importText"),before=box.textContent;
   try{
-    /* Första genomläsningen kontrollerar hela filen, så att inget sparas från en trasig backup */
+    /* The first pass validates the entire file, so that nothing is written from a corrupt backup */
     let n=0,photos=0;
     const ids=new Map();
     try{
       for await(const x of readPlants(file)){
-        if(!x||typeof x.id!=="string"||typeof x.name!=="string")throw new Error("Inte en växt");
+        if(!x||typeof x.id!=="string"||typeof x.name!=="string")throw new Error("Entry is not a plant");
         ids.set(x.id,ID_OK.test(x.id)?x.id:uid());
         n++;photos+=(x.photos||[]).length;
         box.textContent=`Läser växt ${n}`;
@@ -164,7 +164,7 @@ async function importBackup(file){
     }catch(e){n=0}
     if(!n){toast("Filen ser inte ut som en hel Monstera-backup");return}
     if(!(await ask({title:"Återställa backup?",text:`${plural(n,"växt","växter")} med ${plural(photos,"bild","bilder")}. Växter med samma id skrivs över, övriga behålls.`,ok:"Återställ"})))return;
-    /* Samma bild-id i två olika växter skulle blanda ihop bilderna */
+    /* The same image ID in two different plants would mix up their images */
     const owner=new Map();
     [...plants,...trash].forEach(p=>{if(!ids.has(p.id))imageIds(p).forEach(k=>owner.set(k,p.id))});
     let k=0;
@@ -181,7 +181,7 @@ async function importBackup(file){
     }
     await sweepImages();
     await loadPlants();
-    /* Filen är själv en backup: räkna dess datum som senaste backup */
+    /* The file is itself a backup, so use its date as the date of the latest backup */
     const made=(/"exportedAt":"([^"]{10,30})"/.exec(await file.slice(0,2000).text())||[])[1],prev=getLastBackup();
     if(made&&!isNaN(new Date(made))&&(!prev||prev<made))setLastBackup(made);
     protectStorage();

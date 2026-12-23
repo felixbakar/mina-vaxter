@@ -9,7 +9,7 @@ $("plantDialog").addEventListener("click",e=>{if(e.target===$("plantDialog"))clo
 $("photoDialog").addEventListener("click",e=>{if(e.target===$("photoDialog"))closePhotoDialog()});
 $("documentationDialog").addEventListener("click",e=>{if(e.target===$("documentationDialog"))$("documentationDialog").close()});
 
-/* Skärmläsare läser upp dialogens rubrik, och fält med samma namn i olika dialoger går att skilja åt */
+/* Screen readers announce the dialog heading, and fields with the same name in different dialogs can be told apart */
 document.querySelectorAll("dialog").forEach(d=>{
   const h=d.querySelector("h2");
   if(!h){d.setAttribute("aria-label","Kamera");return}
@@ -28,10 +28,10 @@ document.querySelectorAll("dialog").forEach(d=>{
     view=normView(h0.view);
     render();
     window.addEventListener("hashchange",syncView);
-    /* Städning får vänta tills första sidan syns */
-    setTimeout(()=>emptyOldTrash().then(sweepImages).then(protectStorage).catch(e=>console.warn(e)),1500);
+    /* Defer cleanup until the first view has been rendered */
+    setTimeout(()=>emptyOldTrash().then(sweepImages).then(protectStorage).catch(e=>console.warn("Startup cleanup failed",e)),1500);
   }catch(e){
-    console.error(e);
+    console.error("Startup failed",e);
     $("app").innerHTML=`<section class="welcome"><h1 class="display">Databasen startade inte</h1><p>Din webbläsare verkar blockera lokal lagring. Tillåt webbplatsdata och öppna filen i en vanlig flik, inte i privat läge.</p></section>`;
   }
 })();

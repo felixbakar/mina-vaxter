@@ -1,4 +1,4 @@
-/* ───────── Till salu ───────── */
+/* ───────── For sale ───────── */
 function isForSale(p){return !!(p.sale&&!p.sale.sold)}
 function isSold(p){return !!(p.sale&&p.sale.sold)}
 function kr(n){return Number(n).toLocaleString("sv-SE")+" kr"}
@@ -9,7 +9,7 @@ function tabsHtml(on){
   const tab=(id,label,n)=>`<button class="tab${on===id?" on":""}" role="tab" aria-selected="${on===id}" onclick="if(view!=='${id}')go('${id}')">${label}${n===null?"":`<i>${n}</i>`}</button>`;
   return `<nav class="tabs" role="tablist" aria-label="Växtlistor">${tab("home","Samling",mine)}${tab("sale","Till salu",sale)}${tab("stats","Översikt",null)}</nav>`;
 }
-/* Liten statusrad i växtvyns huvud: Till salu (med pris) eller Såld */
+/* Small status row in the plant view header: for sale (with price) or sold */
 function saleChipHtml(p){
   if(isForSale(p))
     return `<div class="head-sale"><span class="chip sale">Till salu${p.sale.price!=null?" · "+kr(p.sale.price):""}</span><button class="link-btn" onclick="openSaleDialog('${p.id}')">Ändra</button></div>`;
@@ -147,7 +147,7 @@ $("saleRemove").onclick=removeSale;
 $("saleDialog").addEventListener("click",e=>{if(e.target===$("saleDialog"))$("saleDialog").close()});
 ["salePrice","saleNote"].forEach(x=>$(x).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();saveSale()}}));
 
-/* ───────── Dela som annons: bild och text till Tradera, Blocket eller ett meddelande ───────── */
+/* ───────── Share as an ad: photo and text for a marketplace or a message ───────── */
 function adText(p){
   const latest=k=>{const a=metricPoints(p,k);return a.length?a[a.length-1].v:null};
   const facts=[],leaves=latest("leaves"),height=latest("height"),pot=num(p.info&&p.info.kruka);

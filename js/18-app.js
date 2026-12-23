@@ -1,4 +1,4 @@
-/* ───────── Appen: hemskärm, offline, uppdateringar och skydd av data ───────── */
+/* ───────── App shell: home screen, offline support, updates and data protection ───────── */
 const INSTALL_KEY="vaxterInstallHidden",BACKUP_SNOOZE="vaxterBackupSnooze",BACKUP_EVERY=14;
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -24,7 +24,7 @@ async function installApp(){
 }
 function hideInstall(){lsSet(INSTALL_KEY,"1");render()}
 
-/* Backuppåminnelse: allt ligger bara i telefonen */
+/* Backup reminder: all data is stored on the device only */
 function backupRowHtml(){
   const n=plants.reduce((s,p)=>s+(p.photos||[]).length,0);
   if(n<3)return "";
@@ -47,7 +47,7 @@ async function paintStorage(){
   }catch(e){}
 }
 
-/* Hålls appen öppen över natten ska den ändå visa rätt dag. Har en annan flik ändrat något läses allt in på nytt. */
+/* Show the correct day even if the app is left open overnight. If another tab has changed the data, reload everything. */
 let shownDay=today();
 async function refreshIfOld(){
   if(document.hidden||document.querySelector("dialog[open]")||$("lightbox").classList.contains("show"))return;
@@ -60,7 +60,7 @@ window.addEventListener("focus",()=>refreshIfOld().catch(()=>{}));
 window.addEventListener("storage",e=>{if(e.key===REV_KEY)refreshIfOld().catch(()=>{})});
 setInterval(()=>refreshIfOld().catch(()=>{}),60000);
 
-/* Offline och uppdatering: en ny version hämtas i bakgrunden och startar när du trycker Uppdatera */
+/* Offline support and updates: a new version is downloaded in the background and activated by the user */
 let swWaiting=null,swReload=false;
 function showUpdate(w){swWaiting=w;$("updateBar").classList.add("show")}
 $("updateLater").onclick=()=>$("updateBar").classList.remove("show");
@@ -72,7 +72,7 @@ $("updateBtn").onclick=()=>{
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReload)location.reload()});
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
-    /* Väntade en ny version redan när appen öppnades startas den direkt, innan du hunnit börja */
+    /* If a new version was already waiting when the app opened, activate it right away, before the user has started */
     if(reg.waiting&&navigator.serviceWorker.controller){
       if(performance.now()<4000&&!document.querySelector("dialog[open]")){swReload=true;reg.waiting.postMessage("aktivera")}
       else showUpdate(reg.waiting);

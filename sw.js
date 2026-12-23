@@ -1,4 +1,4 @@
-/* Gör att appen startar utan internet. Alla filer sparas tillsammans per version. */
+/* Lets the app start without a network connection. All files are cached together, per version. */
 importScripts("version.js");
 const CACHE="vaxter-"+self.APP_VERSION,FONTS="vaxter-typsnitt";
 const FILES=["./","index.html","version.js","manifest.webmanifest","css/app.css","css/plus.css",
@@ -7,7 +7,7 @@ const FILES=["./","index.html","version.js","manifest.webmanifest","css/app.css"
   "js/13-skotsel.js","js/14-tillvaxt.js","js/15-oversikt.js","js/16-film.js","js/17-papperskorg.js","js/18-app.js","js/99-start.js",
   "ikoner/ikon-180.png","ikoner/ikon-192.png","ikoner/ikon-512.png","ikoner/ikon-mask-512.png"];
 const FONT_CSS="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap";
-/* Typsnittet sparas redan vid första starten. Går det inte så startar appen ändå, med telefonens eget typsnitt. */
+/* Caches the web font on first launch. If that fails, the app still starts and falls back to the system font. */
 async function saveFonts(){
   const c=await caches.open(FONTS);
   if(await c.match(FONT_CSS,{ignoreVary:true}))return;

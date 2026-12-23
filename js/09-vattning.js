@@ -1,8 +1,8 @@
-/* ───────── Vattning: droppe som töms, eget intervall per växt, årstid automatiskt ─────────
-   plant.water = {every (dagar vid vår/höst), season (true = anpassa efter årstid),
-                  log [datum], since (startdatum), snooze (dölj påminnelsen till detta datum)}
-   Droppen räknar ut hur torr jorden är dag för dag, så en årstidsförändring mellan två
-   vattningar tas med. Dokumentation med "Vattnad" ikryssat räknas som vattning. */
+/* ───────── Watering: a draining drop, one interval per plant, automatic seasonal adjustment ─────────
+   plant.water = {every (days between waterings in spring and autumn), season (true = adjust for season),
+                  log [dates], since (start date), snooze (hide the reminder until this date)}
+   Soil dryness is accumulated day by day, so a change of season between two waterings is taken into
+   account. A documentation entry marked as watered also counts as a watering. */
 const WATER_PRESETS=[
   {name:"Porslinsblomma",days:12,re:/porslin|hoya/i},
   {name:"Rosstickling",days:4,re:/(^|\s)ros(en|or)?(\s|$)|rosstick/i},
@@ -15,13 +15,13 @@ const WEEKDAYS=["sön","mån","tis","ons","tors","fre","lör"];
 const SEASON_NAMES=["vinter","vinter","vår","vår","vår","sommar","sommar","sommar","höst","höst","höst","vinter"];
 let waterTarget=null;
 let dropSeq=0;
-/* Långa ord (till exempel Porslinsblomma) får mindre rubrik så de ryms på en rad */
+/* Long words (for example "Porslinsblomma") get a smaller heading so that they fit on one line */
 function longNameStyle(name){
   const len=Math.max(0,...String(name||"").split(/\s+/).map(w=>w.length));
   if(len<=9)return "";
   return ` style="font-size:clamp(30px,min(15vw,calc((100vw - 40px) / ${(len*0.56).toFixed(2)})),80px)"`;
 }
-/* Vattningsdroppen finns bara för Andra växter, inte för monsterorna */
+/* The watering drop is only available for the "other" collection, not for monsteras */
 function waterAllowed(p){return groupOf(p)==="other"&&!isSold(p)}
 function waterSuggestion(name){
   return WATER_PRESETS.find(x=>x.re&&x.re.test(name||""))||null;
@@ -35,7 +35,7 @@ function dm(iso){
   const [y,m,d]=iso.split("-");
   return `${Number(d)} ${MON[Number(m)-1]}`;
 }
-/* 0,75 mitt i sommaren, 1,6 mitt i vintern (topp 15 januari) */
+/* 0.75 in midsummer, 1.6 in midwinter (peak on 15 January) */
 function seasonFactor(n){
   const y=new Date(n*864e5).getUTCFullYear();
   const doy=n-Math.floor(Date.UTC(y,0,0)/864e5);

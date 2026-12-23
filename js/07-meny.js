@@ -1,4 +1,4 @@
-/* ───────── Dock och meny ───────── */
+/* ───────── Dock and menu ───────── */
 function renderDock(){
   const d=$("dock");
   if(view==="home"){
@@ -62,7 +62,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
 
-/* ───────── Växter och dokumentation ───────── */
+/* ───────── Plants and documentation ───────── */
 async function renamePlant(id){
   const p=plants.find(x=>x.id===id);
   if(!p)return;
@@ -99,9 +99,9 @@ async function deleteDocumentation(plantId,docId){
   toast("Dokumentationen togs bort");
 }
 
-/* ───────── Skadat blad: bild som bara hör till dokumentationen ───────── */
-/* Bilden sparas på dokumentposten (damagePhoto) och inte i plant.photos, så den
-   syns aldrig i tidslinjen, uppspelningen, jämförelsen, påminnelsen eller bildräknaren. */
+/* ───────── Damaged leaf: a photo that belongs to a documentation entry only ───────── */
+/* The image belongs to the documentation entry (damagePhoto), not to plant.photos, so it never
+   appears in the timeline, playback, comparison, reminders or photo count. */
 function docPhoto(d){return {id:d.id}}
 function openDocPhoto(plantId,docId){
   const p=plants.find(x=>x.id===plantId);

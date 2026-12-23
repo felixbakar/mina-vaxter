@@ -1,10 +1,10 @@
-/* ───────── Ny design: tillstånd och hjälpare ───────── */
+/* ───────── State and helpers ───────── */
 const ui={sel:{},cmp:{},open:{cmp:false,roots:false,sold:false},allEvents:{},allDocs:{},playTimer:null};
 let view="home";
 let lastView=null;
-/* Två helt skilda samlingar: Monsteror och Andra växter. Varje växt hör till en av dem
-   (plant.group, saknas den räknas växten som monstera). Allt som visas, räknas och
-   väljs i appen gäller bara den aktiva samlingen. Backupen innehåller båda. */
+/* Two fully separate collections: "monstera" (Monsteror) and "other" (Andra växter). Every plant belongs
+   to one of them (plant.group; a missing value means monstera). Everything shown, counted and selected
+   in the app applies to the active collection only. Backups contain both. */
 const GROUPS={monstera:{name:"Monsteror"},other:{name:"Andra växter"}};
 const GROUP_KEY="monsteraActiveGroup";
 let activeGroup="monstera";
@@ -41,7 +41,7 @@ const ICONS={
 function leafmark(){
   return '<svg class="leafmark" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 95C18 80 5 50 17 26 27 8 45 8 50 21 55 8 73 8 83 26 95 50 82 80 50 95Z"/><g stroke="var(--slit)" stroke-width="4.5" stroke-linecap="round" fill="none"><path d="M50 92V32"/><path d="M15 40l22 8M13 57l24 3M22 75l18-7"/><path d="M85 40L63 48M87 57L63 60M78 75L60 68"/></g></svg>';
 }
-/* Märke för Andra växter: en liten planta i samma stil som monsterabladet */
+/* Mark for the "other" collection: a small sprout in the same style as the monstera leaf */
 function sproutmark(){
   return '<svg class="leafmark" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M47 60C22 60 8 45 8 20c26 0 39 14 39 40Z"/><path fill="currentColor" d="M53 46C53 24 66 10 93 10c0 25-14 36-40 36Z"/><g stroke="var(--slit)" stroke-width="4.5" stroke-linecap="round" fill="none"><path d="M42 54 20 31"/><path d="M58 40 80 21"/></g><path d="M50 96V44" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/></svg>';
 }
@@ -53,10 +53,10 @@ function rootPhotosOf(p){
 }
 function plural(n,one,many){return `${n} ${n===1?one:many}`}
 
-/* ───────── Navigering ───────── */
-/* Vyer: "home" (samlingen), "sale" (Till salu), "stats" (Översikt) eller en växts id.
-   Adresser: #/ och #/sale för monsteror, #/andra och #/andra/sale för andra växter,
-   #/oversikt och #/andra/oversikt för översikten, #/p/ID för en växt (samlingen följer växten). */
+/* ───────── Navigation ───────── */
+/* Views: "home" (collection), "sale" (for sale), "stats" (overview) or a plant ID.
+   Routes: #/ and #/sale for monsteras, #/andra and #/andra/sale for other plants,
+   #/oversikt and #/andra/oversikt for the overview, #/p/ID for a plant (the collection follows the plant). */
 function isList(v){return v==="home"||v==="sale"||v==="stats"}
 function normView(t){
   if(t==="sale"||t==="stats")return scope().length?t:"home";
@@ -98,7 +98,7 @@ function applyView(target){
   render();
   window.scrollTo(0,0);
 }
-/* Anropas när adressen ändras, till exempel med webbläsarens bakåtknapp */
+/* Called when the URL changes, for example through the browser's back button */
 function syncView(){
   const h=parseHash();
   const want=normView(h.view);
@@ -106,13 +106,13 @@ function syncView(){
   if(h.group!==activeGroup){activeGroup=h.group;saveGroup()}
   applyView(want);
 }
-/* Byter vy direkt. Adressen uppdateras som ett tillägg så att bakåtknappen fungerar. */
+/* Switches view immediately. The URL is updated as well so that the back button works. */
 function go(target){
   applyView(target);
   const h=hashFor(target);
   try{if(location.hash!==h)location.hash=h}catch(e){}
 }
-/* Byter samling (Monsteror eller Andra växter) och går till dess startsida */
+/* Switches collection and opens its home view */
 function setGroup(g){
   if(g!==activeGroup){activeGroup=g;saveGroup()}
   go("home");
@@ -123,7 +123,7 @@ function groupMark(){
 function groupTitle(){
   return activeGroup==="other"?"Andra<br>växter":"Monstera<br>Timeline";
 }
-/* Knappen uppe till höger: visar den andra samlingen och byter dit */
+/* Button in the top right corner: shows the other collection and switches to it */
 function groupSwitchHtml(){
   const to=otherGroup();
   const icon=to==="other"?ICONS.pot:leafmark();
@@ -136,7 +136,7 @@ function plantDialogTexts(){
   $("plantDialogHint").textContent=`Ge växten ett namn så får den en egen tidslinje. Den läggs under ${GROUPS[activeGroup].name}.`;
   $("plantName").placeholder=activeGroup==="other"?"T.ex. Fiolfikus":"T.ex. Albo #1";
 }
-/* Flytta en växt (och dess släkt) mellan samlingarna */
+/* Moves a plant and its relatives between the collections */
 function familyOf(id){
   const seen=new Map(),queue=[id];
   while(queue.length){
@@ -176,7 +176,7 @@ function openPlant(id){
   go(id);
 }
 
-/* ───────── Egna dialoger i appen (ersätter prompt och confirm) ───────── */
+/* ───────── In-app dialogs (replace prompt and confirm) ───────── */
 function ask(o){
   return new Promise(resolve=>{
     const d=$("askDialog"),inp=$("askInput"),ok=$("askOk"),cancel=$("askCancel");

@@ -1,4 +1,4 @@
-name: Tester
+name: Tests
 on:
   push:
     branches: [main]
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 jobs:
-  kor:
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

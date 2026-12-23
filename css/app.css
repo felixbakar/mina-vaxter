@@ -21,7 +21,7 @@ a{color:inherit}
 .display{font-weight:800;font-stretch:75%;letter-spacing:-.015em;line-height:.94;margin:0}
 #app{max-width:640px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 160px}
 
-/* Hem */
+/* Home */
 .mast{display:flex;align-items:flex-end;gap:14px;padding:12px 0 34px}
 .leafmark{width:58px;height:58px;flex:none;color:var(--leaf);--slit:var(--ground)}
 .mast h1{font-size:clamp(54px,17vw,92px)}
@@ -50,7 +50,7 @@ a{color:inherit}
 .welcome h1{font-size:clamp(60px,19vw,104px)}
 .welcome p{margin:0;max-width:30ch;color:var(--muted);font-size:18px}
 
-/* Växtvy */
+/* Plant view */
 .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .back{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin-left:-6px;padding-right:12px;text-decoration:none;font-weight:700;color:var(--leaf)}
 .back svg{width:22px;height:22px}
@@ -96,7 +96,7 @@ a{color:inherit}
 .thumb i.lime{background:var(--lime)}
 .thumb i.glow{background:var(--glow);border-color:#fff}
 
-/* Avsnitt */
+/* Sections */
 .sec{margin-top:52px}
 .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:16px}
 .sec-head h2{margin:0;font-size:38px}
@@ -116,7 +116,7 @@ a{color:inherit}
 .root-grid span{display:block;font-size:13px;color:var(--muted)}
 .muted{color:var(--muted)}
 
-/* Jämför */
+/* Compare */
 .cmp{position:relative;aspect-ratio:4/5;border-radius:32px 6px 32px 6px;overflow:hidden;background:var(--leaf);--x:50%;user-select:none;-webkit-user-select:none}
 .cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cmp .before{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
@@ -131,7 +131,7 @@ a{color:inherit}
 .cmp-pick label{margin:0 0 6px}
 .cmp-actions{margin-top:14px}
 
-/* Loggbok, fakta, händelser */
+/* Log, facts and events */
 .log-item{padding:18px 0;border-top:1.5px solid var(--line)}
 .log-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .log-head time{font-weight:700;font-size:17px}
@@ -163,7 +163,7 @@ a{color:inherit}
 .ev span{display:block;color:var(--muted);font-size:15px}
 .ev time{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 
-/* Dock och meny */
+/* Dock and menu */
 .dock{position:fixed;z-index:20;left:50%;bottom:max(12px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(500px,calc(100% - 24px));display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;gap:6px;padding:8px;background:var(--leaf);color:#fff;border-radius:34px 8px 34px 8px;box-shadow:0 16px 38px rgba(8,30,21,.38)}
 .dk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;font-size:13px;font-weight:650;border-radius:22px;color:#DCEBDC}
 .dk svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -177,7 +177,7 @@ a{color:inherit}
 .toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 
-/* Bildvisare */
+/* Image viewer */
 .lightbox{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,22,15,.97)}
 .lightbox.show{display:flex}
 .lightbox img{max-width:100%;max-height:80dvh;object-fit:contain;touch-action:pan-y}
@@ -188,7 +188,7 @@ a{color:inherit}
 .lb-nav.next{right:8px}
 @media(hover:none){.lb-nav{display:none}}
 
-/* Dialoger som bottenark */
+/* Dialogs as bottom sheets */
 dialog{border:0;padding:0;color:var(--ink);background:var(--paper);width:min(580px,100%);max-width:none;max-height:min(92dvh,900px);margin:0 auto;inset-block:auto 0;border-radius:36px 6px 0 0;box-shadow:0 -20px 60px rgba(8,30,21,.38);overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:rgba(9,32,22,.58);backdrop-filter:blur(2px)}
 dialog[open]{animation:sheet .24s cubic-bezier(.2,.8,.2,1)}
@@ -230,7 +230,7 @@ input[type=checkbox]{accent-color:var(--glow);width:22px;height:22px;margin:0;fl
 .tree .meta{font-size:14px;color:var(--muted)}
 .tree-note{margin-top:16px;color:var(--muted)}
 
-/* Spöke-kamera */
+/* Ghost camera */
 #cameraDialog{inset:0;margin:0;width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100dvh;padding:0;border-radius:0;background:#000;color:#fff;overflow:hidden;box-shadow:none;animation:none}
 #cameraDialog::backdrop{background:#000}
 .cam-wrap{position:absolute;inset:0;display:flex;flex-direction:column}
@@ -248,7 +248,7 @@ input[type=checkbox]{accent-color:var(--glow);width:22px;height:22px;margin:0;fl
 .cam-shutter:active{transform:scale(.94)}
 .cam-ref{margin-top:8px;text-align:center;font-size:13px;color:#9db09f}
 
-/* Tillägg och justeringar */
+/* Additions and adjustments */
 :root{--display:"Bricolage Grotesque","Avenir Next Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif}
 body,button,input,select,textarea{font-family:var(--font)}
 .display,.modal h2{font-family:var(--display)}
@@ -270,7 +270,7 @@ body,button,input,select,textarea{font-family:var(--font)}
 .lightbox{background:rgb(6,22,15)}
 .sum-right .count{white-space:nowrap}
 
-/* Veckopåminnelse */
+/* Weekly reminder */
 .due{display:grid;gap:10px;margin:0 0 32px}
 .plant-head+.due{margin:18px 0 0}
 .due-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 16px 16px 20px;background:var(--lime);color:var(--leaf);border-radius:28px 6px 28px 6px}
@@ -279,7 +279,7 @@ body,button,input,select,textarea{font-family:var(--font)}
 .due-row span{display:block;margin-top:3px;font-size:14px}
 .due-btn{flex:none;min-height:46px;padding:0 20px;border-radius:999px;background:var(--leaf);color:#fff;font-weight:700}
 
-/* Bild på skadat blad */
+/* Photo of a damaged leaf */
 .dmg-hint{font-size:14px}
 .dmg-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .dmg-actions .compare-btn{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:0 12px;text-align:center;cursor:pointer}
@@ -292,7 +292,7 @@ body,button,input,select,textarea{font-family:var(--font)}
 .dmg-thumb em{display:block;margin-top:2px;font-style:normal;font-size:14px;color:var(--muted)}
 .lightbox.single .lb-nav,.lightbox.single .lightbox-edit{display:none}
 
-/* Till salu */
+/* For sale */
 .tabs{display:flex;gap:6px;margin:-8px 0 28px;padding:5px;border-radius:999px;background:#E1E8D3}
 .tab{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 14px;border-radius:999px;font-weight:700;color:var(--muted)}
 .tab i{min-width:24px;padding:2px 8px;border-radius:999px;background:rgba(15,61,44,.1);font-style:normal;font-size:13px;line-height:1.35;text-align:center}
@@ -326,7 +326,7 @@ body,button,input,select,textarea{font-family:var(--font)}
 .sold-row span{display:block;font-size:14px;color:var(--muted)}
 .plant-menu{max-height:calc(100dvh - 190px);overflow-y:auto;overscroll-behavior:contain}
 
-/* Sticklingsguide */
+/* Rooting guide */
 .due-btns{display:grid;gap:6px;flex:none}
 .due-btns .due-btn{min-height:42px;padding:0 16px}
 .due-btn.ghost{background:transparent;color:var(--leaf);box-shadow:inset 0 0 0 1.5px rgba(15,61,44,.4)}
@@ -362,12 +362,12 @@ body,button,input,select,textarea{font-family:var(--font)}
 .rg-main{width:100%;min-height:54px;margin-top:18px;border-radius:999px;background:var(--leaf);color:#fff;font-weight:700;font-size:17px}
 .rg-actions{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:10px}
 
-/* Kamera: livebilden ritas på en duk i exakt samma ruta som spökbilden */
+/* Camera: the live view is drawn on a canvas in exactly the same box as the ghost image */
 .cam-box canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .cam-box video,.cam-box img{object-fit:cover}
 .cam-box.live video{opacity:0}
 
-/* Samlingsväxlare uppe till höger: en vanlig växt leder till Andra växter, ett monsterablad tillbaka till Monsteror */
+/* Collection switch in the top right corner: a potted plant leads to the other plants, a monstera leaf leads back to the monsteras */
 .top-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;justify-self:stretch}
 .gswitch{display:grid;place-items:center;flex:none;width:54px;height:54px;padding:0;border-radius:50%;background:var(--paper);border:1.5px solid var(--line);color:var(--leaf);-webkit-tap-highlight-color:transparent}
 .gswitch:active{transform:scale(.94)}
@@ -376,7 +376,7 @@ body,button,input,select,textarea{font-family:var(--font)}
 .top-row .gswitch .leafmark,.mast .gswitch .leafmark,.welcome .gswitch .leafmark{width:30px;height:30px;--slit:var(--paper)}
 .gswitch svg:not(.leafmark){width:36px;height:36px}
 
-/* Vattning: droppe på bilden, vattenkort, dialog */
+/* Watering: drop on the photo, watering card and dialog */
 :root{--water:#2F8FD6;--water-deep:#1B659E;--water-soft:#D9EBF8}
 .wd-bg{fill:rgba(255,255,255,.92)}
 .wd-fill{fill:var(--water)}

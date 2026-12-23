@@ -1,15 +1,15 @@
-/* Version 2: allt nytt ligger här. app.css är originaldesignen. */
+/* Version 2: all new styles live here. app.css contains the original design. */
 
-/* Växter utan bild: ljust blad på mörk botten (var mörkt på mörkt och syntes inte) */
+/* Plants without a photo: light leaf on a dark background (was dark on dark and invisible) */
 .fallback .leafmark{color:var(--lime)}
 
-/* Tre flikar */
+/* Three tabs */
 .tabs{gap:4px}
 .tab{gap:6px;padding:0 6px;font-size:15px;white-space:nowrap}
 .tab i{padding:2px 7px}
 .mast h1.one{font-size:clamp(48px,15vw,88px)}
 
-/* Verktyg över samlingen */
+/* Toolbar above the collection */
 .tools{display:grid;gap:10px;margin:0 0 24px}
 input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid var(--line);border-radius:999px;background:var(--paper);font:inherit;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none}
 .tools-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
@@ -21,7 +21,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .filters .preset.on,.metric-row .preset.on{background:var(--leaf)}
 .tile-name{hyphens:auto}
 
-/* Påminnelser */
+/* Reminders */
 .due-more{justify-self:start}
 .due-row.feed{background:#DDEBC9}
 .due-row.backup{background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line)}
@@ -33,7 +33,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .install .due-btn{background:var(--lime);color:var(--leaf)}
 .install .due-btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
 
-/* Skötsel */
+/* Care */
 .ql{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
 .ql-btn{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 16px;border-radius:22px 5px 22px 5px;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line);font-weight:700;text-align:left}
 .ql-btn.on{background:var(--leaf);color:#fff;box-shadow:none}
@@ -47,10 +47,10 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .bulk-head{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
 .bulk-head label{margin:0}
 
-/* Dokumentation */
+/* Documentation */
 .log-btns{display:flex;gap:18px}
 
-/* Tillväxt */
+/* Growth */
 .next-leaf{display:flex;align-items:center;gap:16px;margin-bottom:24px;padding:18px 20px;border-radius:28px 6px 28px 6px;background:var(--leaf);color:#fff}
 .next-leaf .leafmark{width:44px;height:44px;color:var(--lime);--slit:var(--leaf)}
 .next-leaf strong{display:block;font-size:19px;line-height:1.2}
@@ -78,7 +78,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .rg-scale .end{transform:translateX(-100%)}
 .rg-note.small{font-size:14px}
 
-/* Översikt */
+/* Overview */
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .kpis>div{padding:18px 18px 16px;border-radius:28px 6px 28px 6px;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line)}
 .kpis strong{display:block;font-size:52px;color:var(--leaf)}
@@ -100,18 +100,18 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .mbars i{display:block;width:100%;max-width:30px;border-radius:9px 3px 0 0;background:var(--leaf2)}
 .mbars i.zero{border-radius:0;background:var(--line)}
 
-/* Bildvisaren: nyp och dubbeltryck */
+/* Image viewer: pinch and double tap */
 .lightbox{overflow:hidden;touch-action:none}
 .lightbox img{touch-action:none;user-select:none;-webkit-user-select:none}
 .lightbox-close,.lb-nav,.lightbox-bar{z-index:1}
 .lightbox-bar{position:relative}
 
-/* Till salu: tre knappar */
+/* For sale: three buttons */
 .sale-actions{gap:6px;flex-wrap:wrap}
 .sale-btn{padding:0 10px}
 .sale-btn.solid{flex-basis:100%}
 
-/* Film, papperskorg, uppdatering */
+/* Film, trash and updates */
 .film-canvas{display:block;width:100%;max-height:52dvh;object-fit:contain;margin:14px 0 4px;border-radius:26px 6px 26px 6px;background:var(--leaf)}
 .bk-more{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}
 .bk-more span{font-size:14px;color:var(--muted)}
@@ -122,7 +122,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .update{gap:6px}
 .update-x{width:44px;height:44px;font-size:26px;line-height:1}
 
-/* Smala telefoner */
+/* Narrow phones */
 @media(max-width:359px){
   .sec-head h2,.fold summary h2{font-size:32px}
   .ql-btn{gap:7px;padding:0 11px;font-size:15px}

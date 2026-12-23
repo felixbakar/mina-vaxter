@@ -1,6 +1,6 @@
-/* ───────── Kamerans livebild: ritas på en duk i samma ruta som spökbilden ─────────
-   Safari på iPhone ritade ibland <video> i fel storlek i rutan. Duken räknar ut
-   passningen själv, precis som spökbilden (cover), så lagren kan inte glida isär. */
+/* ───────── Live camera view: drawn on a canvas in the same box as the ghost image ─────────
+   Safari on iPhone sometimes rendered <video> at the wrong size. The canvas computes the fit itself,
+   exactly like the ghost image (cover), so the two layers cannot drift apart. */
 let camRaf=0,camLoopOn=false,camLastDraw=0;
 function camFit(){
   const v=$("camVideo");
@@ -47,7 +47,7 @@ function stopCamera(){
   $("camVideo").srcObject=null;
 }
 
-/* ───────── Kamera med spöke-överlägg ───────── */
+/* ───────── Camera with ghost overlay ───────── */
 let camStream=null,camFacing="environment",camTarget="photo";
 function ghostReference(){
   const plant=plants.find(p=>p.id===activePlantId);
