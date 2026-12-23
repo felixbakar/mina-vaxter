@@ -110,22 +110,24 @@ function openDocPhoto(plantId,docId){
   stopPlay();
   openLightbox(d.id,formatDate(d.date)+" · Skadat blad");
 }
-let docFile=null;
+let docFile=null,docPhotoRemoved=false;
 let docPreviewUrl=null;
 function showDocPreview(file){
   const pv=$("docPreview");
   if(docPreviewUrl)URL.revokeObjectURL(docPreviewUrl);
   docPreviewUrl=URL.createObjectURL(file);
+  clearPhoto(pv);
   pv.src=docPreviewUrl;
   pv.style.display="block";
   $("docPhotoClear").style.display="";
 }
-function resetDocPhoto(){
+function resetDocPhoto(removed){
   docFile=null;
+  docPhotoRemoved=removed===true;
   if(docPreviewUrl){URL.revokeObjectURL(docPreviewUrl);docPreviewUrl=null}
   $("docFileInput").value="";
   const pv=$("docPreview");
-  pv.removeAttribute("src");
+  clearPhoto(pv);
   pv.style.display="none";
   $("docPhotoClear").style.display="none";
 }
@@ -136,5 +138,5 @@ $("docFileInput").addEventListener("change",e=>{
   showDocPreview(f);
 });
 $("docCamBtn").onclick=()=>openCamera("doc");
-$("docPhotoClear").onclick=resetDocPhoto;
+$("docPhotoClear").onclick=()=>resetDocPhoto(true);
 

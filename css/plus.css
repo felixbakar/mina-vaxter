@@ -44,6 +44,9 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .bulk-head{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
 .bulk-head label{margin:0}
 
+/* Dokumentation */
+.log-btns{display:flex;gap:18px}
+
 /* Tillväxt */
 .next-leaf{display:flex;align-items:center;gap:16px;margin-bottom:24px;padding:18px 20px;border-radius:28px 6px 28px 6px;background:var(--leaf);color:#fff}
 .next-leaf .leafmark{width:44px;height:44px;color:var(--lime);--slit:var(--leaf)}

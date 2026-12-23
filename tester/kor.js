@@ -140,6 +140,24 @@ test("logga flera",async p=>{
   await p.click("#bulkSave");await p.waitForFunction(()=>!document.getElementById("bulkDialog").open);
   eq(await p.evaluate(()=>plants.filter(q=>(q.documents||[]).some(d=>d.note==="Regnvatten"&&d.watered)).length),3);
 });
+test("dokumentation går att ändra",async p=>{
+  await load(p);await p.evaluate(()=>go("albo1"));
+  await p.click(".log-item >> nth=0 >> text=Ändra");
+  eq(await p.evaluate(()=>[$("docHeight").value,$("docWatered").checked,$("docNote").value]),["82",true,"Ser fin ut"]);
+  await p.fill("#docHeight","84,5".replace(",","."));await p.setInputFiles("#docFileInput",{name:"b.jpg",mimeType:"image/jpeg",buffer:await jpegWithDate(p)});
+  await p.click("#saveDocumentation");await p.waitForSelector(".dmg-thumb");
+  eq(await p.evaluate(()=>[currentPlant().documents.length,currentPlant().documents.find(d=>d.id==="d4").height]),[4,"84.5"]);
+  await p.click(".log-item >> nth=0 >> text=Ändra");await p.waitForFunction(()=>$("docPreview").naturalWidth>0);
+  await p.click("#docPhotoClear");await p.click("#saveDocumentation");await p.waitForFunction(()=>!document.querySelector(".dmg-thumb"));
+  eq(await p.evaluate(async()=>[await imageBlob("d4"),"damagePhoto" in (await getAll()).find(x=>x.id==="albo1").documents.find(d=>d.id==="d4")]),[null,false]);
+  await p.click("#docs .compare-btn");eq(await p.evaluate(()=>[$("docHeight").value,$("docPreview").style.display]),["","none"]);
+  await p.click("#saveDocumentation");ok((await toastText(p)).includes("Fyll i något"),"tom post sparades");
+});
+test("lång dokumentation fälls ihop",async p=>{
+  const s=seed();for(let i=0;i<20;i++)s.plants[0].documents.push({id:"m"+i,date:iso(-i-13),watered:true});
+  await load(p,s);await p.evaluate(()=>go("albo1"));eq(await p.$$eval(".log-item",e=>e.length),8);
+  await p.click("#docs >> text=Visa alla 24");eq(await p.$$eval(".log-item",e=>e.length),24);
+});
 /* ── Tillväxt ── */
 test("diagram, avläsning och prognos",async p=>{
   await load(p);await p.evaluate(()=>go("albo1"));
@@ -384,6 +402,8 @@ test("bildvisaren: bläddra, zooma och stäng",async p=>{
   await p.mouse.dblclick(x,y);eq(await p.evaluate(()=>lbZoom.s),1);
   await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+120,y,{steps:4});await p.mouse.up();
   ok(await text(p,"#lightboxDate")!==now,"svep bläddrar");
+  await p.evaluate(()=>{resetZoom();lbZoom.lastTap=-1e9;$("lightboxImg").addEventListener("pointerup",()=>{const t=performance.now();while(performance.now()-t<400);},{once:true})});
+  await p.waitForTimeout(400);await p.mouse.dblclick(x,y);await p.waitForFunction(()=>lbZoom.s===2.5);
   await p.keyboard.press("Escape");eq(await p.evaluate(()=>$("lightbox").classList.contains("show")),false);
 });
 test("uppspelning går till sista bilden",async p=>{
@@ -407,6 +427,18 @@ test("iPhone får råd om hemskärmen, och rådet går att dölja",async p=>{
   await load(p);ok((await text(p,".install")).includes("eget minne"),"råd saknas med växter");
   await p.click(".install >> text=Dölj");eq(await text(p,".install"),null);
 },IPHONE);
+test("alla knappar och fält har namn för skärmläsare",async p=>{
+  await load(p);
+  const check=()=>p.evaluate(()=>{
+    const named=e=>(($(e.getAttribute("aria-labelledby"))?"x":"")||e.getAttribute("aria-label")||e.getAttribute("title")||e.textContent||"").trim()||[...(e.labels||[])].some(l=>l.textContent.trim());
+    const bad=[...document.querySelectorAll("button,a[href],input,select,[role=button]")].filter(e=>!named(e)).map(e=>e.outerHTML.slice(0,90));
+    document.querySelectorAll("dialog").forEach(d=>{const h=d.getAttribute("aria-labelledby");if(!(h&&$(h))&&!d.getAttribute("aria-label"))bad.push(d.id)});
+    const ids=[...document.querySelectorAll("[id]")].map(e=>e.id);bad.push(...ids.filter((x,i)=>ids.indexOf(x)!==i).map(x=>"dubbelt id "+x));
+    return bad;
+  });
+  for(const v of ["home","sale","stats","albo1","thai"]){await p.evaluate(v=>go(v),v);eq(await check(),[],v)}
+  await p.evaluate(()=>{setGroup("other");go("hoya")});eq(await check(),[],"hoya");
+});
 /* ── Offline och uppdatering ── */
 test("startar utan internet och uppdaterar sig",async(p,c)=>{
   await p.evaluate(()=>navigator.serviceWorker.ready);

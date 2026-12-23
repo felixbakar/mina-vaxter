@@ -22,49 +22,59 @@ let editingPhotoId = null;
 let deletePhotoArmed = false;
 
 
-function openDocumentationDialog(id){
+/* ───────── Dokumentation: ny post eller ändra en gammal ───────── */
+const DOC_TEXT={height:"docHeight",leaves:"docLeaves",shoots:"docShoots",largestLeaf:"docLargestLeaf",ppfd:"docPpfd",humidity:"docHumidity",temperature:"docTemperature",note:"docNote"};
+const DOC_CHECK={watered:"docWatered",fertilized:"docFertilized",repotted:"docRepotted",pruned:"docPruned"};
+let editingDocId=null;
+function openDocumentationDialog(id,docId=null){
+  const p=plants.find(x=>x.id===id),d=p&&docId?p.documents.find(x=>x.id===docId):null;
+  if(!p||(docId&&!d))return;
   activePlantId=id;
-  $("docDate").value=today();
+  editingDocId=docId;
   $("docDate").max=today();
-  ["docHeight","docLeaves","docShoots","docLargestLeaf","docPpfd","docHumidity","docTemperature","docNote"]
-    .forEach(x=>$(x).value="");
-  ["docWatered","docFertilized","docRepotted","docPruned"].forEach(x=>$(x).checked=false);
+  $("docDate").value=d?d.date:today();
+  for(const k in DOC_TEXT)$(DOC_TEXT[k]).value=d&&d[k]!=null?d[k]:"";
+  for(const k in DOC_CHECK)$(DOC_CHECK[k]).checked=!!(d&&d[k]);
   resetDocPhoto();
+  if(d&&d.damagePhoto){
+    showPhoto($("docPreview"),d.id);
+    $("docPreview").style.display="block";
+    $("docPhotoClear").style.display="";
+  }
+  $("docTitle").textContent=d?"Ändra dokumentation":"Ny dokumentation";
+  $("saveDocumentation").textContent=d?"Spara":"Spara dokumentation";
   $("documentationDialog").showModal();
 }
-
 async function saveDocumentation(){
-  const plant=plants.find(p=>p.id===activePlantId);
-  if(!plant)return;
-  const doc={
-    id:uid(),
-    date:pastDate($("docDate").value),
-    height:$("docHeight").value.trim(),
-    leaves:$("docLeaves").value.trim(),
-    shoots:$("docShoots").value.trim(),
-    largestLeaf:$("docLargestLeaf").value.trim(),
-    ppfd:$("docPpfd").value.trim(),
-    humidity:$("docHumidity").value.trim(),
-    temperature:$("docTemperature").value.trim(),
-    watered:$("docWatered").checked,
-    fertilized:$("docFertilized").checked,
-    repotted:$("docRepotted").checked,
-    pruned:$("docPruned").checked,
-    note:$("docNote").value.trim()
-  };
-  if(docFile){
-    const btn=$("saveDocumentation");
-    btn.disabled=true;
-    try{doc.damagePhoto=await resizeImage(docFile)}
-    catch(e){toast("Kunde inte läsa bilden");return}
-    finally{btn.disabled=false}
-  }
-  plant.documents=plant.documents||[];
-  plant.documents.push(doc);
-  await put(plant);
-  $("documentationDialog").close();
-  render();
-  toast("Dokumentationen sparades");
+  const plant=plants.find(p=>p.id===activePlantId),btn=$("saveDocumentation");
+  if(!plant||btn.disabled)return;
+  const old=editingDocId?plant.documents.find(x=>x.id===editingDocId):null;
+  if(editingDocId&&!old)return;
+  const v={date:pastDate($("docDate").value)};
+  for(const k in DOC_TEXT)v[k]=$(DOC_TEXT[k]).value.trim();
+  for(const k in DOC_CHECK)v[k]=$(DOC_CHECK[k]).checked;
+  const hasPhoto=docFile||(old&&old.damagePhoto&&!docPhotoRemoved);
+  if(!hasPhoto&&!Object.keys(v).some(k=>k!=="date"&&v[k])){toast("Fyll i något att spara");return}
+  btn.disabled=true;
+  try{
+    let photo=null;
+    if(docFile){
+      try{photo=await resizeImage(docFile)}catch(e){toast("Kunde inte läsa bilden");return}
+    }
+    const gone=old&&old.damagePhoto&&docPhotoRemoved&&!photo;
+    const doc=old||{id:uid()};
+    Object.assign(doc,v);
+    delete doc.quick;
+    if(photo)doc.damagePhoto=photo;else if(gone)delete doc.damagePhoto;
+    if(!old)plant.documents.push(doc);
+    if(doc.watered&&plant.water)plant.water.snooze=null;
+    if(doc.fertilized&&plant.feed)plant.feed.snooze=null;
+    await put(plant);
+    if(gone)await dropImage(doc.id);
+    $("documentationDialog").close();
+    render();
+    toast(old?"Dokumentationen ändrades":"Dokumentationen sparades");
+  }finally{btn.disabled=false}
 }
 
 /* Datum framåt i tiden skulle hamna fel i tidslinjen och i alla dagräkningar */
@@ -72,7 +82,8 @@ function pastDate(v){return goodDate(v)&&v<=today()?v:today()}
 
 /* ───────── Bildvisaren: bläddra, nyp för att zooma, dubbeltryck ───────── */
 let lightboxPlantId=null, lightboxPhotoId=null, lightboxRoot=false;
-const lbZoom={s:1,x:0,y:0,pts:new Map(),dist:0,mid:null,startX:0,startY:0,moved:false,lastTap:0};
+let lbReturn=null;   /* det som var valt innan bilden öppnades */
+const lbZoom={s:1,x:0,y:0,pts:new Map(),dist:0,mid:null,startX:0,startY:0,moved:false,lastTap:-1e9};
 function openLightbox(id,dateText,plantId=null,photoId=null,isRoot=false){
   const box=$("lightbox");
   clearPhoto($("lightboxImg"));
@@ -82,6 +93,8 @@ function openLightbox(id,dateText,plantId=null,photoId=null,isRoot=false){
   lightboxPlantId=plantId; lightboxPhotoId=photoId; lightboxRoot=isRoot;
   box.classList.toggle("single",!plantId);
   box.classList.add("show");
+  lbReturn=document.activeElement;
+  box.querySelector(".lightbox-close").focus({preventScroll:true});
   warmLightbox();
 }
 function lightboxPhotos(){
@@ -106,6 +119,8 @@ function closeLightbox(){
   clearPhoto($("lightboxImg"));
   resetZoom();
   lightboxPlantId=null; lightboxPhotoId=null;
+  if(lbReturn&&lbReturn.isConnected)lbReturn.focus({preventScroll:true});
+  lbReturn=null;
 }
 function resetZoom(){Object.assign(lbZoom,{s:1,x:0,y:0,dist:0,mid:null,moved:false});lbZoom.pts.clear();paintZoom()}
 function paintZoom(){
@@ -148,8 +163,9 @@ function lbUp(e){
   const dx=e.clientX-z.startX,dy=e.clientY-z.startY;
   if(z.s===1&&!z.moved&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){moveLightbox(dx<0?1:-1);return}
   if(Math.hypot(dx,dy)<12&&!z.moved){
-    const now=performance.now();
-    if(now-z.lastTap<320){z.lastTap=0;if(z.s>1){resetZoom()}else zoomTo(2.5,e.clientX,e.clientY)}
+    /* Tiden då fingret släppte, inte när koden hann köra. Annars missas dubbeltryck när telefonen är upptagen. */
+    const now=e.timeStamp;
+    if(now-z.lastTap<320){z.lastTap=-1e9;if(z.s>1){resetZoom()}else zoomTo(2.5,e.clientX,e.clientY)}
     else z.lastTap=now;
   }
 }

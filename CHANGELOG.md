@@ -2,6 +2,15 @@
 
 Nyaste versionen överst.
 
+## 2.3.0 – 2026-12-24
+
+- **Ändra dokumentation**: varje post har en Ändra-knapp, även för bilden av skadat blad. `js/02-bilder.js`
+- Långa dokumentationslistor visar de åtta senaste, med en knapp för resten. `js/06-vaxt.js`
+- En helt tom dokumentation sparas inte längre.
+- Rättat: dubbeltryck i bildvisaren missades när telefonen var upptagen, och ett enda tryck kunde zooma direkt efter start. `js/02-bilder.js`
+- Bättre stöd för skärmläsare: alla dialoger, knappar och fält har namn. `js/99-start.js`
+- Fler uppgifter kontrolleras när växter läses in. `js/01-databas.js`
+
 ## 2.2.0 – 2026-12-24
 
 - **Nya sticklingar härifrån** i menyn Mer: skapar 1 till 12 sticklingar på en gång, kopplade till moderväxten, med medium, startdatum och första bild. `js/10-slakt.js`

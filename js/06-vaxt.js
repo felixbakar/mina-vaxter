@@ -41,6 +41,13 @@ function eventsHtml(p){
   const more=all.length>10?`<button class="link-btn" onclick="toggleEvents()">${showAll?"Visa färre":"Visa alla "+all.length}</button>`:"";
   return `<ul class="events">${items}</ul>${more}`;
 }
+const DOCS_SHOWN=8;
+function toggleDocs(){
+  const p=currentPlant();
+  if(!p)return;
+  ui.allDocs[p.id]=!ui.allDocs[p.id];
+  render();
+}
 function toggleEvents(){
   const p=currentPlant();
   if(!p)return;
@@ -168,12 +175,13 @@ function renderPlant(root,p){
   const docSec=`<section class="sec" id="docs">
     <div class="sec-head"><h2 class="display">Dokumentation</h2><span class="count">${docs.length}</span></div>
     <button class="compare-btn" style="width:100%;margin-bottom:6px" onclick="openDocumentationDialog('${p.id}')">Dokumentera</button>
-    ${docs.length?docs.map(d=>`<article class="log-item">
-      <div class="log-head"><time>${escapeHtml(formatDate(d.date))}</time><button class="link-btn danger" onclick="deleteDocumentation('${p.id}','${d.id}')">Ta bort</button></div>
+    ${docs.length?(ui.allDocs[p.id]?docs:docs.slice(0,DOCS_SHOWN)).map(d=>`<article class="log-item">
+      <div class="log-head"><time>${escapeHtml(formatDate(d.date))}</time><span class="log-btns"><button class="link-btn" onclick="openDocumentationDialog('${p.id}','${d.id}')">Ändra</button><button class="link-btn danger" onclick="deleteDocumentation('${p.id}','${d.id}')">Ta bort</button></span></div>
       <div class="pills">${docPills(d)}</div>
       ${d.damagePhoto?`<button class="dmg-thumb" onclick="openDocPhoto('${p.id}','${d.id}')" aria-label="Visa bilden av det skadade bladet"><img src="${imgSrc(docPhoto(d))}" data-pid="${d.id}" alt="" loading="lazy"><span><strong>Skadat blad</strong><em>Tryck för att förstora</em></span></button>`:""}
       ${d.note?`<p class="log-note">${escapeHtml(d.note)}</p>`:""}
     </article>`).join(""):`<p class="muted" style="margin:14px 0 0">Logga höjd, blad, ljus, luftfuktighet och skötsel så ser du vad som gav tillväxt.</p>`}
+    ${docs.length>DOCS_SHOWN?`<button class="link-btn" onclick="toggleDocs()">${ui.allDocs[p.id]?"Visa färre":`Visa alla ${docs.length}`}</button>`:""}
   </section>`;
 
   const since=p.createdAt?formatDate(p.createdAt):(photos[0]?formatDate(photos[0].date):"idag");

@@ -25,7 +25,7 @@
 <nav class="dock" id="dock" aria-label="Navigering"></nav>
 <div class="plant-menu" id="plantMenu"></div>
 
-<div class="lightbox" id="lightbox">
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Bildvisare">
   <button class="lightbox-close" aria-label="Stäng">×</button>
   <button class="lb-nav prev" aria-label="Föregående bild" onclick="event.stopPropagation();moveLightbox(-1)">‹</button>
   <img id="lightboxImg" src="" alt="Förstorad bild">
@@ -94,7 +94,7 @@
 
 <dialog id="documentationDialog">
   <div class="modal">
-    <h2>Ny dokumentation</h2>
+    <h2 id="docTitle">Ny dokumentation</h2>
     <p>Registrera växtens utveckling utan att lägga till en ny bild i tidslinjen.</p>
 
     <label for="docDate">Datum</label>
@@ -415,7 +415,7 @@
   <div class="modal">
     <h2 id="askTitle"></h2>
     <p id="askText"></p>
-    <input id="askInput" type="text" maxlength="60" autocomplete="off" style="display:none;margin-top:16px">
+    <input id="askInput" type="text" aria-labelledby="askTitle" maxlength="60" autocomplete="off" style="display:none;margin-top:16px">
     <div class="modal-actions">
       <button class="secondary" id="askCancel">Avbryt</button>
       <button class="primary" id="askOk">OK</button>

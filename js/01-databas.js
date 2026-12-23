@@ -252,6 +252,7 @@ function normalizePlant(p){
   if(c){
     if(!goodDate(c.startDate))delete p.cutting;
     else{
+      c.medium=String(c.medium||"");
       ["pottedDate","firstRoots","rootsSnooze"].forEach(k=>{if(c[k]!=null&&!goodDate(c[k]))c[k]=null});
       c.logs=listOf(c.logs).filter(l=>goodDate(l.date)&&isFinite(l.roots));
     }
@@ -265,8 +266,12 @@ function normalizePlant(p){
   }
   if(p.feed&&!(p.feed.every>0))delete p.feed;
   if(p.sale&&typeof p.sale!=="object")delete p.sale;
-  if(p.sale)["price","soldPrice"].forEach(k=>{if(p.sale[k]!=null&&!isFinite(p.sale[k]))p.sale[k]=null});
+  if(p.sale){
+    ["price","soldPrice"].forEach(k=>{if(p.sale[k]!=null)p.sale[k]=isFinite(p.sale[k])?Number(p.sale[k]):null});
+    ["since","soldDate"].forEach(k=>{if(p.sale[k]&&!goodDate(p.sale[k]))p.sale[k]=k==="since"?p.createdAt:today()});
+  }
   if(p.info&&typeof p.info!=="object")delete p.info;
+  if(p.info&&p.info.kopt&&!goodDate(p.info.kopt))delete p.info.kopt;
   return p;
 }
 

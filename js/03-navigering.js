@@ -1,5 +1,5 @@
 /* ───────── Ny design: tillstånd och hjälpare ───────── */
-const ui={sel:{},cmp:{},open:{cmp:false,roots:false,sold:false},allEvents:{},playTimer:null};
+const ui={sel:{},cmp:{},open:{cmp:false,roots:false,sold:false},allEvents:{},allDocs:{},playTimer:null};
 let view="home";
 let lastView=null;
 /* Två helt skilda samlingar: Monsteror och Andra växter. Varje växt hör till en av dem
