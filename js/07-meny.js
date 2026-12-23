@@ -40,6 +40,7 @@ function renderMenu(){
     <button class="menu-item" onclick="closeMenu();openInfoDialog(view)">Växtkort</button>
     <button class="menu-item" onclick="closeMenu();openFeedDialog(view)">Näring</button>
     ${mainPhotos(cp).length>1?`<button class="menu-item" onclick="closeMenu();openFilmDialog(view)">Gör film av tidslinjen</button>`:""}
+    <button class="menu-item" onclick="closeMenu();openSplitDialog(view)">Nya sticklingar härifrån</button>
     <button class="menu-item" onclick="closeMenu();openCuttingDialog(view)">Stickling och släkt</button>
     ${saleItems}
     <button class="menu-item" onclick="closeMenu();$('profile').scrollIntoView({behavior:'smooth'})">Växtprofil</button>

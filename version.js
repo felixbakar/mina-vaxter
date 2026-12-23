@@ -1,2 +1,2 @@
 /* Höj numret vid varje ny version, annars får telefonen inte uppdateringen */
-self.APP_VERSION="2.1.0";
+self.APP_VERSION="2.2.0";

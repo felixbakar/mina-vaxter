@@ -2,6 +2,13 @@
 
 Nyaste versionen överst.
 
+## 2.2.0 – 2026-12-24
+
+- **Nya sticklingar härifrån** i menyn Mer: skapar 1 till 12 sticklingar på en gång, kopplade till moderväxten, med medium, startdatum och första bild. `js/10-slakt.js`
+- **Dela** på växter till salu: bild och färdig annonstext med blad, höjd, kruka och pris. `js/05-salu.js`
+- **Rotning** i Översikt: hur många dagar dina sticklingar har behövt i varje medium. `js/15-oversikt.js`
+- Automatiska tester körs på GitHub vid varje ändring. `.github/workflows/tester.yml`
+
 ## 2.1.0 – 2026-12-23
 
 Lagringen är ombyggd från grunden. Gamla data flyttas över automatiskt, och backupfilen har samma format som förut.

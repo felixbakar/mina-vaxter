@@ -100,6 +100,11 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .lightbox-close,.lb-nav,.lightbox-bar{z-index:1}
 .lightbox-bar{position:relative}
 
+/* Till salu: tre knappar */
+.sale-actions{gap:6px;flex-wrap:wrap}
+.sale-btn{padding:0 10px}
+.sale-btn.solid{flex-basis:100%}
+
 /* Film, papperskorg, uppdatering */
 .film-canvas{display:block;width:100%;max-height:52dvh;object-fit:contain;margin:14px 0 4px;border-radius:26px 6px 26px 6px;background:var(--leaf)}
 .bk-more{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}

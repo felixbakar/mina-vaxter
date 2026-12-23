@@ -66,6 +66,19 @@ function rankingHtml(){
     <p class="sec-sub">Dagar mellan nya blad, i snitt per växt</p>
     ${list.map(x=>`<div class="fam-row">${plantLink(x.p)}<b>${plural(x.avg,"dag","dagar")}</b></div>`).join("")}</section>`;
 }
+/* Hur snabbt sticklingarna rotar sig i olika medium */
+function rootingHtml(){
+  const list=scope().map(p=>cuttingInfo(p)).filter(Boolean);
+  if(!list.length)return "";
+  const by=new Map();
+  list.filter(c=>c.firstRootDay!==null).forEach(c=>{const k=c.medium||"Okänt medium";by.set(k,[...(by.get(k)||[]),c.firstRootDay])});
+  const rows=[...by].map(([k,v])=>({k,n:v.length,avg:Math.round(v.reduce((a,b)=>a+b,0)/v.length)})).sort((a,b)=>a.avg-b.avg);
+  const waiting=list.filter(c=>c.firstRootDay===null&&!c.potted).length;
+  return `<section class="sec"><div class="sec-head"><h2 class="display">Rotning</h2></div>
+    ${rows.length?'<p class="sec-sub">Dagar till första rötterna, i snitt per medium</p>':""}
+    <dl class="facts">${rows.map(r=>`<div><dt>${escapeHtml(r.k)}, ${plural(r.n,"stickling","sticklingar")}</dt><dd>${plural(r.avg,"dag","dagar")}</dd></div>`).join("")}
+      <div><dt>Väntar på rötter</dt><dd>${waiting}</dd></div></dl></section>`;
+}
 function economyHtml(){
   const pool=scope();
   const cost=pool.reduce((s,p)=>s+(num(p.info&&p.info.pris)||0),0);
@@ -105,5 +118,6 @@ function renderStats(root){
   <section class="sec"><div class="sec-head"><h2 class="display">Kommande</h2><span class="count">två veckor</span></div>${agendaHtml()}</section>
   <section class="sec"><div class="sec-head"><h2 class="display">Nya blad</h2><span class="count">per månad</span></div>${monthBarsHtml()}</section>
   ${rankingHtml()}
+  ${rootingHtml()}
   ${economyHtml()}`;
 }

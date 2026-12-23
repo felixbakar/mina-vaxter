@@ -3,3 +3,4 @@
 *export*.json
 /privat/
 .DS_Store
+node_modules/

@@ -36,6 +36,7 @@ function saleCard(p){
       <div class="sale-actions">
         <button class="sale-btn solid" onclick="markSold('${p.id}')">Såld</button>
         <button class="sale-btn" onclick="openSaleDialog('${p.id}')">Ändra</button>
+        <button class="sale-btn" onclick="shareAd('${p.id}')">Dela</button>
       </div>
     </div>
   </article>`;
@@ -146,3 +147,28 @@ $("saleRemove").onclick=removeSale;
 $("saleDialog").addEventListener("click",e=>{if(e.target===$("saleDialog"))$("saleDialog").close()});
 ["salePrice","saleNote"].forEach(x=>$(x).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();saveSale()}}));
 
+/* ───────── Dela som annons: bild och text till Tradera, Blocket eller ett meddelande ───────── */
+function adText(p){
+  const latest=k=>{const a=metricPoints(p,k);return a.length?a[a.length-1].v:null};
+  const facts=[],leaves=latest("leaves"),height=latest("height"),pot=num(p.info&&p.info.kruka);
+  if(leaves)facts.push(`${dec(leaves)} blad`);
+  if(height)facts.push(`${dec(height)} cm hög`);
+  if(pot)facts.push(`${dec(pot)} cm kruka`);
+  const ci=cuttingInfo(p);
+  if(ci&&!ci.potted&&ci.firstRootDay!==null)facts.push("rotad stickling");
+  const sort=p.info&&p.info.sort;
+  return [sort&&!p.name.toLowerCase().includes(sort.toLowerCase())?`${p.name}, ${sort}`:p.name,facts.length?cap(facts.join(", ")):"",
+    p.sale&&p.sale.note||"",p.sale&&p.sale.price!=null?`Pris: ${kr(p.sale.price)}`:""].filter(Boolean).join("\n");
+}
+async function shareAd(id){
+  const p=plants.find(x=>x.id===id);
+  if(!p)return;
+  const text=adText(p),photo=mainPhotos(p).pop();
+  try{
+    const b=photo?await imageBlob(photo.id):null;
+    const data=b?{text,files:[new File([b],`${p.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"vaxt"}.jpg`,{type:b.type})]}:{text};
+    if(navigator.share&&(!data.files||navigator.canShare&&navigator.canShare(data))){await navigator.share(data);return}
+  }catch(e){if(e&&e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(text);toast("Annonstexten är kopierad")}
+  catch(e){toast("Kunde inte dela annonsen")}
+}

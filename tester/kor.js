@@ -35,6 +35,10 @@ test("alla filer i index.html finns i sw.js och på disk",async()=>{
   for(const m of sw.matchAll(/"((?:js|css|ikoner)\/[^"]+)"/g))ok(fs.existsSync(path.join(ROOT,m[1])),m[1]+" finns inte");
   for(const f of fs.readdirSync(path.join(ROOT,"js")))ok(h.includes("js/"+f),f+" laddas inte");
 });
+test("version.js och CHANGELOG har samma version",async()=>{
+  const v=/"([\d.]+)"/.exec(fs.readFileSync(path.join(ROOT,"version.js"),"utf8"))[1],c=/^## ([\d.]+)/m.exec(fs.readFileSync(path.join(ROOT,"CHANGELOG.md"),"utf8"))[1];
+  eq(v,c);
+});
 test("skapa växt, lägg till bild och starta om",async p=>{
   await p.click("text=Lägg till första växten");
   await p.fill("#plantName","Testväxt <b>&\"'");
@@ -164,6 +168,33 @@ test("översikten räknar rätt",async p=>{
   const a=await text(p,".agenda");
   for(const t of ["Idag","Titta efter rötter","Ta ny bild","Nytt blad väntas"])ok(a.includes(t),t+" saknas");
   ok((await text(p,"#app")).includes("280"),"ekonomi");
+});
+/* ── Sticklingar och annons ── */
+test("nya sticklingar från en växt",async p=>{
+  await load(p);await p.evaluate(()=>go("albo1"));await p.click("#dkMore");await p.click("text=Nya sticklingar härifrån");
+  await p.fill("#splitCount","3");await p.selectOption("#splitMedium","Sphagnum");
+  ok((await text(p,"#splitNames")).includes("Albo #1 stickling 1 till 3"),await text(p,"#splitNames"));
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"dialog-stickling.png")});
+  await p.click("#splitSave");await p.waitForFunction(()=>!$("splitDialog").open);
+  const k=await p.evaluate(()=>childrenOf("albo1").filter(x=>/stickling/.test(x.name)).map(x=>[x.name,x.cutting.medium,x.photos.length,cuttingInfo(x).days]));
+  eq(k.map(x=>x[0]).sort(),["Albo #1 stickling 1","Albo #1 stickling 2","Albo #1 stickling 3"]);eq(k[0].slice(1),["Sphagnum",1,0]);
+  await p.evaluate(()=>openSplitDialog("albo1"));ok((await text(p,"#splitNames")).includes("stickling 4"),"ska räkna vidare");
+  await p.click("#splitCancel");
+  eq(await p.evaluate(()=>new Set(childrenOf("albo1").flatMap(imageIds)).size),5,"varje bild ska ha eget id");
+});
+test("översikten visar rotning per medium",async p=>{
+  const s=seed();
+  s.plants.push({id:"c1",name:"C1",createdAt:iso(-40),group:"monstera",photos:[],cutting:{startDate:iso(-40),medium:"Vatten",firstRoots:iso(-20),logs:[]}},
+    {id:"c2",name:"C2",createdAt:iso(-40),group:"monstera",photos:[],cutting:{startDate:iso(-40),medium:"Vatten",firstRoots:null,logs:[{id:"l",date:iso(-10),roots:2}]}});
+  await load(p,s);await p.evaluate(()=>go("stats"));
+  const t=await text(p,"#app");ok(/Vatten, 2 sticklingar\s+25 dagar/.test(t),t.slice(t.indexOf("Rotning"),t.indexOf("Rotning")+200));
+});
+test("dela annons",async p=>{
+  await load(p);
+  await p.evaluate(async()=>{const d=plants.find(x=>x.id==="del");d.info={sort:"Monstera",kruka:"17"};d.documents.push({id:"z",date:today(),leaves:"3",height:"45,5"});await put(d);
+    navigator.canShare=()=>true;navigator.share=async x=>{window._ad=x}});
+  await p.evaluate(()=>go("sale"));await p.click(".sale-btn >> text=Dela");await p.waitForFunction(()=>window._ad);
+  eq(await p.evaluate(()=>[_ad.text.replace(/\u00a0/g," "),_ad.files.length]),["Deliciosa, Monstera\n3 blad, 45,5 cm hög, 17 cm kruka\n3 blad\nPris: 450 kr",1]);
 });
 /* ── Papperskorg ── */
 test("ta bort, återställ och släkt",async p=>{
@@ -368,6 +399,14 @@ test("film av tidslinjen",async p=>{
   if(SHOTS)await p.screenshot({path:path.join(SHOTS,"dialog-film.png")});
   await p.click("#filmClose");await p.waitForFunction(()=>film===null);
 });
+/* ── iPhone ── */
+const IPHONE={ua:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 EdgiOS/140.0 Mobile/15E148 Safari/604.1",touch:true};
+test("iPhone får råd om hemskärmen, och rådet går att dölja",async p=>{
+  ok((await text(p,".install")).includes("innan du återställer"),"råd saknas");
+  await shot(p,"iphone-start");
+  await load(p);ok((await text(p,".install")).includes("eget minne"),"råd saknas med växter");
+  await p.click(".install >> text=Dölj");eq(await text(p,".install"),null);
+},IPHONE);
 /* ── Offline och uppdatering ── */
 test("startar utan internet och uppdaterar sig",async(p,c)=>{
   await p.evaluate(()=>navigator.serviceWorker.ready);
@@ -379,7 +418,8 @@ test("startar utan internet och uppdaterar sig",async(p,c)=>{
   if(SHOTS)await p.screenshot({path:path.join(SHOTS,"uppdatera.png")});
   await Promise.all([p.waitForEvent("load"),p.click("#updateBtn")]);
   await p.waitForFunction(()=>self.APP_VERSION==="9.9.9");
-  eq(await p.evaluate(()=>plants.length),6,"växterna ska finnas kvar");
+  eq(await p.evaluate(async()=>(await getAll()).length),6,"växterna ska finnas kvar i databasen");
+  await p.waitForFunction(()=>plants.length===6&&document.querySelector(".tile"));
   eq((await p.evaluate(()=>caches.keys())).filter(k=>/\d/.test(k)),["vaxter-9.9.9"],"gammal cache kvar");
   versionOverride=null;
 },{sw:true});

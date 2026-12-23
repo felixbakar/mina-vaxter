@@ -143,3 +143,59 @@ $("cutCancel").onclick=()=>$("cuttingDialog").close();
 $("cutSave").onclick=saveCutting;
 $("closeTree").onclick=()=>$("treeDialog").close();
 
+/* ───────── Nya sticklingar från en växt ─────────
+   Skapar en eller flera sticklingar på en gång, kopplade till moderväxten */
+let splitFrom=null;
+function splitNames(p,n){
+  const base=`${p.name} stickling`,taken=new Set([...plants,...trash].map(x=>x.name)),out=[];
+  for(let i=1;out.length<n&&i<500;i++)if(!taken.has(`${base} ${i}`))out.push(`${base} ${i}`);
+  return out;
+}
+function openSplitDialog(id){
+  const p=plants.find(x=>x.id===id);
+  if(!p)return;
+  splitFrom=id;
+  $("splitTitle").textContent=p.name;
+  $("splitCount").value=1;
+  $("splitDate").value=today();
+  $("splitDate").max=today();
+  $("splitMedium").value="Vatten";
+  $("splitPhoto").checked=mainPhotos(p).length>0;
+  $("splitPhotoRow").style.display=mainPhotos(p).length?"":"none";
+  paintSplit();
+  $("splitDialog").showModal();
+}
+function splitCount(){return Math.max(1,Math.min(12,Math.round(Number($("splitCount").value))||1))}
+function paintSplit(){
+  const p=plants.find(x=>x.id===splitFrom),n=splitCount();
+  if(!p)return;
+  const names=splitNames(p,n);
+  $("splitNames").textContent=n===1?`Får namnet ${names[0]}.`:`Får namnen ${names[0]} till ${names[n-1].split(" ").pop()}.`;
+  $("splitSave").textContent=n===1?"Skapa stickling":`Skapa ${n} sticklingar`;
+}
+async function saveSplit(){
+  const p=plants.find(x=>x.id===splitFrom),btn=$("splitSave");
+  if(!p||btn.disabled)return;
+  btn.disabled=true;
+  try{
+    const start=pastDate($("splitDate").value),medium=$("splitMedium").value,names=splitNames(p,splitCount());
+    const last=$("splitPhoto").checked?mainPhotos(p).pop():null,img=last?await imageBlob(last.id):null;
+    let first=null;
+    for(const name of names){
+      const k={id:uid(),name,createdAt:start,photos:[],documents:[],group:groupOf(p),parentId:p.id,
+        cutting:{startDate:start,medium,pottedDate:null,firstRoots:null,rootsSnooze:null,logs:[]}};
+      if(p.info&&p.info.sort)k.info={sort:p.info.sort};
+      if(img)k.photos.push({id:uid(),date:start,data:img,newLeaf:false,newLeafPending:false,rootPhoto:false,note:`Från ${p.name}`});
+      plants.push(k);
+      await put(k);
+      first=first||k;
+    }
+    $("splitDialog").close();
+    if(names.length===1)go(first.id);else go("home");
+    toast(names.length===1?"Sticklingen skapades":`${names.length} sticklingar skapades`);
+  }finally{btn.disabled=false}
+}
+$("splitCount").addEventListener("input",paintSplit);
+$("splitSave").onclick=saveSplit;
+$("splitCancel").onclick=()=>$("splitDialog").close();
+$("splitDialog").addEventListener("click",e=>{if(e.target===$("splitDialog"))$("splitDialog").close()});
