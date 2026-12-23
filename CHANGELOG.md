@@ -2,6 +2,13 @@
 
 Nyaste versionen överst.
 
+## 2.4.0 – 2026-12-24
+
+- Väntar en ny version när appen öppnas startar den av sig själv. Kommer den medan du använder appen kan du välja Uppdatera eller ×. `js/18-app.js`
+- Bildvisaren: det går att nypa även om ett finger hamnar utanför bilden. `js/02-bilder.js`
+- Dokumentera visar förra värdet i varje fält, till exempel "senast 82". `js/02-bilder.js`
+- Minnet hålls nere även när en växt har väldigt många bilder. `js/01-databas.js`
+
 ## 2.3.0 – 2026-12-24
 
 - **Ändra dokumentation**: varje post har en Ändra-knapp, även för bilden av skadat blad. `js/02-bilder.js`

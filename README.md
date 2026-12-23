@@ -4,6 +4,12 @@ App för monsteror och andra växter, med tidslinje, skötsel, sticklingar och f
 
 Sida: https://felixbakar.github.io/mina-vaxter/
 
+## Kom igång på iPhone
+
+1. Tryck på **Backup** och **Spara backup** i den gamla appen.
+2. Öppna sidan ovan, tryck på dela-knappen och välj **Lägg till på hemskärmen**.
+3. Öppna appen från hemskärmen och välj **Återställ från backup**.
+
 ## Bra att veta
 
 - Alla växter och bilder sparas i telefonen, inte här. Repot innehåller bara appens kod.

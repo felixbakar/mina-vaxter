@@ -35,6 +35,12 @@ function openDocumentationDialog(id,docId=null){
   $("docDate").value=d?d.date:today();
   for(const k in DOC_TEXT)$(DOC_TEXT[k]).value=d&&d[k]!=null?d[k]:"";
   for(const k in DOC_CHECK)$(DOC_CHECK[k]).checked=!!(d&&d[k]);
+  /* Visar förra värdet i tomma fält, så att det är lätt att jämföra */
+  METRICS.forEach(m=>{
+    const el=$(DOC_TEXT[m.key]),last=metricPoints(p,m.key).pop();
+    if(el.dataset.ph===undefined)el.dataset.ph=el.placeholder;
+    el.placeholder=last?`senast ${dec(last.v)}`:el.dataset.ph;
+  });
   resetDocPhoto();
   if(d&&d.damagePhoto){
     showPhoto($("docPreview"),d.id);
@@ -136,14 +142,16 @@ function zoomTo(s,cx,cy){
   z.x-=dx*(n/z.s-1);z.y-=dy*(n/z.s-1);z.s=n;
   paintZoom();
 }
-$("lightboxImg").addEventListener("pointerdown",e=>{
+/* Lyssnar på hela visaren, så att det går att nypa även när ett finger hamnar utanför bilden */
+$("lightbox").addEventListener("pointerdown",e=>{
+  if(e.target.closest("button"))return;
   const z=lbZoom;
   z.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   try{e.target.setPointerCapture(e.pointerId)}catch(_){}
   if(z.pts.size===1){z.startX=e.clientX;z.startY=e.clientY;z.moved=false}
   z.dist=0;
 });
-$("lightboxImg").addEventListener("pointermove",e=>{
+$("lightbox").addEventListener("pointermove",e=>{
   const z=lbZoom,was=z.pts.get(e.pointerId);
   if(!was)return;
   z.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -162,15 +170,15 @@ function lbUp(e){
   if(!one||e.type==="pointercancel")return;
   const dx=e.clientX-z.startX,dy=e.clientY-z.startY;
   if(z.s===1&&!z.moved&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){moveLightbox(dx<0?1:-1);return}
-  if(Math.hypot(dx,dy)<12&&!z.moved){
+  if(Math.hypot(dx,dy)<12&&!z.moved&&e.target===$("lightboxImg")){
     /* Tiden då fingret släppte, inte när koden hann köra. Annars missas dubbeltryck när telefonen är upptagen. */
     const now=e.timeStamp;
     if(now-z.lastTap<320){z.lastTap=-1e9;if(z.s>1){resetZoom()}else zoomTo(2.5,e.clientX,e.clientY)}
     else z.lastTap=now;
   }
 }
-["pointerup","pointercancel"].forEach(n=>$("lightboxImg").addEventListener(n,lbUp));
-$("lightbox").addEventListener("click",function(e){if(e.target===this)closeLightbox()});
+["pointerup","pointercancel"].forEach(n=>$("lightbox").addEventListener(n,lbUp));
+$("lightbox").addEventListener("click",function(e){if(e.target===this&&!lbZoom.moved&&Math.hypot(e.clientX-lbZoom.startX,e.clientY-lbZoom.startY)<12)closeLightbox()});
 $("lightboxImg").addEventListener("click",e=>e.stopPropagation());
 $("lightboxImg").addEventListener("dragstart",e=>e.preventDefault());
 $("lightbox").querySelector(".lightbox-close").addEventListener("click",e=>{e.stopPropagation();closeLightbox()});

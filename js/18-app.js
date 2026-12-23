@@ -63,6 +63,7 @@ setInterval(()=>refreshIfOld().catch(()=>{}),60000);
 /* Offline och uppdatering: en ny version hämtas i bakgrunden och startar när du trycker Uppdatera */
 let swWaiting=null,swReload=false;
 function showUpdate(w){swWaiting=w;$("updateBar").classList.add("show")}
+$("updateLater").onclick=()=>$("updateBar").classList.remove("show");
 $("updateBtn").onclick=()=>{
   swReload=true;
   $("updateBtn").disabled=true;
@@ -71,7 +72,11 @@ $("updateBtn").onclick=()=>{
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReload)location.reload()});
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
-    if(reg.waiting&&navigator.serviceWorker.controller)showUpdate(reg.waiting);
+    /* Väntade en ny version redan när appen öppnades startas den direkt, innan du hunnit börja */
+    if(reg.waiting&&navigator.serviceWorker.controller){
+      if(performance.now()<4000&&!document.querySelector("dialog[open]")){swReload=true;reg.waiting.postMessage("aktivera")}
+      else showUpdate(reg.waiting);
+    }
     reg.addEventListener("updatefound",()=>{
       const w=reg.installing;
       if(w)w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)showUpdate(w)});

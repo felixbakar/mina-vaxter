@@ -150,7 +150,7 @@ test("dokumentation går att ändra",async p=>{
   await p.click(".log-item >> nth=0 >> text=Ändra");await p.waitForFunction(()=>$("docPreview").naturalWidth>0);
   await p.click("#docPhotoClear");await p.click("#saveDocumentation");await p.waitForFunction(()=>!document.querySelector(".dmg-thumb"));
   eq(await p.evaluate(async()=>[await imageBlob("d4"),"damagePhoto" in (await getAll()).find(x=>x.id==="albo1").documents.find(d=>d.id==="d4")]),[null,false]);
-  await p.click("#docs .compare-btn");eq(await p.evaluate(()=>[$("docHeight").value,$("docPreview").style.display]),["","none"]);
+  await p.click("#docs .compare-btn");eq(await p.evaluate(()=>[$("docHeight").value,$("docHeight").placeholder,$("docPreview").style.display]),["","senast 84,5","none"]);
   await p.click("#saveDocumentation");ok((await toastText(p)).includes("Fyll i något"),"tom post sparades");
 });
 test("lång dokumentation fälls ihop",async p=>{
@@ -334,6 +334,13 @@ test("snabba tryck efter varandra tappar inget",async p=>{
   await load(p);await p.evaluate(async()=>{go("albo1");await Promise.all(["watered","fertilized","repotted","pruned"].map(k=>quickLog("albo1",k)))});
   eq(await p.evaluate(async()=>{const d=(await getAll()).find(x=>x.id==="albo1").documents.filter(x=>x.quick);return [d.length,d[0].watered&&d[0].fertilized&&d[0].repotted&&d[0].pruned]}),[1,true]);
 });
+test("minnet hålls nere när många bilder visas",async p=>{
+  const s=seed(),d=s.plants[0].photos[0].data;s.plants[0].photos=[];for(let i=0;i<60;i++)s.plants[0].photos.push({id:"z"+i,date:iso(-i-1),data:d});
+  await load(p,s);await p.evaluate(()=>go("albo1"));
+  await p.evaluate(async()=>{for(let i=0;i<60;i++){showFrame(i);await photoUrl(mainPhotos(currentPlant())[i].id)}await new Promise(r=>setTimeout(r,300))});
+  const n=await p.evaluate(()=>[urls.full.size,urls.thumb.size]);ok(n[0]<=14&&n[1]>=60&&n[1]<=300,"stora och små i minnet: "+n);
+  ok(await p.evaluate(async()=>{const i=$("heroImg");await i.decode();return i.naturalWidth===600}),"stor bild visas inte");
+});
 test("skötsel skriver inte om bilderna",async p=>{
   await load(p);await p.evaluate(()=>go("albo1"));
   const n=await p.evaluate(async()=>{let n=0;const o=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...a){if(this.name!=="plants")n++;return o.apply(this,a)};await quickLog("albo1","watered");return n});
@@ -406,6 +413,16 @@ test("bildvisaren: bläddra, zooma och stäng",async p=>{
   await p.waitForTimeout(400);await p.mouse.dblclick(x,y);await p.waitForFunction(()=>lbZoom.s===2.5);
   await p.keyboard.press("Escape");eq(await p.evaluate(()=>$("lightbox").classList.contains("show")),false);
 });
+test("nypa med två fingrar, även utanför bilden",async(p,c)=>{
+  await load(p);await p.evaluate(()=>go("albo1"));await p.evaluate(()=>openHeroLightbox());await p.waitForFunction(()=>$("lightboxImg").naturalWidth>100);
+  const cdp=await c.newCDPSession(p),t=(type,pts)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:pts.map((q,id)=>({x:q[0],y:q[1],id}))});
+  await t("touchStart",[[195,400]]);await t("touchStart",[[195,400],[195,120]]);
+  for(let i=1;i<=6;i++)await t("touchMove",[[195,400+i*10],[195,120-i*12]]);
+  await t("touchEnd",[]);
+  const s=await p.evaluate(()=>[lbZoom.s,lbZoom.pts.size,$("lightbox").classList.contains("show")]);
+  ok(s[0]>1.3&&s[0]<1.7,"zoom "+s[0]);eq(s.slice(1),[0,true]);
+  await p.touchscreen.tap(195,60);await p.waitForTimeout(50);eq(await p.evaluate(()=>$("lightbox").classList.contains("show")),false,"tryck utanför stänger");
+},{touch:true});
 test("uppspelning går till sista bilden",async p=>{
   await load(p);await p.evaluate(()=>go("del"));await p.click("#playBtn");
   await p.waitForFunction(()=>!ui.playTimer,null,{timeout:6000});eq(await text(p,"#heroDay"),"Dag 70");
@@ -453,6 +470,13 @@ test("startar utan internet och uppdaterar sig",async(p,c)=>{
   eq(await p.evaluate(async()=>(await getAll()).length),6,"växterna ska finnas kvar i databasen");
   await p.waitForFunction(()=>plants.length===6&&document.querySelector(".tile"));
   eq((await p.evaluate(()=>caches.keys())).filter(k=>/\d/.test(k)),["vaxter-9.9.9"],"gammal cache kvar");
+  /* En version som redan väntar när appen öppnas ska starta av sig själv */
+  versionOverride='self.APP_VERSION="9.9.10";';
+  await p.evaluate(async()=>{(await navigator.serviceWorker.getRegistration()).update()});
+  await p.waitForSelector("#updateBar.show",{timeout:15000});await p.click("#updateLater");
+  eq(await p.evaluate(()=>$("updateBar").classList.contains("show")),false);
+  await p.reload();await p.waitForFunction(()=>self.APP_VERSION==="9.9.10");
+  await p.waitForFunction(()=>plants.length===6);
   versionOverride=null;
 },{sw:true});
 

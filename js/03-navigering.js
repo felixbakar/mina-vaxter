@@ -82,7 +82,6 @@ function parseHash(){
   if(h==="#/")return {view:"home",group:"monstera"};
   return {view:"home",group:savedGroup()};
 }
-function readHash(){return parseHash().view}
 function hashFor(target){
   if(target==="home")return activeGroup==="other"?"#/andra":"#/";
   if(target==="sale")return activeGroup==="other"?"#/andra/sale":"#/sale";

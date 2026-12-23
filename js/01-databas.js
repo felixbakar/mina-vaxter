@@ -277,9 +277,9 @@ function normalizePlant(p){
 
 /* ───────── Bilder på skärmen ─────────
    imgSrc ger en adress direkt om bilden redan är inläst. Annars en tom ruta, som fylls så fort
-   bilden har hämtats. Miniatyrer behålls, men bara de senaste stora bilderna. */
+   bilden har hämtats. Bara de senast använda bilderna hålls kvar i minnet. */
 const BLANK="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
-const FULL_KEEP=12;
+const KEEP={full:12,thumb:300};
 const urls={full:new Map(),thumb:new Map()},urlJobs=new Map();
 function forgetUrls(id){
   for(const m of [urls.full,urls.thumb]){
@@ -290,10 +290,11 @@ function forgetUrls(id){
 function rememberUrl(size,id,url){
   const m=urls[size];
   m.delete(id);m.set(id,url);
-  if(size!=="full")return;
+  if(m.size<=KEEP[size])return;
+  const shown=new Set([...document.images].map(i=>i.src));
   for(const [k,u] of m){
-    if(m.size<=FULL_KEEP)break;
-    if(k===id||[...document.images].some(i=>i.src===u))continue;
+    if(m.size<=KEEP[size])break;
+    if(k===id||shown.has(u))continue;
     URL.revokeObjectURL(u);m.delete(k);
   }
 }

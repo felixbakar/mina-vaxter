@@ -98,7 +98,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .mbars i.zero{border-radius:0;background:var(--line)}
 
 /* Bildvisaren: nyp och dubbeltryck */
-.lightbox{overflow:hidden}
+.lightbox{overflow:hidden;touch-action:none}
 .lightbox img{touch-action:none;user-select:none;-webkit-user-select:none}
 .lightbox-close,.lb-nav,.lightbox-bar{z-index:1}
 .lightbox-bar{position:relative}
@@ -116,6 +116,8 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .update.show{display:flex}
 .update span{flex:1}
 .update .due-btn{background:var(--lime);color:var(--leaf)}
+.update{gap:6px}
+.update-x{width:44px;height:44px;font-size:26px;line-height:1}
 
 /* Smala telefoner */
 @media(max-width:359px){
