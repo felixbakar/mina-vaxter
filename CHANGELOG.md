@@ -2,6 +2,10 @@
 
 Nyaste versionen överst.
 
+## 2.4.3 – 2026-12-24
+
+- Rättat: stor bokstav i texten om nästa blad. `js/14-tillvaxt.js`
+
 ## 2.4.2 – 2026-12-24
 
 - Exempeltexten vid försäljning nämner inte längre någon ort, eftersom repot är publikt. `index.html`

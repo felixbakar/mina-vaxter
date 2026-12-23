@@ -76,8 +76,8 @@ function forecastHtml(p){
   const pend=activePending(p);
   const over=-f.daysLeft;
   const head=f.daysLeft>1?`Nästa blad om ca ${f.daysLeft} dagar`:f.daysLeft>=-1?"Nästa blad är att vänta nu":`Nästa blad är ${over} dagar senare än vanligt`;
-  const span=f.from!==f.to&&dayNum(f.to)>=dayNum(today())?`troligen mellan ${dm(f.from)} och ${dm(f.to)}. `:"";
-  return `<div class="next-leaf">${leafmark()}<div><strong>${head}</strong><span>${cap(span+`räknat på ${f.n===1?"ditt senaste intervall":`dina ${f.n} senaste intervall`}, ${f.avg} dagar i snitt.`)}${pend?" Ett blad är redan på väg.":""}</span></div></div>`;
+  const span=f.from!==f.to&&dayNum(f.to)>=dayNum(today())?`Troligen mellan ${dm(f.from)} och ${dm(f.to)}. `:"";
+  return `<div class="next-leaf">${leafmark()}<div><strong>${head}</strong><span>${span}Räknat på ${f.n===1?"ditt senaste intervall":`dina ${f.n} senaste intervall`}, ${f.avg} dagar i snitt.${pend?" Ett blad är redan på väg.":""}</span></div></div>`;
 }
 function growthHtml(p){
   const avail=METRICS.map(m=>({m,pts:metricPoints(p,m.key)})).filter(x=>x.pts.length);

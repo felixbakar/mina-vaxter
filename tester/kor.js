@@ -169,7 +169,7 @@ test("diagram, avläsning och prognos",async p=>{
   ok((await text(p,"#gcTipBox")).includes("82 cm"),"tooltip");
   await p.click(".metric-row >> text=PPFD");ok((await text(p,".gc-sum")).includes("260"),"ppfd");
   const f=await p.evaluate(()=>leafForecast(currentPlant()));
-  eq([f.n,f.avg],[3,43]);eq(f.date,iso(-40+43));
+  eq([f.n,f.avg],[3,43]);ok(/ och \d+ \w+\. Räknat på dina 3/.test(await text(p,".next-leaf")),await text(p,".next-leaf"));eq(f.date,iso(-40+43));
 });
 test("blad på väg försvinner när nya bladet är registrerat",async p=>{
   await load(p);
