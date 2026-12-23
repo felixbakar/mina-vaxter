@@ -2,6 +2,10 @@
 
 Nyaste versionen överst.
 
+## 2.4.2 – 2026-12-24
+
+- Exempeltexten vid försäljning nämner inte längre någon ort, eftersom repot är publikt. `index.html`
+
 ## 2.4.1 – 2026-12-24
 
 - Visar hur långt appen har kommit när bilder från en äldre version flyttas till den nya lagringen. `js/99-start.js`
