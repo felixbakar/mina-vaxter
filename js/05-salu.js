@@ -6,8 +6,8 @@ function tabsHtml(on){
   const pool=scope();
   const mine=pool.filter(p=>!isSold(p)).length;
   const sale=pool.filter(isForSale).length;
-  const tab=(id,label,n)=>`<button class="tab${on===id?" on":""}" role="tab" aria-selected="${on===id}" onclick="if(view!=='${id}')go('${id}')">${label}<i>${n}</i></button>`;
-  return `<nav class="tabs" role="tablist" aria-label="Växtlistor">${tab("home","Samling",mine)}${tab("sale","Till salu",sale)}</nav>`;
+  const tab=(id,label,n)=>`<button class="tab${on===id?" on":""}" role="tab" aria-selected="${on===id}" onclick="if(view!=='${id}')go('${id}')">${label}${n===null?"":`<i>${n}</i>`}</button>`;
+  return `<nav class="tabs" role="tablist" aria-label="Växtlistor">${tab("home","Samling",mine)}${tab("sale","Till salu",sale)}${tab("stats","Översikt",null)}</nav>`;
 }
 /* Liten statusrad i växtvyns huvud: Till salu (med pris) eller Såld */
 function saleChipHtml(p){

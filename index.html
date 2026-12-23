@@ -4,11 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#EDF1E4">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Växter">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="ikoner/ikon-192.png">
+<link rel="apple-touch-icon" href="ikoner/ikon-180.png">
 <title>Monstera Timeline</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/plus.css">
 </head>
 <body>
 <main id="app"></main>
@@ -169,6 +178,7 @@
       <span>Välj en .json-fil. Befintliga växter behålls, och växter med samma id skrivs över.</span>
       <input id="importFile" type="file" accept="application/json,.json">
     </label>
+    <div class="bk-more"><button type="button" class="link-btn" id="openTrash">Papperskorg</button><span id="storageText"></span></div>
     <div class="modal-actions">
       <button class="secondary" id="closeBackup">Stäng</button>
     </div>
@@ -276,6 +286,108 @@
   </div>
 </dialog>
 
+<dialog id="trashDialog">
+  <div class="modal">
+    <h2>Papperskorg</h2>
+    <p>Borttagna växter ligger kvar här i 30 dagar.</p>
+    <ul class="sold-list" id="trashList" style="margin-top:14px"></ul>
+    <div class="modal-actions">
+      <button class="secondary" id="trashClose">Stäng</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="feedDialog">
+  <div class="modal">
+    <h2 id="feedTitle">Näring</h2>
+    <p>Appen påminner när det är dags för näring. Räkningen startar om varje gång du loggar Gödslad.</p>
+    <label for="feedEvery">Dagar mellan näring</label>
+    <div class="water-every">
+      <input id="feedEvery" type="number" min="1" max="180" step="1" inputmode="numeric">
+      <span>dagar</span>
+    </div>
+    <div class="water-presets" id="feedPresets" aria-label="Förslag"></div>
+    <div class="modal-actions">
+      <button class="secondary danger" id="feedOff">Stäng av</button>
+      <button class="secondary" id="feedCancel">Avbryt</button>
+      <button class="primary" id="feedSave">Spara</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="infoDialog">
+  <div class="modal">
+    <h2 id="infoTitle">Växtkort</h2>
+    <p>Växtkort. Allt är valfritt, och platsen kan du sedan filtrera på i samlingen.</p>
+    <label for="info_sort">Sort</label>
+    <input id="info_sort" type="text" maxlength="60" autocomplete="off" placeholder="T.ex. Monstera Albo Variegata">
+    <label for="info_plats">Plats</label>
+    <input id="info_plats" type="text" maxlength="40" autocomplete="off" list="placeList" placeholder="T.ex. Vardagsrummet">
+    <datalist id="placeList"></datalist>
+    <div class="info-grid">
+      <div><label for="info_kruka">Kruka (cm)</label><input id="info_kruka" type="number" min="0" step="0.5" inputmode="decimal" placeholder="17"></div>
+      <div><label for="info_lampa">Lampa (timmar)</label><input id="info_lampa" type="number" min="0" max="24" step="0.5" inputmode="decimal" placeholder="16"></div>
+    </div>
+    <label for="info_jord">Jord</label>
+    <input id="info_jord" type="text" maxlength="80" autocomplete="off" placeholder="T.ex. jord, perlit och orkidébark">
+    <div class="info-grid">
+      <div><label for="info_kopt">Köpt</label><input id="info_kopt" type="date"></div>
+      <div><label for="info_pris">Inköpspris (kr)</label><input id="info_pris" type="number" min="0" step="1" inputmode="numeric" placeholder="99"></div>
+    </div>
+    <label for="info_fran">Köpt från</label>
+    <input id="info_fran" type="text" maxlength="60" autocomplete="off">
+    <label for="info_not">Anteckning</label>
+    <input id="info_not" type="text" maxlength="300" autocomplete="off">
+    <div class="modal-actions">
+      <button class="secondary" id="infoCancel">Avbryt</button>
+      <button class="primary" id="infoSave">Spara</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="bulkDialog">
+  <div class="modal">
+    <h2>Logga flera</h2>
+    <p>Logga samma skötsel på flera växter samtidigt.</p>
+    <label for="bulkDate">Datum</label>
+    <input id="bulkDate" type="date">
+    <label>Skötsel</label>
+    <div class="edit-grid">
+      <label class="check-row"><input id="bulk_watered" type="checkbox"> 💧 Vattnad</label>
+      <label class="check-row"><input id="bulk_fertilized" type="checkbox"> 🌱 Gödslad</label>
+      <label class="check-row"><input id="bulk_repotted" type="checkbox"> 🪴 Omplanterad</label>
+      <label class="check-row"><input id="bulk_pruned" type="checkbox"> ✂️ Beskuren</label>
+    </div>
+    <label for="bulkNote">Anteckning (valfritt)</label>
+    <input id="bulkNote" type="text" maxlength="300" autocomplete="off">
+    <div class="bulk-head"><label>Växter</label><button type="button" class="link-btn" id="bulkAll">Markera alla</button></div>
+    <div class="bulk-list" id="bulkList"></div>
+    <div class="modal-actions">
+      <button class="secondary" id="bulkCancel">Avbryt</button>
+      <button class="primary" id="bulkSave">Logga</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="filmDialog">
+  <div class="modal">
+    <h2 id="filmTitle">Film</h2>
+    <p id="filmStatus"></p>
+    <canvas id="filmCanvas" class="film-canvas" width="720" height="900"></canvas>
+    <label for="filmSpeed">Tempo</label>
+    <select id="filmSpeed">
+      <option value="450">Snabbt</option>
+      <option value="850" selected>Lagom</option>
+      <option value="1500">Lugnt</option>
+    </select>
+    <div class="modal-actions">
+      <button class="secondary" id="filmClose">Stäng</button>
+      <button class="secondary" id="filmMake">Skapa film</button>
+      <button class="primary" id="filmSave" style="display:none">Spara film</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="askDialog">
   <div class="modal">
     <h2 id="askTitle"></h2>
@@ -313,8 +425,11 @@
   </div>
 </dialog>
 
+<div class="update" id="updateBar" role="status"><span>Ny version finns</span><button class="due-btn" id="updateBtn">Uppdatera</button></div>
+
 <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
 
+<script src="version.js"></script>
 <script src="js/01-databas.js"></script>
 <script src="js/02-bilder.js"></script>
 <script src="js/03-navigering.js"></script>
@@ -327,6 +442,12 @@
 <script src="js/10-slakt.js"></script>
 <script src="js/11-backup.js"></script>
 <script src="js/12-kamera.js"></script>
+<script src="js/13-skotsel.js"></script>
+<script src="js/14-tillvaxt.js"></script>
+<script src="js/15-oversikt.js"></script>
+<script src="js/16-film.js"></script>
+<script src="js/17-papperskorg.js"></script>
+<script src="js/18-app.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

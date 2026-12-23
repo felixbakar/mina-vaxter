@@ -3,6 +3,7 @@ const DB_VERSION = 1;
 const STORE = "plants";
 
 let plants = [];
+let trash = [];   /* växter i papperskorgen, se 17-papperskorg.js */
 let activePlantId = null;
 let selectedFile = null;
 
@@ -37,6 +38,12 @@ async function getAll(){
     req.onsuccess=()=>resolve(req.result || []);
     req.onerror=()=>reject(req.error);
   });
+}
+/* Läser in allt och skiljer ut papperskorgen, så att resten av appen bara ser levande växter */
+async function loadPlants(){
+  const all=await getAll();
+  plants=all.filter(p=>!p.trashedAt);
+  trash=all.filter(p=>p.trashedAt);
 }
 async function put(plant){
   const db=await openDB();

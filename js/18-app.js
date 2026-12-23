@@ -1,0 +1,68 @@
+/* ───────── Appen: hemskärm, offline, uppdateringar och skydd av data ───────── */
+const INSTALL_KEY="vaxterInstallHidden",BACKUP_SNOOZE="vaxterBackupSnooze",BACKUP_EVERY=14;
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function isIos(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
+function isInstalled(){return navigator.standalone===true||matchMedia("(display-mode: standalone)").matches}
+let installEvent=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvent=e;render()});
+function installHtml(){
+  if(isInstalled()||lsGet(INSTALL_KEY)||!(isIos()||installEvent))return "";
+  const move=plants.length
+    ?"Hemskärmsappen har ett eget minne. Spara därför en backup här först och återställ den där."
+    :"Gör det innan du återställer din backup, för hemskärmsappen har ett eget minne.";
+  const how=installEvent?"":"Tryck på dela-knappen i webbläsaren och välj Lägg till på hemskärmen. ";
+  return `<section class="install"><strong>Lägg appen på hemskärmen</strong><span>${how}${move}</span>
+    <div>${installEvent?'<button class="due-btn" onclick="installApp()">Installera</button>':""}<button class="due-btn ghost" onclick="hideInstall()">Dölj</button></div></section>`;
+}
+async function installApp(){
+  if(!installEvent)return;
+  installEvent.prompt();
+  try{await installEvent.userChoice}catch(e){}
+  installEvent=null;
+  render();
+}
+function hideInstall(){lsSet(INSTALL_KEY,"1");render()}
+
+/* Backuppåminnelse: allt ligger bara i telefonen */
+function backupRowHtml(){
+  const n=plants.reduce((s,p)=>s+(p.photos||[]).length,0);
+  if(n<3)return "";
+  const last=getLastBackup(),days=last?daysBetween(last.slice(0,10),today()):null;
+  if(days!==null&&days<BACKUP_EVERY)return "";
+  const s=lsGet(BACKUP_SNOOZE);
+  if(s&&s>today())return "";
+  return `<div class="due-row backup"><div><strong>Dags för backup</strong><span>${days===null?`${plural(n,"bild","bilder")} finns bara i den här telefonen`:`Senaste är ${days} dagar gammal`}</span></div><div class="due-btns"><button class="due-btn" onclick="openBackupDialog()">Backup</button><button class="due-btn ghost" onclick="snoozeBackup()">Senare</button></div></div>`;
+}
+function snoozeBackup(){lsSet(BACKUP_SNOOZE,plusDays(today(),3));render();toast("Vi påminner igen om 3 dagar")}
+async function protectStorage(){
+  try{if(plants.length&&navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}
+}
+async function paintStorage(){
+  const el=$("storageText");
+  el.textContent=`Version ${self.APP_VERSION}`;
+  try{
+    const e=await navigator.storage.estimate();
+    if(e.usage)el.textContent=`Appen använder ${dec(e.usage/1048576,0)} MB. Version ${self.APP_VERSION}`;
+  }catch(e){}
+}
+
+/* Offline och uppdatering: en ny version hämtas i bakgrunden och startar när du trycker Uppdatera */
+let swWaiting=null,swReload=false;
+function showUpdate(w){swWaiting=w;$("updateBar").classList.add("show")}
+$("updateBtn").onclick=()=>{
+  swReload=true;
+  $("updateBtn").disabled=true;
+  if(swWaiting)swWaiting.postMessage("aktivera");else location.reload();
+};
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReload)location.reload()});
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+    if(reg.waiting&&navigator.serviceWorker.controller)showUpdate(reg.waiting);
+    reg.addEventListener("updatefound",()=>{
+      const w=reg.installing;
+      if(w)w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)showUpdate(w)});
+    });
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg.update().catch(()=>{})});
+  }).catch(()=>{});
+}

@@ -7,6 +7,11 @@ function renderDock(){
     d.innerHTML=`<button class="dk" onclick="openTree()">${ICONS.tree}<span>Släktträd</span></button>
       <button class="dk main" onclick="openPlantDialog()">${ICONS.plus}<span>Ny växt</span></button>
       <button class="dk" onclick="openBackupDialog()">${ICONS.save}<span>Backup</span></button>`;
+  }else if(view==="stats"){
+    d.style.display="";
+    d.innerHTML=`<a class="dk" href="#/" onclick="go('home');return false">${ICONS.grid}<span>Samling</span></a>
+      <button class="dk main" onclick="openBulkDialog()">${ICONS.plus}<span>Logga skötsel</span></button>
+      <button class="dk" onclick="openBackupDialog()">${ICONS.save}<span>Backup</span></button>`;
   }else if(view==="sale"){
     d.style.display="";
     d.innerHTML=`<a class="dk" href="#/" onclick="go('home');return false">${ICONS.grid}<span>Samling</span></a>
@@ -22,7 +27,7 @@ function renderDock(){
 function renderMenu(){
   const m=$("plantMenu");
   const cp=currentPlant();
-  if(view==="home"||view==="sale"||!cp){m.innerHTML="";return}
+  if(!cp){m.innerHTML="";return}
   const saleItems=isSold(cp)
     ? `<button class="menu-item" onclick="closeMenu();unsell(view)">Till salu igen</button>`
     : isForSale(cp)
@@ -32,6 +37,9 @@ function renderMenu(){
   m.innerHTML=`<button class="menu-item" onclick="closeMenu();openDocumentationDialog(view)">Dokumentera</button>
     ${waterAllowed(cp)?`<button class="menu-item" onclick="closeMenu();openWaterDialog(view)">Vattning</button>`:""}
     <button class="menu-item" onclick="closeMenu();openPhotoDialog(view,true)">Lägg till rotbild</button>
+    <button class="menu-item" onclick="closeMenu();openInfoDialog(view)">Växtkort</button>
+    <button class="menu-item" onclick="closeMenu();openFeedDialog(view)">Näring</button>
+    ${mainPhotos(cp).length>1?`<button class="menu-item" onclick="closeMenu();openFilmDialog(view)">Gör film av tidslinjen</button>`:""}
     <button class="menu-item" onclick="closeMenu();openCuttingDialog(view)">Stickling och släkt</button>
     ${saleItems}
     <button class="menu-item" onclick="closeMenu();$('profile').scrollIntoView({behavior:'smooth'})">Växtprofil</button>
@@ -68,15 +76,14 @@ async function renamePlant(id){
 async function deletePlant(id){
   const plant=plants.find(p=>p.id===id);
   if(!plant)return;
-  const yes=await ask({title:`Ta bort ${plant.name}?`,text:"Alla bilder och all dokumentation för växten försvinner. Det går inte att ångra.",ok:"Ta bort",danger:true});
+  const yes=await ask({title:`Ta bort ${plant.name}?`,text:"Växten flyttas till papperskorgen. Du kan återställa den i 30 dagar under Backup.",ok:"Ta bort",danger:true});
   if(!yes)return;
-  await remove(id);
+  plant.trashedAt=today();
+  await put(plant);
   plants=plants.filter(p=>p.id!==id);
-  for(const kid of plants.filter(p=>p.parentId===id)){
-    kid.parentId=null;
-    await put(kid);
-  }
+  trash.push(plant);
   if(view===id)go("home");else render();
+  toast("Växten ligger i papperskorgen");
 }
 async function deleteDocumentation(plantId,docId){
   const plant=plants.find(p=>p.id===plantId);

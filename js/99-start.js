@@ -11,7 +11,9 @@ $("documentationDialog").addEventListener("click",e=>{if(e.target===$("documenta
 
 (async()=>{
   try{
-    plants=await getAll();
+    await loadPlants();
+    await emptyOldTrash();
+    protectStorage();
     const h0=parseHash();
     activeGroup=h0.group;
     view=normView(h0.view);

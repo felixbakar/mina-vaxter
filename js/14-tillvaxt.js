@@ -1,0 +1,126 @@
+/* ───────── Tillväxt: diagram, takt och prognos för nästa blad ───────── */
+const METRICS=[
+  {key:"height",label:"Höjd",unit:"cm",grow:true},
+  {key:"leaves",label:"Antal blad",unit:"blad",grow:true},
+  {key:"largestLeaf",label:"Största blad",unit:"cm",grow:true},
+  {key:"ppfd",label:"PPFD",unit:"PPFD"},
+  {key:"humidity",label:"Luftfuktighet",unit:"%"},
+  {key:"temperature",label:"Temperatur",unit:"°C"}
+];
+/* Ett värde per dag, i datumordning. Flera värden samma dag: det senast sparade gäller. */
+function metricPoints(p,key){
+  const m=new Map();
+  (p.documents||[]).forEach(d=>{const v=num(d[key]);if(v!==null&&d.date)m.set(d.date,v)});
+  return [...m].map(([date,v])=>({date,v})).sort((a,b)=>a.date.localeCompare(b.date));
+}
+function niceTicks(lo,hi){
+  if(lo===hi){lo-=1;hi+=1}
+  const raw=(hi-lo)/3,mag=Math.pow(10,Math.floor(Math.log10(raw)));
+  const step=[1,2,2.5,5,10].map(x=>x*mag).find(x=>x>=raw)||raw;
+  const a=Math.floor(lo/step)*step,out=[];
+  for(let v=a;v<hi+step*0.999&&out.length<7;v+=step)out.push(Math.round(v*1000)/1000);
+  return out;
+}
+function growthChart(p,mt,pts){
+  const W=Math.max(280,Math.min(600,window.innerWidth-40)),H=212,L=38,R=16,T=26,B=40;
+  const x0=dayNum(pts[0].date),x1=dayNum(pts[pts.length-1].date);
+  const vs=pts.map(q=>q.v),tk=niceTicks(Math.min(...vs),Math.max(...vs));
+  const y0=tk[0],y1=tk[tk.length-1];
+  const X=n=>L+(n-x0)/Math.max(1,x1-x0)*(W-L-R),Y=v=>T+(y1-v)/(y1-y0)*(H-T-B);
+  const P=pts.map(q=>({x:X(dayNum(q.date)),y:Y(q.v),v:q.v,date:q.date}));
+  const grid=tk.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${dec(v,2)}</text>`).join("");
+  const leaves=mainPhotos(p).filter(x=>x.newLeaf&&dayNum(x.date)>=x0&&dayNum(x.date)<=x1)
+    .map(x=>`<circle class="gc-leaf" cx="${X(dayNum(x.date))}" cy="${H-B+8}" r="4"/>`).join("");
+  const last=P[P.length-1];
+  const many=P.length>14;
+  return `<div class="gc"><svg id="growthSvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mt.label} från ${escapeHtml(formatDate(pts[0].date))} till ${escapeHtml(formatDate(last.date))}: från ${dec(pts[0].v)} till ${dec(last.v)} ${mt.unit}" data-pts='${JSON.stringify(P.map(q=>[+q.x.toFixed(1),+q.y.toFixed(1),q.v,q.date]))}' data-unit="${mt.unit}">
+    <g class="gc-grid">${grid}</g>
+    <polyline class="gc-line" points="${P.map(q=>q.x.toFixed(1)+","+q.y.toFixed(1)).join(" ")}"/>
+    ${many?"":P.map(q=>`<circle class="gc-dot" cx="${q.x}" cy="${q.y}" r="4"/>`).join("")}
+    ${leaves}
+    <text class="gc-x" x="${L}" y="${H-6}">${escapeHtml(shortDate(pts[0].date))}</text>
+    <text class="gc-x" x="${W-R}" y="${H-6}" text-anchor="end">${escapeHtml(shortDate(last.date))}</text>
+    <g id="gcTip" style="display:none"><line class="gc-cross" y1="${T}" y2="${H-B}"/><circle class="gc-hit" r="6"/></g>
+  </svg><div class="gc-tip" id="gcTipBox" hidden></div></div>
+  ${leaves?'<div class="rg-legend"><span class="roots"><i></i>Nytt blad</span></div>':""}`;
+}
+function growthSummary(mt,pts){
+  const a=pts[0],b=pts[pts.length-1],days=daysBetween(a.date,b.date);
+  if(!mt.grow){
+    const avg=pts.reduce((s,q)=>s+q.v,0)/pts.length;
+    return `<strong class="display">${dec(b.v)} <small>${mt.unit}</small></strong><span>senast ${dm(b.date)}${pts.length>1?`, snitt ${dec(avg)}`:""}</span>`;
+  }
+  const diff=b.v-a.v;
+  let t=`senast ${dm(b.date)}`;
+  if(pts.length>1&&days>0){
+    t=`${diff>=0?"+":"−"}${dec(Math.abs(diff))} ${mt.unit} på ${plural(days,"dag","dagar")}`;
+    if(days>=30)t+=`, ca ${dec(diff/days*30.4)} per månad`;
+  }
+  return `<strong class="display">${dec(b.v)} <small>${mt.unit}</small></strong><span>${t}</span>`;
+}
+
+/* Nästa blad: sista bladet + snittet av de senaste tre intervallen */
+function leafForecast(p){
+  const photos=mainPhotos(p);
+  const vals=leafIntervalList(photos).filter(v=>v>0).slice(-3);
+  if(!vals.length||isSold(p))return null;
+  const last=photos.filter(x=>x.newLeaf).map(x=>x.date).sort().pop();
+  const avg=Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
+  const date=plusDays(last,avg);
+  return {n:vals.length,avg,last,date,from:plusDays(last,Math.min(...vals)),to:plusDays(last,Math.max(...vals)),
+    daysLeft:dayNum(date)-dayNum(today())};
+}
+function forecastHtml(p){
+  const f=leafForecast(p);
+  if(!f)return "";
+  const pend=activePending(p);
+  const over=-f.daysLeft;
+  const head=f.daysLeft>1?`Nästa blad om ca ${f.daysLeft} dagar`:f.daysLeft>=-1?"Nästa blad är att vänta nu":`Nästa blad är ${over} dagar senare än vanligt`;
+  const span=f.from!==f.to&&dayNum(f.to)>=dayNum(today())?`troligen mellan ${dm(f.from)} och ${dm(f.to)}. `:"";
+  return `<div class="next-leaf">${leafmark()}<div><strong>${head}</strong><span>${cap(span+`räknat på ${f.n===1?"ditt senaste intervall":`dina ${f.n} senaste intervall`}, ${f.avg} dagar i snitt.`)}${pend?" Ett blad är redan på väg.":""}</span></div></div>`;
+}
+function growthHtml(p){
+  const avail=METRICS.map(m=>({m,pts:metricPoints(p,m.key)})).filter(x=>x.pts.length);
+  const fc=forecastHtml(p),li=lightHtml(p);
+  if(!avail.length&&!fc&&!li)return "";
+  let body="";
+  if(avail.length){
+    const cur=avail.find(x=>x.m.key===ui.metric)||avail[0];
+    const tabs=avail.length>1?`<div class="metric-row" role="group" aria-label="Välj mätvärde">${avail.map(x=>`<button class="preset${x===cur?" on":""}" aria-pressed="${x===cur}" onclick="setMetric('${x.m.key}')">${x.m.label}</button>`).join("")}</div>`:"";
+    body=`${tabs}<div class="gc-sum">${growthSummary(cur.m,cur.pts)}</div>
+      ${cur.pts.length>1?growthChart(p,cur.m,cur.pts):`<p class="rg-note">Logga ${cur.m.label.toLowerCase()} en gång till så ritas kurvan upp.</p>`}`;
+  }
+  return `<section class="sec" id="growth"><div class="sec-head"><h2 class="display">Tillväxt</h2></div>${fc}${body}${li}</section>`;
+}
+function setMetric(k){ui.metric=k;repaintGrowth()}
+function repaintGrowth(){
+  const p=currentPlant(),el=$("growth");
+  if(p&&el)el.outerHTML=growthHtml(p);
+}
+/* Tryck eller dra i diagrammet för att läsa av ett värde */
+function growthPoint(e){
+  const svg=e.target.closest&&e.target.closest("#growthSvg");
+  if(!svg)return;
+  const pts=JSON.parse(svg.dataset.pts),r=svg.getBoundingClientRect();
+  const x=(e.clientX-r.left)*(svg.viewBox.baseVal.width/r.width);
+  const q=pts.reduce((a,b)=>Math.abs(b[0]-x)<Math.abs(a[0]-x)?b:a);
+  const g=$("gcTip"),box=$("gcTipBox");
+  g.style.display="";
+  g.querySelector("line").setAttribute("x1",q[0]);g.querySelector("line").setAttribute("x2",q[0]);
+  g.querySelector("circle").setAttribute("cx",q[0]);g.querySelector("circle").setAttribute("cy",q[1]);
+  box.hidden=false;
+  box.innerHTML=`<b>${dec(q[2])} ${svg.dataset.unit}</b> ${escapeHtml(shortDate(q[3]))}`;
+  const w=box.offsetWidth;
+  box.style.left=Math.max(0,Math.min(r.width-w,q[0]*(r.width/svg.viewBox.baseVal.width)-w/2))+"px";
+}
+document.addEventListener("pointerdown",growthPoint);
+document.addEventListener("pointermove",growthPoint);
+let growthW=window.innerWidth;
+window.addEventListener("resize",()=>{if(window.innerWidth!==growthW){growthW=window.innerWidth;repaintGrowth()}});
+
+/* Blad på väg räknas bara tills nästa nya blad har registrerats */
+function activePending(p){
+  const photos=mainPhotos(p);
+  const lastLeaf=photos.filter(x=>x.newLeaf).map(x=>x.date).pop()||"";
+  return photos.some(x=>x.newLeafPending&&!x.newLeaf&&x.date>=lastLeaf);
+}

@@ -1,0 +1,111 @@
+/* Version 2: allt nytt ligger här. app.css är originaldesignen. */
+
+/* Tre flikar */
+.tabs{gap:4px}
+.tab{gap:6px;padding:0 6px;font-size:15px;white-space:nowrap}
+.tab i{padding:2px 7px}
+.mast h1.one{font-size:clamp(48px,15vw,88px)}
+
+/* Verktyg över samlingen */
+.tools{display:grid;gap:10px;margin:0 0 24px}
+input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid var(--line);border-radius:999px;background:var(--paper);font:inherit;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none}
+.tools-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.tools-row select{min-height:48px;border-radius:999px;padding:0 16px;background:var(--paper);font-weight:650;text-overflow:ellipsis}
+.tools-row .compare-btn{min-height:48px;padding:0 18px;background:var(--paper);white-space:nowrap}
+.filters{display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:2px 20px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filters .preset,.metric-row .preset{flex:none;min-height:42px;padding:0 16px;background:var(--paper)}
+.filters .preset.on,.metric-row .preset.on{background:var(--leaf)}
+.tile-name{hyphens:auto}
+
+/* Påminnelser */
+.due-more{justify-self:start}
+.due-row.feed{background:#DDEBC9}
+.due-row.backup{background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line)}
+.install{display:grid;gap:6px;margin:0 0 28px;padding:18px 20px;border-radius:28px 6px 28px 6px;background:var(--leaf);color:#fff}
+.welcome .install{margin:0}
+.install strong{font-size:19px;line-height:1.2}
+.install span{font-size:15px;color:#D5E5D6}
+.install div{display:flex;gap:8px;margin-top:8px}
+.install .due-btn{background:var(--lime);color:var(--leaf)}
+.install .due-btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
+
+/* Skötsel */
+.ql{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.ql-btn{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 16px;border-radius:22px 5px 22px 5px;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line);font-weight:700;text-align:left}
+.ql-btn.on{background:var(--leaf);color:#fff;box-shadow:none}
+.facts dd .lnk{margin-left:8px;min-height:32px}
+.info-btn{width:100%;margin-top:14px}
+.info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.info-grid input[type=date]{min-width:0;-webkit-appearance:none;appearance:none}
+.info-grid label{margin:16px 0 6px}
+.bulk-list{display:grid;gap:8px}
+.bulk-list .check-row{margin:0}
+.bulk-head{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+.bulk-head label{margin:0}
+
+/* Tillväxt */
+.next-leaf{display:flex;align-items:center;gap:16px;margin-bottom:24px;padding:18px 20px;border-radius:28px 6px 28px 6px;background:var(--leaf);color:#fff}
+.next-leaf .leafmark{width:44px;height:44px;color:var(--lime);--slit:var(--leaf)}
+.next-leaf strong{display:block;font-size:19px;line-height:1.2}
+.next-leaf span{display:block;margin-top:4px;font-size:14px;color:#D5E5D6}
+.metric-row{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 18px;padding:2px 20px;scrollbar-width:none}
+.metric-row::-webkit-scrollbar{display:none}
+.gc-sum strong{display:block;font-size:46px;color:var(--leaf)}
+.gc-sum small{font-size:24px}
+.gc-sum span{display:block;margin-top:6px;color:var(--muted)}
+.gc{position:relative;margin-top:10px}
+.gc svg{display:block;max-width:100%;height:auto;touch-action:pan-y;cursor:crosshair}
+.gc text{font:600 12px var(--font);fill:var(--muted)}
+.gc-grid line{stroke:var(--line);stroke-width:1}
+.gc-line{fill:none;stroke:var(--leaf2);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.gc-dot{fill:var(--leaf2);stroke:var(--ground);stroke-width:2}
+.gc-leaf{fill:var(--lime);stroke:var(--leaf);stroke-width:2}
+.gc-cross{stroke:var(--glow);stroke-width:1.5}
+.gc-hit{fill:var(--glow);stroke:var(--ground);stroke-width:2.5}
+.gc-tip{position:absolute;top:-10px;padding:6px 12px;border-radius:14px 4px 14px 4px;background:var(--ink);color:#fff;font-size:13px;white-space:nowrap;pointer-events:none}
+.sub-h{margin:0;font-size:30px}
+.light{margin-top:36px}
+.light .rg-verdict{margin:10px 0 14px}
+.light .rg-verdict span{color:var(--muted)}
+.rg-track .rg-zone.big{background:#A9CF3A}
+.rg-scale .end{transform:translateX(-100%)}
+.rg-note.small{font-size:14px}
+
+/* Översikt */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpis>div{padding:18px 18px 16px;border-radius:28px 6px 28px 6px;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line)}
+.kpis strong{display:block;font-size:52px;color:var(--leaf)}
+.kpis span{display:block;margin-top:8px;font-size:15px;color:var(--muted)}
+.agenda{display:grid;gap:18px}
+.ag-day h3{margin:0 0 4px;font-size:17px}
+.ag-day ul{list-style:none;margin:0;padding:0}
+.ag-day li{display:flex;align-items:baseline;gap:10px;padding:11px 0;border-top:1.5px solid var(--line)}
+.ag-day li i{flex:none;align-self:center;width:12px;height:12px;border-radius:50%;background:var(--leaf)}
+.ag-day li span{flex:none;color:var(--muted)}
+.ag-day li .lnk{flex:1;text-align:right;overflow-wrap:anywhere}
+.ag-day li.water i{background:var(--water)}
+.ag-day li.root i{background:#9A7B4F}
+.ag-day li.leaf i{background:var(--lime);box-shadow:0 0 0 2px var(--leaf)}
+.ag-day li.photo i{background:var(--glow)}
+.mbars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;align-items:end}
+.mbars>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:142px;gap:5px;font-size:12px;color:var(--muted)}
+.mbars b{color:var(--ink);font-size:14px}
+.mbars i{display:block;width:100%;max-width:30px;border-radius:9px 3px 0 0;background:var(--leaf2)}
+.mbars i.zero{border-radius:0;background:var(--line)}
+
+/* Film, papperskorg, uppdatering */
+.film-canvas{display:block;width:100%;max-height:52dvh;object-fit:contain;margin:14px 0 4px;border-radius:26px 6px 26px 6px;background:var(--leaf)}
+.bk-more{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}
+.bk-more span{font-size:14px;color:var(--muted)}
+.update{position:fixed;z-index:30;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;align-items:center;gap:14px;width:min(420px,calc(100% - 24px));padding:10px 10px 10px 20px;border-radius:26px 6px 26px 6px;background:var(--ink);color:#fff;font-weight:650;box-shadow:0 14px 34px rgba(8,30,21,.35)}
+.update.show{display:flex}
+.update span{flex:1}
+.update .due-btn{background:var(--lime);color:var(--leaf)}
+
+/* Smala telefoner */
+@media(max-width:359px){
+  .sec-head h2,.fold summary h2{font-size:32px}
+  .ql-btn{gap:7px;padding:0 11px;font-size:15px}
+  .tab{font-size:14px;padding:0 4px;gap:5px}
+}

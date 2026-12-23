@@ -6,6 +6,7 @@ function render(){
   const keep=window.scrollY;
   if(view==="home")renderHome(root);
   else if(view==="sale")renderSale(root);
+  else if(view==="stats")renderStats(root);
   else renderPlant(root,currentPlant());
   renderDock();
   renderMenu();
@@ -14,7 +15,8 @@ function render(){
 }
 
 /* ───────── Veckopåminnelse: ny bild efter 7 dagar ───────── */
-const REMIND_DAYS=7;
+const REMIND_DAYS=7,DUE_SHOWN=3;
+function toggleDue(){ui.open.due=!ui.open.due;render()}
 function reminderInfo(p){
   if(p.remind===false||isSold(p))return null;
   const dates=(p.photos||[]).map(x=>x.date).filter(Boolean).sort();
@@ -42,7 +44,7 @@ async function toggleRemind(id){
 function tileHtml(p){
   const photos=mainPhotos(p),latest=photos[photos.length-1];
   const leafN=photos.filter(x=>x.newLeaf).length;
-  const pend=photos.filter(x=>x.newLeafPending).length;
+  const pend=activePending(p);
   const ci=cuttingInfo(p);
   const chips=[];
   if(isForSale(p))chips.push(`<span class="chip sale">Till salu${p.sale.price!=null?" · "+kr(p.sale.price):""}</span>`);
@@ -72,6 +74,7 @@ function renderHome(root){
       <p>${intro}</p>
       <button class="primary" onclick="openPlantDialog()">Lägg till första växten</button>
       <button class="link-btn" onclick="openBackupDialog()">Återställ från backup</button>
+      ${installHtml()}
     </section>`;
     return;
   }
@@ -80,10 +83,16 @@ function renderHome(root){
   const due=mine.map(p=>({p,i:reminderInfo(p)})).filter(x=>x.i).sort((a,b)=>b.i.days-a.i.days);
   const rdue=mine.map(p=>({p,i:rootDue(p)})).filter(x=>x.i).sort((a,b)=>b.i.days-a.i.days);
   const wdue=mine.map(p=>({p,i:waterDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
-  const dueRows=wdue.map(x=>waterDueRow(x.p,x.i)).concat(rdue.map(x=>rootDueRow(x.p,x.i))).concat(due.map(x=>dueRow(x.p,x.i)));
-  const dueHtml=dueRows.length?`<section class="due" aria-label="Påminnelser">${dueRows.join("")}</section>`:"";
+  const fdue=mine.map(p=>({p,i:feedDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
+  const dueRows=[...wdue.map(x=>waterDueRow(x.p,x.i)),...rdue.map(x=>rootDueRow(x.p,x.i)),...fdue.map(x=>feedDueRow(x.p,x.i)),...due.map(x=>dueRow(x.p,x.i))];
+  const backupRow=backupRowHtml();
+  if(backupRow)dueRows.push(backupRow);
+  /* Fler än tre påminnelser fälls ihop, så att samlingen inte hamnar långt ner */
+  const few=ui.open.due||dueRows.length<=DUE_SHOWN+1?dueRows:dueRows.slice(0,DUE_SHOWN);
+  const moreDue=dueRows.length>DUE_SHOWN+1?`<button class="link-btn due-more" onclick="toggleDue()">${ui.open.due?"Visa färre":`Visa alla ${dueRows.length} påminnelser`}</button>`:"";
+  const dueHtml=dueRows.length?`<section class="due" aria-label="Påminnelser">${few.join("")}${moreDue}</section>`:"";
   const body=mine.length
-    ? `<div class="grid">${mine.map(tileHtml).join("")}</div>`
+    ? `${toolsHtml(mine)}<div id="gridWrap">${gridHtml(mine)}</div>`
     : `<section class="sale-empty"><strong>Alla dina växter är sålda.</strong>De ligger kvar under Till salu, och du kan lägga till en ny växt med knappen nedan.</section>`;
   root.innerHTML=`<header class="mast">
     ${topRowHtml()}
@@ -91,7 +100,74 @@ function renderHome(root){
     <p>${plural(mine.length,"växt","växter")} · ${plural(total,"bild","bilder")}</p>
   </header>
   ${tabsHtml("home")}
+  ${installHtml()}
   ${dueHtml}
   ${body}`;
 }
 
+/* ───────── Sök, sortera och filtrera samlingen ───────── */
+const SORT_KEY="vaxterSort";
+const SORTS=[["egen","Min ordning"],["bild","Senaste bild"],["namn","Namn A till Ö"],["blad","Flest nya blad"],["snabb","Snabbast växande"],["ny","Nyast först"]];
+function savedSort(){
+  try{const v=localStorage.getItem(SORT_KEY);return SORTS.some(s=>s[0]===v)?v:"egen"}catch(e){return "egen"}
+}
+function needsCare(p){return !!(waterDue(p)||rootDue(p)||feedDue(p)||reminderInfo(p))}
+/* Filtren byggs av det som finns: platser från växtkorten och de lägen som någon växt är i */
+function filterOptions(mine){
+  const out=[["","Alla"]];
+  if(mine.some(needsCare))out.push(["care","Behöver något"]);
+  if(mine.some(p=>{const c=cuttingInfo(p);return c&&!c.potted}))out.push(["cut","Rotar sig"]);
+  if(mine.some(isForSale))out.push(["sale","Till salu"]);
+  [...new Set(mine.map(p=>p.info&&p.info.plats).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"sv")).forEach(x=>out.push(["plats:"+x,x]));
+  return out;
+}
+function visiblePlants(mine){
+  const q=(ui.q||"").trim().toLowerCase(),f=ui.filter||"";
+  let list=mine.filter(p=>{
+    if(q&&![p.name,p.info&&p.info.sort,p.info&&p.info.plats,p.info&&p.info.not].some(x=>x&&String(x).toLowerCase().includes(q)))return false;
+    if(f==="care")return needsCare(p);
+    if(f==="cut"){const c=cuttingInfo(p);return !!(c&&!c.potted)}
+    if(f==="sale")return isForSale(p);
+    if(f.startsWith("plats:"))return !!(p.info&&p.info.plats===f.slice(6));
+    return true;
+  });
+  const lastPhoto=p=>mainPhotos(p).map(x=>x.date).pop()||"";
+  const leafN=p=>mainPhotos(p).filter(x=>x.newLeaf).length;
+  const by={
+    namn:(a,b)=>a.name.localeCompare(b.name,"sv",{numeric:true}),
+    bild:(a,b)=>lastPhoto(b).localeCompare(lastPhoto(a)),
+    blad:(a,b)=>leafN(b)-leafN(a),
+    snabb:(a,b)=>(averageLeafInterval(mainPhotos(a))||1e9)-(averageLeafInterval(mainPhotos(b))||1e9),
+    ny:(a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")
+  }[savedSort()];
+  return by?list.slice().sort(by):list;
+}
+function toolsHtml(mine){
+  if(mine.length<3){ui.q="";ui.filter="";return ""}
+  const opts=filterOptions(mine);
+  if(!opts.some(o=>o[0]===(ui.filter||"")))ui.filter="";
+  const cur=savedSort();
+  return `<div class="tools">
+    <input type="search" id="plantSearch" placeholder="Sök namn, sort eller plats" aria-label="Sök bland växterna" autocomplete="off" value="${escapeHtml(ui.q||"")}" oninput="setSearch(this.value)">
+    <div class="tools-row"><select aria-label="Sortera" onchange="setSort(this.value)">${SORTS.map(s=>`<option value="${s[0]}"${s[0]===cur?" selected":""}>${s[1]}</option>`).join("")}</select>
+    <button class="compare-btn" onclick="openBulkDialog()">Logga flera</button></div>
+    ${opts.length>1?`<div class="filters" role="group" aria-label="Filter">${opts.map(o=>`<button class="preset${o[0]===(ui.filter||"")?" on":""}" aria-pressed="${o[0]===(ui.filter||"")}" data-f="${escapeHtml(o[0])}" onclick="setFilter(this.dataset.f)">${escapeHtml(o[1])}</button>`).join("")}</div>`:""}
+  </div>`;
+}
+function gridHtml(mine){
+  const list=visiblePlants(mine);
+  return list.length?`<div class="grid">${list.map(tileHtml).join("")}</div>`
+    :`<section class="sale-empty"><strong>Ingen växt passar.</strong>Ändra sökningen eller välj Alla.</section>`;
+}
+/* Ritar bara om rutnätet, så att sökfältet behåller markören */
+function repaintGrid(){
+  const w=$("gridWrap");
+  if(w)w.innerHTML=gridHtml(scope().filter(p=>!isSold(p)));
+}
+function setSearch(v){ui.q=v;repaintGrid()}
+function setSort(v){try{localStorage.setItem(SORT_KEY,v)}catch(e){}repaintGrid()}
+function setFilter(f){
+  ui.filter=f;
+  document.querySelectorAll(".filters .preset").forEach(b=>{const on=b.dataset.f===f;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  repaintGrid();
+}

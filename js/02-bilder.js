@@ -100,8 +100,7 @@ function openPhotoDialog(id,isRoot=false){
   $("photoNote").value="";
   $("photoDialogTitle").textContent=isRoot ? "Ny rotbild" : "Ny bild";
   deletePhotoArmed=false;
-  $("deletePhotoBtn").style.display="none";
-  $("deletePhotoBtn").textContent="Ta bort bild";
+  resetDeletePhotoBtn("none");
   $("preview").style.display="none";
   $("photoDialog").showModal();
 }
@@ -122,10 +121,17 @@ function editPhoto(plantId,photoId){
   $("preview").style.display="block";
   $("photoDialogTitle").textContent=photo.rootPhoto ? "Redigera rotbild" : "Redigera bild";
   deletePhotoArmed=false;
-  $("deletePhotoBtn").style.display="inline-block";
-  $("deletePhotoBtn").textContent="Ta bort bild";
+  resetDeletePhotoBtn("inline-block");
   $("deletePhotoBtn").onclick=()=>deletePhotoFromDialog(plantId,photoId);
   $("photoDialog").showModal();
+}
+/* Återställer även färgen från "Tryck igen", som annars låg kvar till nästa bild */
+function resetDeletePhotoBtn(display){
+  const b=$("deletePhotoBtn");
+  b.style.display=display;
+  b.style.background="";
+  b.style.color="";
+  b.textContent="Ta bort bild";
 }
 function closePhotoDialog(){
   $("photoDialog").close();

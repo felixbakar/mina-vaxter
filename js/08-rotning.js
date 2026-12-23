@@ -1,6 +1,6 @@
 /* ───────── Sticklingsguide: när kommer rötterna? ───────── */
 /* Riktvärden i dagar för när första rötterna brukar synas. Det är tumregler, inte mätvärden. */
-const ROOT_WINDOWS={"Vatten":[14,28],"Sphagnum":[14,28],"Perlite":[14,28],"LECA":[14,28],"Jord":[21,42],"Annat":[14,35]};
+const ROOT_WINDOWS={"Vatten":[14,28],"Sphagnum":[14,28],"Perlit":[14,28],"Perlite":[14,28],"LECA":[14,28],"Jord":[21,42],"Annat":[14,35]};
 const SPEED_LABEL={snabb:"Snabb",normal:"Normal",segare:"Segare"};
 const SPEED_TXT={snabb:"snabbt",normal:"normalt tempo",segare:"lite segare än vanligt"};
 const SNOOZE_DAYS=5;

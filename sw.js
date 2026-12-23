@@ -1,0 +1,51 @@
+/* Gör att appen startar utan internet. Alla filer sparas tillsammans per version. */
+importScripts("version.js");
+const CACHE="vaxter-"+self.APP_VERSION,FONTS="vaxter-typsnitt";
+const FILES=["./","index.html","version.js","manifest.webmanifest","css/app.css","css/plus.css",
+  "js/01-databas.js","js/02-bilder.js","js/03-navigering.js","js/04-hem.js","js/05-salu.js","js/06-vaxt.js",
+  "js/07-meny.js","js/08-rotning.js","js/09-vattning.js","js/10-slakt.js","js/11-backup.js","js/12-kamera.js",
+  "js/13-skotsel.js","js/14-tillvaxt.js","js/15-oversikt.js","js/16-film.js","js/17-papperskorg.js","js/18-app.js","js/99-start.js",
+  "ikoner/ikon-180.png","ikoner/ikon-192.png","ikoner/ikon-512.png","ikoner/ikon-mask-512.png"];
+const FONT_CSS="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap";
+/* Typsnittet sparas redan vid första starten. Går det inte så startar appen ändå, med telefonens eget typsnitt. */
+async function saveFonts(){
+  const c=await caches.open(FONTS);
+  if(await c.match(FONT_CSS,{ignoreVary:true}))return;
+  const res=await fetch(FONT_CSS,{signal:AbortSignal.timeout(8000)});
+  if(!res.ok)return;
+  const css=await res.clone().text();
+  for(const m of css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)){
+    const f=await fetch(m[1],{signal:AbortSignal.timeout(8000)});
+    if(f.ok)await c.put(m[1],f);
+  }
+  await c.put(FONT_CSS,res);
+}
+self.addEventListener("install",e=>{
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))).then(()=>saveFonts().catch(()=>{})));
+});
+self.addEventListener("activate",e=>{
+  e.waitUntil(caches.keys()
+    .then(ks=>Promise.all(ks.filter(k=>k.startsWith("vaxter-")&&k!==CACHE&&k!==FONTS).map(k=>caches.delete(k))))
+    .then(()=>self.clients.claim()));
+});
+self.addEventListener("message",e=>{if(e.data==="aktivera")self.skipWaiting()});
+self.addEventListener("fetch",e=>{
+  const r=e.request;
+  if(r.method!=="GET")return;
+  const u=new URL(r.url);
+  if(u.hostname==="fonts.googleapis.com"||u.hostname==="fonts.gstatic.com"){
+    e.respondWith(caches.open(FONTS).then(async c=>{
+      const hit=await c.match(r,{ignoreVary:true});
+      if(hit)return hit;
+      const res=await fetch(r);
+      if(res.ok||res.type==="opaque")c.put(r,res.clone());
+      return res;
+    }));
+    return;
+  }
+  if(u.origin!==location.origin||!u.href.startsWith(self.registration.scope))return;
+  e.respondWith(caches.open(CACHE).then(async c=>{
+    const hit=await c.match(r.mode==="navigate"?"index.html":r,{ignoreSearch:true});
+    return hit||fetch(r);
+  }));
+});

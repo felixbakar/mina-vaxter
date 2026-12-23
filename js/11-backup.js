@@ -14,21 +14,20 @@ function updateBackupText(){
 }
 function openBackupDialog(){
   updateBackupText();
+  renderTrash();
+  paintStorage();
   $("backupDialog").showModal();
 }
 async function exportBackup(){
   try{
     const all=await getAll();
     if(!all.length){toast("Det finns inget att spara ännu");return}
-    const payload={
-      app:"MonsteraTimeline",
-      version:1,
-      exportedAt:new Date().toISOString(),
-      plants:all
-    };
     const name=`monstera-backup-${today()}.json`;
-    const json=JSON.stringify(payload);
-    const blob=new Blob([json],{type:"application/json"});
+    /* Byggs växt för växt. En enda jättesträng med alla bilder kan ta slut på minnet i telefonen. */
+    const parts=[`{"app":"MonsteraTimeline","version":1,"exportedAt":"${new Date().toISOString()}","plants":[`];
+    all.forEach((p,i)=>parts.push(new Blob([(i?",":"")+JSON.stringify(p)])));
+    parts.push("]}");
+    const blob=new Blob(parts,{type:"application/json"});
     const file=new File([blob],name,{type:"application/json"});
     let dl=null;
     try{dl=(window.claude&&window.claude.use)?await window.claude.use("downloads"):null}catch(e){dl=null}
@@ -76,7 +75,11 @@ async function importBackup(file){
     const photoCount=list.reduce((n,x)=>n+(x.photos||[]).length,0);
     if(!(await ask({title:"Återställa backup?",text:`${list.length} växter med ${photoCount} bilder. Växter med samma id skrivs över, övriga behålls.`,ok:"Återställ"})))return;
     for(const plant of list) await put(plant);
-    plants=await getAll();
+    await loadPlants();
+    /* Filen är själv en backup: räkna dess datum som senaste backup */
+    const prev=getLastBackup();
+    if(data.exportedAt&&!isNaN(new Date(data.exportedAt))&&(!prev||prev<data.exportedAt))lsSet(BACKUP_KEY,data.exportedAt);
+    protectStorage();
     render();
     $("backupDialog").close();
     toast(`${list.length} växter återställdes`);

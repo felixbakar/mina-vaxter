@@ -91,21 +91,24 @@ function rootPhotosOf(p){
 function plural(n,one,many){return `${n} ${n===1?one:many}`}
 
 /* ───────── Navigering ───────── */
-/* Vyer: "home" (samlingen), "sale" (Till salu) eller en växts id.
+/* Vyer: "home" (samlingen), "sale" (Till salu), "stats" (Översikt) eller en växts id.
    Adresser: #/ och #/sale för monsteror, #/andra och #/andra/sale för andra växter,
-   #/p/ID för en växt (samlingen följer växten). */
+   #/oversikt och #/andra/oversikt för översikten, #/p/ID för en växt (samlingen följer växten). */
+function isList(v){return v==="home"||v==="sale"||v==="stats"}
 function normView(t){
-  if(t==="sale")return scope().length?"sale":"home";
+  if(t==="sale"||t==="stats")return scope().length?t:"home";
   return (t!=="home"&&plants.some(p=>p.id===t))?t:"home";
 }
 function currentPlant(){
-  return (view!=="home"&&view!=="sale")?(plants.find(p=>p.id===view)||null):null;
+  return isList(view)?null:(plants.find(p=>p.id===view)||null);
 }
 function parseHash(){
   const h=location.hash||"";
   if(h==="#/sale")return {view:"sale",group:"monstera"};
   if(h==="#/andra")return {view:"home",group:"other"};
   if(h==="#/andra/sale")return {view:"sale",group:"other"};
+  if(h==="#/oversikt")return {view:"stats",group:"monstera"};
+  if(h==="#/andra/oversikt")return {view:"stats",group:"other"};
   const m=h.match(/^#\/p\/(.+)$/);
   if(m){
     let id;
@@ -120,10 +123,11 @@ function readHash(){return parseHash().view}
 function hashFor(target){
   if(target==="home")return activeGroup==="other"?"#/andra":"#/";
   if(target==="sale")return activeGroup==="other"?"#/andra/sale":"#/sale";
+  if(target==="stats")return activeGroup==="other"?"#/andra/oversikt":"#/oversikt";
   return "#/p/"+encodeURIComponent(target);
 }
 function applyView(target){
-  const pl=target!=="home"&&target!=="sale"?plants.find(p=>p.id===target):null;
+  const pl=isList(target)?null:plants.find(p=>p.id===target);
   if(pl&&groupOf(pl)!==activeGroup){activeGroup=groupOf(pl);saveGroup()}
   view=normView(target);
   closeMenu();

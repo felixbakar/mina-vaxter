@@ -84,15 +84,16 @@ function renderPlant(root,p){
   const docs=(p.documents||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
   const {i:sel}=frameState(p);
   const leafCount=photos.filter(x=>x.newLeaf).length;
-  const pend=photos.filter(x=>x.newLeafPending).length;
+  const pend=activePending(p);
   const counts=[plural(photos.length,"bild","bilder")];
   if(leafCount)counts.push(plural(leafCount,"nytt blad","nya blad"));
-  if(pend)counts.push(plural(pend,"blad på väg","blad på väg"));
+  if(pend)counts.push("blad på väg");
   if(roots.length)counts.push(plural(roots.length,"rotbild","rotbilder"));
   const n=photos.length;
   const ri=reminderInfo(p);
   const rd=rootDue(p);
-  const dueRowsHtml=(rd?rootDueRow(p,rd):"")+(ri?dueRow(p,ri):"");
+  const fd=feedDue(p);
+  const dueRowsHtml=(rd?rootDueRow(p,rd):"")+(fd?feedDueRow(p,fd):"")+(ri?dueRow(p,ri):"");
   const dueBanner=dueRowsHtml?`<section class="due" aria-label="Påminnelse">${dueRowsHtml}</section>`:"";
 
   const marks=photos.map((x,i)=>{
@@ -151,7 +152,7 @@ function renderPlant(root,p){
           <div><label for="cmpSelA">Bild A</label><select id="cmpSelA" onchange="setCompare('a',this.value)">${opts(a.id)}</select></div>
           <div><label for="cmpSelB">Bild B</label><select id="cmpSelB" onchange="setCompare('b',this.value)">${opts(b.id)}</select></div>
         </div>
-        <div class="cmp-actions"><button class="compare-btn" onclick="automaticCompare()">Första mot senaste</button></div>
+        <div class="cmp-actions"><button class="compare-btn" onclick="automaticCompare()">Första mot senaste</button> <button class="compare-btn" onclick="openFilmDialog(view)">Gör film</button></div>
       </div>
     </details>`;
   }
@@ -179,11 +180,12 @@ function renderPlant(root,p){
   const profile=`<section class="sec" id="profile">
     <div class="sec-head"><h2 class="display">Växtprofil</h2></div>
     <p class="sec-sub">Dokumenterad sedan ${escapeHtml(since)}</p>
-    <dl class="facts">
+    ${infoHtml(p)}
+    <dl class="facts" style="margin-top:22px">
       <div><dt>Bilder</dt><dd>${photos.length}</dd></div>
       <div><dt>Nya blad</dt><dd>${leafCount}</dd></div>
       <div><dt>Dagar mellan första och senaste bilden</dt><dd>${n?daysBetween(photos[0].date,photos[n-1].date):0}</dd></div>
-      ${pend?`<div><dt>Blad på väg</dt><dd>${pend}</dd></div>`:""}
+      ${pend?`<div><dt>Blad på väg</dt><dd>Ja</dd></div>`:""}
       ${roots.length?`<div><dt>Rotbilder</dt><dd>${roots.length}</dd></div>`:""}
     </dl>
     ${leafBarsHtml(photos)}
@@ -202,6 +204,8 @@ function renderPlant(root,p){
     ${hero}
     ${rootGuideHtml(p)}
     ${cmp}
+    ${growthHtml(p)}
+    ${careHtml(p)}
     ${rootSec}
     ${docSec}
     ${profile}`;
