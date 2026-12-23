@@ -1,0 +1,341 @@
+function frameState(p){
+  const photos=mainPhotos(p);
+  let i=photos.findIndex(x=>x.id===ui.sel[p.id]);
+  if(i<0)i=photos.length-1;
+  return {photos,i};
+}
+
+function eventsOf(p){
+  const ev=[];
+  (p.photos||[]).forEach(x=>{
+    ev.push({date:x.date,k:x.rootPhoto?"root":x.newLeaf?"leaf":x.newLeafPending?"pending":"",
+      type:x.rootPhoto?"Rotbild":x.newLeaf?"Nytt blad":x.newLeafPending?"Nytt blad på väg":"Bild",note:x.note||""});
+  });
+  (p.documents||[]).forEach(x=>{
+    const a=[];
+    if(x.watered)a.push("vattnad");
+    if(x.fertilized)a.push("gödslad");
+    if(x.repotted)a.push("omplanterad");
+    if(x.pruned)a.push("beskuren");
+    ev.push({date:x.date,k:"",type:"Dokumentation",note:a.join(" · ")||x.note||"Växtdata registrerad"});
+  });
+  if(p.cutting&&p.cutting.startDate){
+    const par=parentOf(p);
+    ev.push({date:p.cutting.startDate,k:"cut",type:"Stickling startad",note:(p.cutting.medium||"")+(par?(p.cutting.medium?" · ":"")+"från "+par.name:"")});
+    if(p.cutting.firstRoots){
+      const fd=daysBetween(p.cutting.startDate,p.cutting.firstRoots);
+      ev.push({date:p.cutting.firstRoots,k:"cut",type:"Första rötterna",note:`Efter ${plural(fd,"dag","dagar")} · ${SPEED_TXT[rootSpeed(fd,rootWindow(p.cutting.medium))]}`});
+    }
+    (p.cutting.logs||[]).forEach(l=>ev.push({date:l.date,k:"cut",type:"Rötter",note:plural(l.roots,"rot","rötter")}));
+    if(p.cutting.pottedDate)ev.push({date:p.cutting.pottedDate,k:"cut",type:"Planterad",note:"Flyttad till kruka"});
+  }
+  ev.push({date:p.createdAt||today(),k:"",type:"Växt skapad",note:p.name});
+  ev.sort((a,b)=>b.date.localeCompare(a.date));
+  return ev;
+}
+function eventsHtml(p){
+  const all=eventsOf(p);
+  const showAll=!!ui.allEvents[p.id];
+  const list=showAll?all:all.slice(0,10);
+  const items=list.map(e=>`<li class="ev ${e.k}"><span class="dot"></span><div><b>${escapeHtml(e.type)}</b>${e.note?`<span>${escapeHtml(e.note)}</span>`:""}<time>${formatDate(e.date)}</time></div></li>`).join("");
+  const more=all.length>10?`<button class="link-btn" onclick="toggleEvents()">${showAll?"Visa färre":"Visa alla "+all.length}</button>`:"";
+  return `<ul class="events">${items}</ul>${more}`;
+}
+function toggleEvents(){
+  const p=currentPlant();
+  if(!p)return;
+  ui.allEvents[p.id]=!ui.allEvents[p.id];
+  render();
+}
+
+function docPills(d){
+  const out=[];
+  if(d.height)out.push(`<span class="pill">📏 ${escapeHtml(d.height)} cm</span>`);
+  if(d.leaves)out.push(`<span class="pill">🍃 ${escapeHtml(d.leaves)} blad</span>`);
+  if(d.shoots)out.push(`<span class="pill">🌱 ${escapeHtml(d.shoots)} skott</span>`);
+  if(d.largestLeaf)out.push(`<span class="pill">📐 ${escapeHtml(d.largestLeaf)} cm blad</span>`);
+  if(d.ppfd)out.push(`<span class="pill">💡 ${escapeHtml(d.ppfd)} PPFD</span>`);
+  if(d.humidity)out.push(`<span class="pill">💦 ${escapeHtml(d.humidity)}%</span>`);
+  if(d.temperature)out.push(`<span class="pill">🌡️ ${escapeHtml(d.temperature)}°C</span>`);
+  if(d.watered)out.push('<span class="pill do">💧 Vattnad</span>');
+  if(d.fertilized)out.push('<span class="pill do">🌱 Gödslad</span>');
+  if(d.repotted)out.push('<span class="pill do">🪴 Omplanterad</span>');
+  if(d.pruned)out.push('<span class="pill do">✂️ Beskuren</span>');
+  return out.join("");
+}
+
+function leafIntervalList(photos){
+  const dates=photos.filter(x=>x.newLeaf).map(x=>x.date).sort();
+  const vals=[];
+  for(let i=1;i<dates.length;i++)vals.push(daysBetween(dates[i-1],dates[i]));
+  return vals;
+}
+function leafBarsHtml(photos){
+  const vals=leafIntervalList(photos);
+  if(!vals.length)return "";
+  const shown=vals.slice(-12);
+  const max=Math.max(...shown,1);
+  const bars=shown.map(v=>`<div class="bar-col"><i style="height:${Math.max(8,Math.round(v/max*64))}px"></i>${v}</div>`).join("");
+  return `<div class="sec-sub" style="margin:26px 0 0">Dagar mellan nya blad · snitt ${averageLeafInterval(photos)} dagar</div><div class="bars" role="img" aria-label="Dagar mellan nya blad: ${shown.join(", ")}">${bars}</div>`;
+}
+
+function renderPlant(root,p){
+  const photos=mainPhotos(p),roots=rootPhotosOf(p);
+  const docs=(p.documents||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  const {i:sel}=frameState(p);
+  const leafCount=photos.filter(x=>x.newLeaf).length;
+  const pend=photos.filter(x=>x.newLeafPending).length;
+  const counts=[plural(photos.length,"bild","bilder")];
+  if(leafCount)counts.push(plural(leafCount,"nytt blad","nya blad"));
+  if(pend)counts.push(plural(pend,"blad på väg","blad på väg"));
+  if(roots.length)counts.push(plural(roots.length,"rotbild","rotbilder"));
+  const n=photos.length;
+  const ri=reminderInfo(p);
+  const rd=rootDue(p);
+  const dueRowsHtml=(rd?rootDueRow(p,rd):"")+(ri?dueRow(p,ri):"");
+  const dueBanner=dueRowsHtml?`<section class="due" aria-label="Påminnelse">${dueRowsHtml}</section>`:"";
+
+  const marks=photos.map((x,i)=>{
+    const left=n>1?(i/(n-1)*100):0;
+    const cls=x.newLeaf?"leaf":x.newLeafPending?"pending":"";
+    return `<span class="mk ${cls}" style="left:${left}%"></span>`;
+  }).join("");
+
+  const hero=n?`
+    <div class="hero" id="hero">
+      <img id="heroImg" alt="" onclick="openHeroLightbox()">
+      <div class="hero-badges" id="heroBadges"></div>
+      ${waterChipHtml(p,"big")}
+      <div class="hero-foot">
+        <div class="hero-day display" id="heroDay"></div>
+        ${n>1?`<button class="play" id="playBtn" aria-label="Spela upp tidslinjen" onclick="togglePlay()">${ICONS.play}${ICONS.pause}</button>`:""}
+      </div>
+    </div>
+    ${n>1?`<div class="scrub">
+      <div class="scrub-line"><div class="scrub-fill" id="scrubFill"></div></div>
+      <div class="scrub-marks">${marks}</div>
+      <input type="range" id="scrubRange" min="0" max="${n-1}" step="1" value="${sel}" aria-label="Bläddra bland bilderna" oninput="scrubTo(this.value)">
+    </div>`:""}
+    <div class="frame-meta">
+      <div><strong id="frameDate"></strong><p id="frameNote"></p></div>
+      <button class="link-btn" onclick="editSelected()">Redigera</button>
+    </div>
+    ${n>1?`<div class="thumbs" id="thumbs">${photos.map((x,i)=>`<button class="thumb" data-i="${i}" aria-label="Visa bilden från ${escapeHtml(formatDate(x.date))}" onclick="pickFrame(${i})"><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy">${x.newLeaf?'<i class="lime"></i>':x.newLeafPending?'<i class="glow"></i>':""}</button>`).join("")}</div>`:""}`
+  :`<div class="hero empty">
+      ${leafmark()}
+      <p>Här börjar tidslinjen. Lägg till första bilden.</p>
+      <button class="primary" onclick="openPhotoDialog('${p.id}')">Lägg till bild</button>
+    </div>`;
+
+  let cmp="";
+  if(n>=2){
+    const c=ui.cmp[p.id]||{};
+    const keep=!!c.manual;
+    const a=(keep&&photos.find(x=>x.id===c.a))||photos[0];
+    const b=(keep&&photos.find(x=>x.id===c.b))||photos[n-1];
+    ui.cmp[p.id]={a:a.id,b:b.id,manual:keep};
+    const opts=sideId=>photos.map(x=>`<option value="${x.id}" ${x.id===sideId?"selected":""}>${escapeHtml(formatDate(x.date))}${x.newLeaf?" · nytt blad":""}</option>`).join("");
+    cmp=`<details class="fold sec" id="cmpFold" ${ui.open.cmp?"open":""} ontoggle="ui.open.cmp=this.open">
+      <summary><h2 class="display">Jämför</h2>${ICONS.chev}</summary>
+      <div class="fold-body">
+        <div class="cmp" id="cmpBox">
+          <img id="cmpB" alt="Bild B">
+          <img id="cmpA" class="before" alt="Bild A">
+          <div class="cmp-line"></div>
+          <div class="cmp-knob">${ICONS.swap}</div>
+          <input class="cmp-range" id="cmpRange" type="range" min="0" max="100" value="50" aria-label="Dra för att jämföra bilderna" oninput="cmpMove(this.value)">
+          <span class="cmp-tag a" id="cmpTagA"></span>
+          <span class="cmp-tag b" id="cmpTagB"></span>
+        </div>
+        <div class="cmp-pick">
+          <div><label for="cmpSelA">Bild A</label><select id="cmpSelA" onchange="setCompare('a',this.value)">${opts(a.id)}</select></div>
+          <div><label for="cmpSelB">Bild B</label><select id="cmpSelB" onchange="setCompare('b',this.value)">${opts(b.id)}</select></div>
+        </div>
+        <div class="cmp-actions"><button class="compare-btn" onclick="automaticCompare()">Första mot senaste</button></div>
+      </div>
+    </details>`;
+  }
+
+  const rootSec=`<details class="fold sec" id="rootFold" ${ui.open.roots?"open":""} ontoggle="ui.open.roots=this.open">
+    <summary><h2 class="display">Rotutveckling</h2><span class="sum-right"><span class="count" aria-label="${plural(roots.length,"bild","bilder")}">${roots.length}</span>${ICONS.chev}</span></summary>
+    <div class="fold-body">
+      ${roots.length?`<div class="root-grid">${roots.map(r=>`<button onclick="openPhotoById('${p.id}','${r.id}')"><img src="${imgSrc(r)}" data-pid="${r.id}" alt="Rotbild ${escapeHtml(formatDate(r.date))}" loading="lazy"><time>${escapeHtml(shortDate(r.date))}</time>${r.note?`<span>${escapeHtml(r.note)}</span>`:""}</button>`).join("")}</div>`:`<p class="muted" style="margin:0 0 6px">Inga rotbilder ännu.</p>`}
+      <button class="compare-btn" style="margin-top:16px;width:100%" onclick="openPhotoDialog('${p.id}',true)">Lägg till rotbild</button>
+    </div>
+  </details>`;
+
+  const docSec=`<section class="sec" id="docs">
+    <div class="sec-head"><h2 class="display">Dokumentation</h2><span class="count">${docs.length}</span></div>
+    <button class="compare-btn" style="width:100%;margin-bottom:6px" onclick="openDocumentationDialog('${p.id}')">Dokumentera</button>
+    ${docs.length?docs.map(d=>`<article class="log-item">
+      <div class="log-head"><time>${escapeHtml(formatDate(d.date))}</time><button class="link-btn danger" onclick="deleteDocumentation('${p.id}','${d.id}')">Ta bort</button></div>
+      <div class="pills">${docPills(d)}</div>
+      ${d.damagePhoto?`<button class="dmg-thumb" onclick="openDocPhoto('${p.id}','${d.id}')" aria-label="Visa bilden av det skadade bladet"><img src="${imgSrc(docPhoto(d))}" data-pid="${d.id}" alt="" loading="lazy"><span><strong>Skadat blad</strong><em>Tryck för att förstora</em></span></button>`:""}
+      ${d.note?`<p class="log-note">${escapeHtml(d.note)}</p>`:""}
+    </article>`).join(""):`<p class="muted" style="margin:14px 0 0">Logga höjd, blad, ljus, luftfuktighet och skötsel så ser du vad som gav tillväxt.</p>`}
+  </section>`;
+
+  const since=p.createdAt?formatDate(p.createdAt):(photos[0]?formatDate(photos[0].date):"idag");
+  const profile=`<section class="sec" id="profile">
+    <div class="sec-head"><h2 class="display">Växtprofil</h2></div>
+    <p class="sec-sub">Dokumenterad sedan ${escapeHtml(since)}</p>
+    <dl class="facts">
+      <div><dt>Bilder</dt><dd>${photos.length}</dd></div>
+      <div><dt>Nya blad</dt><dd>${leafCount}</dd></div>
+      <div><dt>Dagar mellan första och senaste bilden</dt><dd>${n?daysBetween(photos[0].date,photos[n-1].date):0}</dd></div>
+      ${pend?`<div><dt>Blad på väg</dt><dd>${pend}</dd></div>`:""}
+      ${roots.length?`<div><dt>Rotbilder</dt><dd>${roots.length}</dd></div>`:""}
+    </dl>
+    ${leafBarsHtml(photos)}
+    ${familyHtml(p)}
+    <div class="sec-head" style="margin-top:44px"><h2 class="display" style="font-size:30px">Händelser</h2></div>
+    ${eventsHtml(p)}
+  </section>`;
+
+  root.innerHTML=`<header class="plant-head">
+      <h1 class="display"${longNameStyle(p.name)}>${escapeHtml(p.name)}</h1>
+      <div class="lineage"><span>${counts.join(" · ")}</span>${lineageHtml(p)}</div>
+      ${saleChipHtml(p)}
+    </header>
+    ${dueBanner}
+    ${waterCardHtml(p)}
+    ${hero}
+    ${rootGuideHtml(p)}
+    ${cmp}
+    ${rootSec}
+    ${docSec}
+    ${profile}`;
+
+  if(n)showFrame(sel,{smooth:false});
+  if(n>=2){
+    const c=ui.cmp[p.id];
+    paintCompare(photos.find(x=>x.id===c.a),"a");
+    paintCompare(photos.find(x=>x.id===c.b),"b");
+  }
+}
+
+/* ───────── Tidslinjen: bläddra och spela upp ───────── */
+function showFrame(i,opt={}){
+  const p=currentPlant();
+  if(!p)return;
+  const photos=mainPhotos(p);
+  if(!photos.length)return;
+  i=Math.max(0,Math.min(photos.length-1,i));
+  const ph=photos[i];
+  ui.sel[p.id]=ph.id;
+  const img=$("heroImg");
+  img.dataset.pid=ph.id;
+  delete img.dataset.fb;
+  img.src=imgSrc(ph);
+  img.alt=`${p.name}, ${formatDate(ph.date)}`;
+  const badges=[];
+  if(ph.newLeaf)badges.push('<span class="chip lime">Nytt blad</span>');
+  if(ph.newLeafPending)badges.push('<span class="chip glow">Blad på väg</span>');
+  $("heroBadges").innerHTML=badges.join("");
+  const d=daysBetween(photos[0].date,ph.date);
+  $("heroDay").textContent=d===0?"Start":"Dag "+d;
+  $("frameDate").textContent=formatDate(ph.date);
+  $("frameNote").textContent=ph.note||"";
+  const r=$("scrubRange");
+  if(r){
+    r.value=i;
+    $("scrubFill").style.width=(photos.length>1?i/(photos.length-1)*100:0)+"%";
+  }
+  const box=$("thumbs");
+  if(box){
+    box.querySelectorAll(".thumb").forEach((t,k)=>{
+      t.classList.toggle("on",k===i);
+      if(k===i)t.setAttribute("aria-current","true");else t.removeAttribute("aria-current");
+    });
+    const t=box.querySelector(`.thumb[data-i="${i}"]`);
+    if(t)box.scrollTo({left:t.offsetLeft-box.clientWidth/2+t.clientWidth/2,behavior:opt.smooth?"smooth":"auto"});
+  }
+}
+function scrubTo(v){stopPlay();showFrame(Number(v),{smooth:false})}
+function pickFrame(i){stopPlay();showFrame(i,{smooth:true})}
+function stopPlay(){
+  if(ui.playTimer){clearInterval(ui.playTimer);ui.playTimer=null}
+  const b=$("playBtn");
+  if(b){b.classList.remove("on");b.setAttribute("aria-label","Spela upp tidslinjen")}
+}
+function togglePlay(){
+  if(ui.playTimer){stopPlay();return}
+  const p=currentPlant();
+  if(!p)return;
+  const photos=mainPhotos(p);
+  if(photos.length<2)return;
+  let i=frameState(p).i;
+  if(i>=photos.length-1){i=0;showFrame(0,{smooth:true})}
+  const b=$("playBtn");
+  b.classList.add("on");
+  b.setAttribute("aria-label","Pausa");
+  ui.playTimer=setInterval(()=>{
+    i++;
+    if(i>=photos.length){stopPlay();return}
+    showFrame(i,{smooth:true});
+  },700);
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopPlay()});
+function editSelected(){
+  const p=currentPlant();
+  if(!p)return;
+  const {photos,i}=frameState(p);
+  if(photos[i]){stopPlay();editPhoto(p.id,photos[i].id)}
+}
+function openHeroLightbox(){
+  const p=currentPlant();
+  if(!p)return;
+  const {photos,i}=frameState(p);
+  const ph=photos[i];
+  if(ph)openPhotoById(p.id,ph.id);
+}
+function openPhotoById(plantId,photoId){
+  const p=plants.find(x=>x.id===plantId);
+  const ph=(p&&p.photos||[]).find(x=>x.id===photoId);
+  if(!ph)return;
+  stopPlay();
+  openLightbox(ph.data,formatDate(ph.date)+(ph.rootPhoto?" · Rotbild":""),plantId,photoId,!!ph.rootPhoto);
+}
+function lightboxEdit(){
+  const pid=lightboxPlantId,ph=lightboxPhotoId;
+  closeLightbox();
+  if(pid&&ph)editPhoto(pid,ph);
+}
+
+/* ───────── Jämför ───────── */
+function cmpMove(v){
+  const b=$("cmpBox");
+  if(b)b.style.setProperty("--x",v+"%");
+}
+function paintCompare(photo,side){
+  if(!photo)return;
+  const S=side.toUpperCase();
+  const img=$("cmp"+S);
+  img.dataset.pid=photo.id;
+  delete img.dataset.fb;
+  img.src=imgSrc(photo);
+  $("cmpTag"+S).textContent=shortDate(photo.date)+(photo.newLeaf?" · nytt blad":"");
+  const s=$("cmpSel"+S);
+  if(s&&s.value!==photo.id)s.value=photo.id;
+}
+function setCompare(side,photoId){
+  const p=currentPlant();
+  if(!p)return;
+  const photo=(p.photos||[]).find(x=>x.id===photoId);
+  if(!photo)return;
+  ui.cmp[p.id]=Object.assign({},ui.cmp[p.id],{[side]:photoId,manual:true});
+  paintCompare(photo,side);
+}
+function automaticCompare(){
+  const p=currentPlant();
+  if(!p)return;
+  const photos=mainPhotos(p);
+  if(photos.length<2){toast("Det behövs minst två bilder för att jämföra");return}
+  const first=photos[0],last=photos[photos.length-1];
+  ui.cmp[p.id]={a:first.id,b:last.id,manual:false};
+  paintCompare(first,"a");
+  paintCompare(last,"b");
+  cmpMove(50);
+  $("cmpRange").value=50;
+}
+

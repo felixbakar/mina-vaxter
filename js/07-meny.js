@@ -1,0 +1,129 @@
+/* ───────── Dock och meny ───────── */
+function renderDock(){
+  const d=$("dock");
+  if(view==="home"){
+    if(!scope().length){d.style.display="none";return}
+    d.style.display="";
+    d.innerHTML=`<button class="dk" onclick="openTree()">${ICONS.tree}<span>Släktträd</span></button>
+      <button class="dk main" onclick="openPlantDialog()">${ICONS.plus}<span>Ny växt</span></button>
+      <button class="dk" onclick="openBackupDialog()">${ICONS.save}<span>Backup</span></button>`;
+  }else if(view==="sale"){
+    d.style.display="";
+    d.innerHTML=`<a class="dk" href="#/" onclick="go('home');return false">${ICONS.grid}<span>Samling</span></a>
+      <button class="dk main" onclick="openSaleDialog(null)">${ICONS.plus}<span>Sätt till salu</span></button>
+      <button class="dk" onclick="openBackupDialog()">${ICONS.save}<span>Backup</span></button>`;
+  }else{
+    d.style.display="";
+    d.innerHTML=`<a class="dk" href="#/" onclick="go('home');return false">${ICONS.grid}<span>Alla växter</span></a>
+      <button class="dk main" onclick="openPhotoDialog(view)">${ICONS.camera}<span>Ny bild</span></button>
+      <button class="dk" id="dkMore" aria-haspopup="true" onclick="toggleMenu(event)">${ICONS.more}<span>Mer</span></button>`;
+  }
+}
+function renderMenu(){
+  const m=$("plantMenu");
+  const cp=currentPlant();
+  if(view==="home"||view==="sale"||!cp){m.innerHTML="";return}
+  const saleItems=isSold(cp)
+    ? `<button class="menu-item" onclick="closeMenu();unsell(view)">Till salu igen</button>`
+    : isForSale(cp)
+      ? `<button class="menu-item" onclick="closeMenu();markSold(view)">Markera som såld</button>
+    <button class="menu-item" onclick="closeMenu();openSaleDialog(view)">Ändra försäljning</button>`
+      : `<button class="menu-item" onclick="closeMenu();openSaleDialog(view)">Sätt till salu</button>`;
+  m.innerHTML=`<button class="menu-item" onclick="closeMenu();openDocumentationDialog(view)">Dokumentera</button>
+    ${waterAllowed(cp)?`<button class="menu-item" onclick="closeMenu();openWaterDialog(view)">Vattning</button>`:""}
+    <button class="menu-item" onclick="closeMenu();openPhotoDialog(view,true)">Lägg till rotbild</button>
+    <button class="menu-item" onclick="closeMenu();openCuttingDialog(view)">Stickling och släkt</button>
+    ${saleItems}
+    <button class="menu-item" onclick="closeMenu();$('profile').scrollIntoView({behavior:'smooth'})">Växtprofil</button>
+    <button class="menu-item" onclick="closeMenu();toggleRemind(view)">${cp.remind===false?"Slå på påminnelse":"Stäng av påminnelse"}</button>
+    <button class="menu-item" onclick="closeMenu();movePlant(view)">Flytta till ${GROUPS[groupOf(cp)==="other"?"monstera":"other"].name}</button>
+    <button class="menu-item" onclick="closeMenu();renamePlant(view)">Byt namn</button>
+    <button class="menu-item menu-danger" onclick="closeMenu();deletePlant(view)">Ta bort växt</button>`;
+}
+function toggleMenu(e){
+  if(e)e.stopPropagation();
+  $("plantMenu").classList.toggle("show");
+}
+function closeMenu(){
+  const m=$("plantMenu");
+  if(m)m.classList.remove("show");
+}
+document.addEventListener("click",e=>{
+  if(!e.target.closest("#plantMenu")&&!e.target.closest("#dkMore"))closeMenu();
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
+
+/* ───────── Växter och dokumentation ───────── */
+async function renamePlant(id){
+  const p=plants.find(x=>x.id===id);
+  if(!p)return;
+  const name=await ask({title:"Byt namn",text:"Nytt namn på växten",input:p.name,ok:"Spara"});
+  if(name&&name.trim()){
+    p.name=name.trim();
+    await put(p);
+    render();
+    toast("Växtnamnet uppdaterades");
+  }
+}
+async function deletePlant(id){
+  const plant=plants.find(p=>p.id===id);
+  if(!plant)return;
+  const yes=await ask({title:`Ta bort ${plant.name}?`,text:"Alla bilder och all dokumentation för växten försvinner. Det går inte att ångra.",ok:"Ta bort",danger:true});
+  if(!yes)return;
+  await remove(id);
+  plants=plants.filter(p=>p.id!==id);
+  for(const kid of plants.filter(p=>p.parentId===id)){
+    kid.parentId=null;
+    await put(kid);
+  }
+  if(view===id)go("home");else render();
+}
+async function deleteDocumentation(plantId,docId){
+  const plant=plants.find(p=>p.id===plantId);
+  if(!plant)return;
+  const doc=(plant.documents||[]).find(x=>x.id===docId);
+  const yes=await ask({title:"Ta bort dokumentationen?",text:doc&&doc.damagePhoto?"Posten och bilden av det skadade bladet försvinner från växtens logg.":"Posten försvinner från växtens logg.",ok:"Ta bort",danger:true});
+  if(!yes)return;
+  plant.documents=(plant.documents||[]).filter(x=>x.id!==docId);
+  await put(plant);
+  render();
+  toast("Dokumentationen togs bort");
+}
+
+/* ───────── Skadat blad: bild som bara hör till dokumentationen ───────── */
+/* Bilden sparas på dokumentposten (damagePhoto) och inte i plant.photos, så den
+   syns aldrig i tidslinjen, uppspelningen, jämförelsen, påminnelsen eller bildräknaren. */
+function docPhoto(d){return {id:d.id,data:d.damagePhoto}}
+function openDocPhoto(plantId,docId){
+  const p=plants.find(x=>x.id===plantId);
+  const d=p&&(p.documents||[]).find(x=>x.id===docId);
+  if(!d||!d.damagePhoto)return;
+  stopPlay();
+  openLightbox(d.damagePhoto,formatDate(d.date)+" · Skadat blad");
+}
+let docFile=null;
+function showDocPreview(src){
+  const pv=$("docPreview");
+  pv.src=src;
+  pv.style.display="block";
+  $("docPhotoClear").style.display="";
+}
+function resetDocPhoto(){
+  docFile=null;
+  $("docFileInput").value="";
+  const pv=$("docPreview");
+  pv.removeAttribute("src");
+  pv.style.display="none";
+  $("docPhotoClear").style.display="none";
+}
+$("docFileInput").addEventListener("change",e=>{
+  const f=e.target.files[0]||null;
+  if(!f)return;
+  docFile=f;
+  const r=new FileReader();
+  r.onload=()=>showDocPreview(r.result);
+  r.readAsDataURL(f);
+});
+$("docCamBtn").onclick=()=>openCamera("doc");
+$("docPhotoClear").onclick=resetDocPhoto;
+

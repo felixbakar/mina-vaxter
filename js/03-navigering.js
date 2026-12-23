@@ -1,0 +1,256 @@
+/* ───────── Ny design: tillstånd och hjälpare ───────── */
+const ui={sel:{},cmp:{},open:{cmp:false,roots:false,sold:false},allEvents:{},playTimer:null};
+let view="home";
+let lastView=null;
+/* Två helt skilda samlingar: Monsteror och Andra växter. Varje växt hör till en av dem
+   (plant.group, saknas den räknas växten som monstera). Allt som visas, räknas och
+   väljs i appen gäller bara den aktiva samlingen. Backupen innehåller båda. */
+const GROUPS={monstera:{name:"Monsteror"},other:{name:"Andra växter"}};
+const GROUP_KEY="monsteraActiveGroup";
+let activeGroup="monstera";
+function groupOf(p){return p&&p.group==="other"?"other":"monstera"}
+function scope(){return plants.filter(p=>groupOf(p)===activeGroup)}
+function otherGroup(){return activeGroup==="other"?"monstera":"other"}
+function savedGroup(){
+  try{return localStorage.getItem(GROUP_KEY)==="other"?"other":"monstera"}catch(e){return "monstera"}
+}
+function saveGroup(){
+  try{localStorage.setItem(GROUP_KEY,activeGroup)}catch(e){}
+}
+const urlCache=new Map();
+const MON=["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"];
+
+function shortDate(v){
+  if(!v)return "";
+  const [y,m,d]=v.split("-");
+  return `${Number(d)} ${MON[Number(m)-1]} ${y}`;
+}
+function findPhoto(pid){
+  for(const p of plants){
+    const x=(p.photos||[]).find(q=>q.id===pid);
+    if(x)return x;
+    const d=(p.documents||[]).find(q=>q.id===pid&&q.damagePhoto);
+    if(d)return {id:d.id,data:d.damagePhoto};
+  }
+  return null;
+}
+/* Bilder visas via korta blob-adresser istället för enorma data-adresser i HTML-koden.
+   Om webbläsaren vägrar blob-adresser faller bilden tillbaka på data-adressen. */
+function imgSrc(photo){
+  try{
+    const c=urlCache.get(photo.id);
+    if(c&&c.data===photo.data)return c.url;
+    if(c)URL.revokeObjectURL(c.url);
+    const d=photo.data,comma=d.indexOf(",");
+    if(d.slice(0,5)!=="data:"||comma<0)return d;
+    const mime=d.slice(5,d.indexOf(";"))||"image/jpeg";
+    const bin=atob(d.slice(comma+1));
+    const arr=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([arr],{type:mime}));
+    urlCache.set(photo.id,{data:photo.data,url});
+    return url;
+  }catch(e){return photo.data}
+}
+document.addEventListener("error",e=>{
+  const t=e.target;
+  if(t&&t.tagName==="IMG"&&t.dataset&&t.dataset.pid&&!t.dataset.fb){
+    t.dataset.fb="1";
+    const ph=findPhoto(t.dataset.pid);
+    if(ph)t.src=ph.data;
+  }
+},true);
+
+const ICONS={
+  grid:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  camera:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  more:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>',
+  tree:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="19" r="2.2"/><path d="M12 7.2v4.3M12 11.5H6v5.3M12 11.5h6v5.3"/></svg>',
+  save:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>',
+  chev:'<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  play:'<svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg>',
+  pause:'<svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2" fill="currentColor" stroke="none"/></svg>',
+  swap:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>',
+  back:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  pot:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12V8.5"/><path d="M12 10C12 6.8 9.8 5 6.5 5 6.5 8.2 8.7 10 12 10Z"/><path d="M12 8.5c0-2.8 1.9-4.5 5-4.5 0 2.8-1.9 4.5-5 4.5Z"/><path d="M6 13h12l-1.4 7H7.4z"/></svg>'
+};
+function leafmark(){
+  return '<svg class="leafmark" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 95C18 80 5 50 17 26 27 8 45 8 50 21 55 8 73 8 83 26 95 50 82 80 50 95Z"/><g stroke="var(--slit)" stroke-width="4.5" stroke-linecap="round" fill="none"><path d="M50 92V32"/><path d="M15 40l22 8M13 57l24 3M22 75l18-7"/><path d="M85 40L63 48M87 57L63 60M78 75L60 68"/></g></svg>';
+}
+/* Märke för Andra växter: en liten planta i samma stil som monsterabladet */
+function sproutmark(){
+  return '<svg class="leafmark" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M47 60C22 60 8 45 8 20c26 0 39 14 39 40Z"/><path fill="currentColor" d="M53 46C53 24 66 10 93 10c0 25-14 36-40 36Z"/><g stroke="var(--slit)" stroke-width="4.5" stroke-linecap="round" fill="none"><path d="M42 54 20 31"/><path d="M58 40 80 21"/></g><path d="M50 96V44" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/></svg>';
+}
+function mainPhotos(p){
+  return (p.photos||[]).filter(x=>!x.rootPhoto).sort((a,b)=>a.date.localeCompare(b.date));
+}
+function rootPhotosOf(p){
+  return (p.photos||[]).filter(x=>x.rootPhoto).sort((a,b)=>a.date.localeCompare(b.date));
+}
+function plural(n,one,many){return `${n} ${n===1?one:many}`}
+
+/* ───────── Navigering ───────── */
+/* Vyer: "home" (samlingen), "sale" (Till salu) eller en växts id.
+   Adresser: #/ och #/sale för monsteror, #/andra och #/andra/sale för andra växter,
+   #/p/ID för en växt (samlingen följer växten). */
+function normView(t){
+  if(t==="sale")return scope().length?"sale":"home";
+  return (t!=="home"&&plants.some(p=>p.id===t))?t:"home";
+}
+function currentPlant(){
+  return (view!=="home"&&view!=="sale")?(plants.find(p=>p.id===view)||null):null;
+}
+function parseHash(){
+  const h=location.hash||"";
+  if(h==="#/sale")return {view:"sale",group:"monstera"};
+  if(h==="#/andra")return {view:"home",group:"other"};
+  if(h==="#/andra/sale")return {view:"sale",group:"other"};
+  const m=h.match(/^#\/p\/(.+)$/);
+  if(m){
+    let id;
+    try{id=decodeURIComponent(m[1])}catch(e){return {view:"home",group:activeGroup}}
+    const p=plants.find(x=>x.id===id);
+    return {view:id,group:p?groupOf(p):activeGroup};
+  }
+  if(h==="#/")return {view:"home",group:"monstera"};
+  return {view:"home",group:savedGroup()};
+}
+function readHash(){return parseHash().view}
+function hashFor(target){
+  if(target==="home")return activeGroup==="other"?"#/andra":"#/";
+  if(target==="sale")return activeGroup==="other"?"#/andra/sale":"#/sale";
+  return "#/p/"+encodeURIComponent(target);
+}
+function applyView(target){
+  const pl=target!=="home"&&target!=="sale"?plants.find(p=>p.id===target):null;
+  if(pl&&groupOf(pl)!==activeGroup){activeGroup=groupOf(pl);saveGroup()}
+  view=normView(target);
+  closeMenu();
+  stopPlay();
+  lastView=null;
+  render();
+  window.scrollTo(0,0);
+}
+/* Anropas när adressen ändras, till exempel med webbläsarens bakåtknapp */
+function syncView(){
+  const h=parseHash();
+  const want=normView(h.view);
+  if(want===view&&h.group===activeGroup)return;
+  if(h.group!==activeGroup){activeGroup=h.group;saveGroup()}
+  applyView(want);
+}
+/* Byter vy direkt. Adressen uppdateras som ett tillägg så att bakåtknappen fungerar. */
+function go(target){
+  applyView(target);
+  const h=hashFor(target);
+  try{if(location.hash!==h)location.hash=h}catch(e){}
+}
+/* Byter samling (Monsteror eller Andra växter) och går till dess startsida */
+function setGroup(g){
+  if(g!==activeGroup){activeGroup=g;saveGroup()}
+  go("home");
+}
+function groupMark(){
+  return activeGroup==="other"?sproutmark():leafmark();
+}
+function groupTitle(){
+  return activeGroup==="other"?"Andra<br>växter":"Monstera<br>Timeline";
+}
+/* Knappen uppe till höger: visar den andra samlingen och byter dit */
+function groupSwitchHtml(){
+  const to=otherGroup();
+  const icon=to==="other"?ICONS.pot:leafmark();
+  return `<button class="gswitch" onclick="setGroup('${to}')" aria-label="Byt till ${GROUPS[to].name}" title="${GROUPS[to].name}">${icon}</button>`;
+}
+function topRowHtml(){
+  return `<div class="top-row">${groupMark()}${groupSwitchHtml()}</div>`;
+}
+function plantDialogTexts(){
+  $("plantDialogHint").textContent=`Ge växten ett namn så får den en egen tidslinje. Den läggs under ${GROUPS[activeGroup].name}.`;
+  $("plantName").placeholder=activeGroup==="other"?"T.ex. Fiolfikus":"T.ex. Albo #1";
+}
+/* Flytta en växt (och dess släkt) mellan samlingarna */
+function familyOf(id){
+  const seen=new Map(),queue=[id];
+  while(queue.length){
+    const cid=queue.shift();
+    const cur=plants.find(x=>x.id===cid);
+    if(!cur||seen.has(cur.id))continue;
+    seen.set(cur.id,cur);
+    const par=parentOf(cur);
+    if(par)queue.push(par.id);
+    childrenOf(cur.id).forEach(k=>queue.push(k.id));
+  }
+  return [...seen.values()];
+}
+async function movePlant(id){
+  const p=plants.find(x=>x.id===id);
+  if(!p)return;
+  const to=groupOf(p)==="other"?"monstera":"other";
+  const fam=familyOf(id);
+  const rest=fam.filter(x=>x.id!==id).map(x=>x.name);
+  const text=rest.length
+    ? `${rest.join(", ")} är släkt med ${p.name} och flyttas också, så att släktträdet hålls ihop.`
+    : `${p.name} försvinner från ${GROUPS[groupOf(p)].name} och finns sedan under ${GROUPS[to].name}.`;
+  const yes=await ask({title:`Flytta till ${GROUPS[to].name}?`,text,ok:"Flytta"});
+  if(!yes)return;
+  for(const x of fam){
+    x.group=to;
+    await put(x);
+  }
+  activeGroup=to;
+  saveGroup();
+  render();
+  toast(`Flyttad till ${GROUPS[to].name}`);
+}
+function openPlant(id){
+  const t=$("treeDialog");
+  if(t.open)t.close();
+  go(id);
+}
+
+/* ───────── Egna dialoger i appen (ersätter prompt och confirm) ───────── */
+function ask(o){
+  return new Promise(resolve=>{
+    const d=$("askDialog"),inp=$("askInput"),ok=$("askOk"),cancel=$("askCancel");
+    const hasInput=o.input!==undefined&&o.input!==null;
+    $("askTitle").textContent=o.title||"";
+    $("askText").textContent=o.text||"";
+    $("askText").style.display=o.text?"block":"none";
+    inp.style.display=hasInput?"block":"none";
+    inp.value=hasInput?o.input:"";
+    inp.inputMode=o.numeric?"numeric":"text";
+    ok.textContent=o.ok||"OK";
+    ok.classList.toggle("danger",!!o.danger);
+    cancel.textContent=o.cancel||"Avbryt";
+    let settled=false;
+    const finish=v=>{
+      if(settled)return;
+      settled=true;
+      ok.onclick=null;cancel.onclick=null;inp.onkeydown=null;d.onclose=null;d.onclick=null;
+      if(d.open)d.close();
+      resolve(v);
+    };
+    ok.onclick=()=>finish(hasInput?inp.value:true);
+    cancel.onclick=()=>finish(hasInput?null:false);
+    inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();finish(inp.value)}};
+    d.onclose=()=>finish(hasInput?null:false);
+    d.onclick=e=>{if(e.target===d)finish(hasInput?null:false)};
+    d.showModal();
+    if(hasInput)setTimeout(()=>{inp.focus();inp.select()},50);
+  });
+}
+let toastTimer=null;
+function toast(msg){
+  const t=$("toast");
+  t.textContent=msg;
+  try{if(t.showPopover&&!t.matches(":popover-open"))t.showPopover()}catch(e){}
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{
+    t.classList.remove("show");
+    try{if(t.hidePopover&&t.matches(":popover-open"))t.hidePopover()}catch(e){}
+  },2400);
+}
+

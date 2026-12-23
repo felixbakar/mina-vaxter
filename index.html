@@ -1,32 +1,332 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex">
-<meta name="theme-color" content="#0f1a14">
-<title>Mina växter</title>
-<style>
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; min-height: 100dvh; padding: 32px 24px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 20px; text-align: center;
-    background: #0f1a14; color: #eaf2ec;
-    font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-  }
-  svg { width: 96px; height: 96px; }
-  h1 { margin: 0; font-size: 30px; line-height: 1.2; }
-  p { margin: 0; max-width: 32ch; color: #a9bdb0; }
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#EDF1E4">
+<title>Monstera Timeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <svg viewBox="0 0 96 96" fill="none" stroke="#7fcf9a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M48 88V44"/>
-    <path d="M48 60C28 60 16 48 14 26c20 0 32 12 34 34Z"/>
-    <path d="M48 46c0-20 12-34 34-36 2 22-12 36-34 36Z"/>
-  </svg>
-  <h1>Mina växter</h1>
-  <p>Sidan fungerar. Appen läggs in här.</p>
+<main id="app"></main>
+<nav class="dock" id="dock" aria-label="Navigering"></nav>
+<div class="plant-menu" id="plantMenu"></div>
+
+<div class="lightbox" id="lightbox">
+  <button class="lightbox-close" aria-label="Stäng">×</button>
+  <button class="lb-nav prev" aria-label="Föregående bild" onclick="event.stopPropagation();moveLightbox(-1)">‹</button>
+  <img id="lightboxImg" src="" alt="Förstorad bild">
+  <button class="lb-nav next" aria-label="Nästa bild" onclick="event.stopPropagation();moveLightbox(1)">›</button>
+  <div class="lightbox-bar">
+    <span id="lightboxDate"></span>
+    <button class="lightbox-edit" onclick="event.stopPropagation();lightboxEdit()">Redigera</button>
+  </div>
+</div>
+
+<dialog id="plantDialog">
+  <div class="modal">
+    <h2>Ny växt</h2>
+    <p id="plantDialogHint">Ge växten ett namn så får den en egen tidslinje.</p>
+    <label for="plantName">Namn</label>
+    <input id="plantName" type="text" placeholder="T.ex. Albo #1" maxlength="60" autocomplete="off">
+    <label class="check-row">
+      <input id="plantIsCutting" type="checkbox">
+      ✂️ Detta är en stickling
+    </label>
+    <div class="modal-actions">
+      <button class="secondary" id="cancelPlant">Avbryt</button>
+      <button class="primary" id="savePlant">Skapa växt</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="photoDialog">
+  <div class="modal">
+    <h2 id="photoDialogTitle">Ny bild</h2>
+    <p>Bilden får dagens datum automatiskt, men du kan ändra datumet.</p>
+    <label for="photoFile">Bild</label>
+    <label class="drop" for="photoFile" style="margin:0">
+      <strong>Välj en bild</strong>
+      <span>Tryck här för att välja från telefonen eller datorn</span>
+      <input id="photoFile" type="file" accept="image/*">
+    </label>
+    <button type="button" class="compare-btn" id="openCameraBtn" style="width:100%;margin-top:10px">📷 Ta bild med spöke-överlägg</button>
+    <img id="preview" class="preview" alt="Förhandsvisning">
+    <label for="photoDate">Datum</label>
+    <input id="photoDate" type="date">
+
+    <label class="check-row">
+      <input id="newLeafPending" type="checkbox">
+      🌱 Nytt blad på väg
+    </label>
+    <label class="check-row">
+      <input id="newLeaf" type="checkbox">
+      🍃 Ett nytt blad syns på bilden
+    </label>
+    <label class="check-row">
+      <input id="rootPhoto" type="checkbox">
+      🌱 Detta är en rotbild
+    </label>
+
+    <label for="photoNote">Anteckning (valfritt)</label>
+    <input id="photoNote" type="text" maxlength="180" placeholder="T.ex. första dagen synligt">
+
+    <div class="modal-actions">
+      <button class="secondary danger" id="deletePhotoBtn" style="display:none">Ta bort bild</button>
+      <button class="secondary" id="cancelPhoto">Avbryt</button>
+      <button class="primary" id="savePhoto">Lägg till bild</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="documentationDialog">
+  <div class="modal">
+    <h2>Ny dokumentation</h2>
+    <p>Registrera växtens utveckling utan att lägga till en ny bild i tidslinjen.</p>
+
+    <label for="docDate">Datum</label>
+    <input id="docDate" type="date">
+
+    <label>Tillväxt</label>
+    <div class="edit-grid">
+      <div>
+        <label for="docHeight">Höjd (cm)</label>
+        <input id="docHeight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="82">
+      </div>
+      <div>
+        <label for="docLeaves">Antal blad</label>
+        <input id="docLeaves" type="number" min="0" step="1" inputmode="numeric" placeholder="8">
+      </div>
+      <div>
+        <label for="docShoots">Nya skott</label>
+        <input id="docShoots" type="number" min="0" step="1" inputmode="numeric" placeholder="1">
+      </div>
+      <div>
+        <label for="docLargestLeaf">Största blad (cm)</label>
+        <input id="docLargestLeaf" type="number" min="0" step="0.1" inputmode="decimal" placeholder="35">
+      </div>
+    </div>
+
+    <label>Miljö</label>
+    <div class="edit-grid">
+      <div>
+        <label for="docPpfd">PPFD (µmol/m²/s)</label>
+        <input id="docPpfd" type="number" min="0" step="1" inputmode="numeric" placeholder="280">
+      </div>
+      <div>
+        <label for="docHumidity">Luftfuktighet (%)</label>
+        <input id="docHumidity" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="68">
+      </div>
+      <div>
+        <label for="docTemperature">Temperatur (°C)</label>
+        <input id="docTemperature" type="number" step="0.1" inputmode="decimal" placeholder="22">
+      </div>
+    </div>
+
+    <label>Skötsel</label>
+    <div class="edit-grid">
+      <label class="check-row"><input id="docWatered" type="checkbox"> 💧 Vattnad</label>
+      <label class="check-row"><input id="docFertilized" type="checkbox"> 🌱 Gödslad</label>
+      <label class="check-row"><input id="docRepotted" type="checkbox"> 🪴 Omplanterad</label>
+      <label class="check-row"><input id="docPruned" type="checkbox"> ✂️ Beskuren</label>
+    </div>
+
+    <label>Skadat blad (valfritt)</label>
+    <div class="dmg">
+      <p class="dmg-hint">Fota ett skadat blad. Bilden visas bara här under Dokumentation, aldrig i tidslinjen.</p>
+      <img id="docPreview" class="preview" alt="Förhandsvisning av skadat blad">
+      <div class="dmg-actions">
+        <button type="button" class="compare-btn" id="docCamBtn">📷 Ta bild</button>
+        <label class="compare-btn dmg-pick" for="docFileInput">🖼️ Välj bild<input id="docFileInput" type="file" accept="image/*"></label>
+      </div>
+      <button type="button" class="link-btn danger" id="docPhotoClear" style="display:none">Ta bort bilden</button>
+    </div>
+
+    <label for="docNote">Anteckning</label>
+    <input id="docNote" type="text" maxlength="300" placeholder="T.ex. nya bladet har börjat veckla ut sig">
+
+    <div class="modal-actions">
+      <button class="secondary" id="cancelDocumentation">Avbryt</button>
+      <button class="primary" id="saveDocumentation">Spara dokumentation</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="backupDialog">
+  <div class="modal">
+    <h2>Backup</h2>
+    <p>Spara alla växter, bilder och dokumentation i en fil, eller återställ från en tidigare backup.</p>
+    <div class="note-box">
+      <strong>Senaste backup</strong>
+      <span id="lastBackupText">Ingen backup gjord ännu</span>
+    </div>
+    <button class="primary" id="exportBackupBtn" style="width:100%;margin-top:16px">Spara backup</button>
+    <label class="drop" for="importFile" style="margin-top:12px">
+      <strong>Återställ från backup</strong>
+      <span>Välj en .json-fil. Befintliga växter behålls, och växter med samma id skrivs över.</span>
+      <input id="importFile" type="file" accept="application/json,.json">
+    </label>
+    <div class="modal-actions">
+      <button class="secondary" id="closeBackup">Stäng</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="cuttingDialog">
+  <div class="modal">
+    <h2 id="cutDialogTitle">Stickling och släkt</h2>
+    <p>Koppla växten till sin moder och följ hur rotningen går.</p>
+    <label for="cutParent">Moderväxt</label>
+    <select id="cutParent" class="cut-select"></select>
+    <label class="check-row">
+      <input id="cutTrack" type="checkbox">
+      ✂️ Följ rotning av stickling
+    </label>
+    <div id="cutFields" style="display:none">
+      <label for="cutStart">Startdatum</label>
+      <input id="cutStart" type="date">
+      <label for="cutMedium">Medium</label>
+      <select id="cutMedium" class="cut-select">
+        <option>Vatten</option><option>Jord</option><option>Perlit</option>
+        <option>Sphagnum</option><option>LECA</option><option>Annat</option>
+      </select>
+      <label for="cutFirst">Första rötterna syntes (valfritt)</label>
+      <input id="cutFirst" type="date">
+      <label for="cutPotted">Planterad i kruka (valfritt)</label>
+      <input id="cutPotted" type="date">
+      <label>Rotlogg</label>
+      <div class="cut-logs" id="cutLogList"></div>
+      <label for="cutLogDate">Ny loggning: datum</label>
+      <input id="cutLogDate" type="date">
+      <label for="cutLogRoots">Antal rötter</label>
+      <input id="cutLogRoots" type="number" min="0" max="99" inputmode="numeric" placeholder="T.ex. 3">
+      <button type="button" class="secondary" id="cutLogAdd" style="width:100%;margin-top:12px">Logga rötter</button>
+    </div>
+    <div class="modal-actions">
+      <button class="secondary" id="cutCancel">Avbryt</button>
+      <button class="primary" id="cutSave">Spara</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="treeDialog">
+  <div class="modal">
+    <h2>Släktträd</h2>
+    <p>Vilka växter som kommer från vilka.</p>
+    <div class="tree" id="treeBody" style="margin-top:14px"></div>
+    <div class="modal-actions">
+      <button class="secondary" id="closeTree">Stäng</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="waterDialog">
+  <div class="modal">
+    <div class="water-head">
+      <div class="water-big" id="waterBig"></div>
+      <div>
+        <h2 id="waterTitle">Vattning</h2>
+        <p id="waterStatus"></p>
+      </div>
+    </div>
+    <button class="primary water-now" id="waterNow">Vattnad idag</button>
+    <label for="waterEvery">Dagar mellan vattningarna (vår och höst)</label>
+    <div class="water-every">
+      <input id="waterEvery" type="number" min="1" max="90" step="1" inputmode="numeric">
+      <span>dagar</span>
+    </div>
+    <div class="water-presets" id="waterPresets" aria-label="Förslag"></div>
+    <label for="waterLast">Senast vattnad</label>
+    <input id="waterLast" type="date">
+    <label class="check-row">
+      <input id="waterSeason" type="checkbox" checked>
+      Anpassa efter årstid automatiskt
+    </label>
+    <p class="water-season" id="waterSeasonInfo"></p>
+    <p class="water-hist" id="waterHist"></p>
+    <button class="link-btn" id="waterUndo" style="display:none">Ångra senaste vattning</button>
+    <div class="modal-actions">
+      <button class="secondary danger" id="waterOff" style="display:none">Stäng av vattning</button>
+      <button class="secondary" id="waterCancel">Avbryt</button>
+      <button class="primary" id="waterSave">Spara</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="saleDialog">
+  <div class="modal">
+    <h2 id="saleTitle">Sätt till salu</h2>
+    <p id="saleIntro"></p>
+    <div id="salePickWrap">
+      <label for="salePick">Växt</label>
+      <select id="salePick" class="cut-select"></select>
+    </div>
+    <label for="salePrice">Pris i kronor (valfritt)</label>
+    <input id="salePrice" type="number" min="0" step="1" inputmode="numeric" placeholder="T.ex. 450">
+    <label for="saleNote">Anteckning (valfritt)</label>
+    <input id="saleNote" type="text" maxlength="160" autocomplete="off" placeholder="T.ex. 3 blad, hämtas i Karlstad">
+    <div class="modal-actions">
+      <button class="secondary danger" id="saleRemove" style="display:none">Ta bort från Till salu</button>
+      <button class="secondary" id="saleCancel">Avbryt</button>
+      <button class="primary" id="saleSave">Sätt till salu</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="askDialog">
+  <div class="modal">
+    <h2 id="askTitle"></h2>
+    <p id="askText"></p>
+    <input id="askInput" type="text" maxlength="60" autocomplete="off" style="display:none;margin-top:16px">
+    <div class="modal-actions">
+      <button class="secondary" id="askCancel">Avbryt</button>
+      <button class="primary" id="askOk">OK</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="cameraDialog">
+  <div class="cam-wrap">
+    <div class="cam-stage" id="camStage">
+      <div class="cam-box" id="camBox">
+        <video id="camVideo" playsinline muted autoplay></video>
+        <canvas id="camLive"></canvas>
+        <img id="camGhost" alt="">
+      </div>
+    </div>
+    <div class="cam-panel">
+      <div class="cam-slider" id="camSliderRow">
+        <span>👻</span>
+        <input id="camOpacity" type="range" min="0" max="85" value="40" aria-label="Hur tydligt spöket syns">
+        <span id="camOpacityVal">40%</span>
+      </div>
+      <div class="cam-buttons">
+        <button type="button" class="cam-sec" id="camClose">Avbryt</button>
+        <button type="button" class="cam-shutter" id="camShutter" aria-label="Ta bild"></button>
+        <button type="button" class="cam-sec" id="camFlip">🔄 Vänd</button>
+      </div>
+      <div class="cam-ref" id="camRefText"></div>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+<script src="js/01-databas.js"></script>
+<script src="js/02-bilder.js"></script>
+<script src="js/03-navigering.js"></script>
+<script src="js/04-hem.js"></script>
+<script src="js/05-salu.js"></script>
+<script src="js/06-vaxt.js"></script>
+<script src="js/07-meny.js"></script>
+<script src="js/08-rotning.js"></script>
+<script src="js/09-vattning.js"></script>
+<script src="js/10-slakt.js"></script>
+<script src="js/11-backup.js"></script>
+<script src="js/12-kamera.js"></script>
+<script src="js/99-start.js"></script>
 </body>
 </html>

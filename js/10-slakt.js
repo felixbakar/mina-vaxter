@@ -1,0 +1,145 @@
+/* ───────── Sticklingar och släktträd ───────── */
+let cuttingPlantId=null,cutDraftLogs=[];
+function parentOf(p){return p.parentId?(plants.find(x=>x.id===p.parentId)||null):null}
+function childrenOf(id){return plants.filter(p=>p.parentId===id)}
+function descendantsOf(id){
+  const out=new Set();
+  const walk=pid=>childrenOf(pid).forEach(k=>{if(!out.has(k.id)){out.add(k.id);walk(k.id)}});
+  walk(id);
+  return out;
+}
+function cuttingInfo(p){
+  const c=p.cutting;
+  if(!c||!c.startDate)return null;
+  const logs=[...(c.logs||[])].sort((a,b)=>a.date.localeCompare(b.date));
+  const last=logs[logs.length-1]||null;
+  const firstRoot=logs.find(l=>l.roots>0)||null;
+  const rootDates=[c.firstRoots,firstRoot&&firstRoot.date].filter(Boolean).sort();
+  const rootsDate=rootDates.length?rootDates[0]:null;
+  return {
+    startDate:c.startDate,
+    medium:c.medium||"",
+    pottedDate:c.pottedDate||null,
+    potted:!!c.pottedDate,
+    days:daysBetween(c.startDate,c.pottedDate||today()),
+    rootingDays:c.pottedDate?daysBetween(c.startDate,c.pottedDate):null,
+    roots:last?last.roots:null,
+    lastLogDate:last?last.date:null,
+    firstRootsDate:rootsDate,
+    firstRootDay:rootsDate?daysBetween(c.startDate,rootsDate):null,
+    snooze:c.rootsSnooze||null
+  };
+}
+function familyHtml(p){
+  const par=parentOf(p),kids=childrenOf(p.id),ci=cuttingInfo(p);
+  if(!par&&!kids.length&&!ci)return "";
+  const rows=[];
+  if(par)rows.push(`<div class="fam-row"><span>Moder</span><b>${plantLink(par)}</b></div>`);
+  if(ci){
+    rows.push(`<div class="fam-row"><span>Startad</span><b>${formatDate(ci.startDate)}</b></div>`);
+    if(ci.medium)rows.push(`<div class="fam-row"><span>Medium</span><b>${escapeHtml(ci.medium)}</b></div>`);
+    rows.push(`<div class="fam-row"><span>${ci.potted?"Tid till plantering":"Dagar sedan start"}</span><b>${ci.days} dagar</b></div>`);
+    if(ci.firstRootDay!==null)rows.push(`<div class="fam-row"><span>Första rötter</span><b>efter ${ci.firstRootDay} dagar</b></div>`);
+    if(ci.roots!==null)rows.push(`<div class="fam-row"><span>Senast loggat</span><b>${ci.roots} ${ci.roots===1?"rot":"rötter"} (${formatDate(ci.lastLogDate)})</b></div>`);
+    if(ci.potted)rows.push(`<div class="fam-row"><span>Planterad</span><b>${formatDate(ci.pottedDate)}</b></div>`);
+  }
+  if(kids.length)rows.push(`<div class="fam-row"><span>Sticklingar</span><b>${kids.map(plantLink).join(", ")}</b></div>`);
+  return `<div class="family"><strong>Släkt och stickling</strong>${rows.join("")}</div>`;
+}
+function syncCutFields(){
+  $("cutFields").style.display=$("cutTrack").checked?"block":"none";
+}
+function renderCutLogs(){
+  const list=$("cutLogList");
+  if(!cutDraftLogs.length){
+    list.innerHTML='<div style="font-size:12px;color:var(--muted)">Inga loggningar ännu.</div>';
+    return;
+  }
+  list.innerHTML=cutDraftLogs.map((l,i)=>`<div class="cut-log"><span>${formatDate(l.date)} · <b>${l.roots} ${l.roots===1?"rot":"rötter"}</b></span><button type="button" title="Ta bort" onclick="removeCutLog(${i})">×</button></div>`).join("");
+}
+function removeCutLog(i){
+  cutDraftLogs.splice(i,1);
+  renderCutLogs();
+}
+function addCutLog(){
+  const date=$("cutLogDate").value||today();
+  const raw=$("cutLogRoots").value;
+  if(raw===""){toast("Fyll i antal rötter");return}
+  const roots=Math.max(0,Math.min(99,Math.round(Number(raw))));
+  if(Number.isNaN(roots)){toast("Fyll i antal rötter");return}
+  cutDraftLogs.push({id:uid(),date,roots});
+  cutDraftLogs.sort((a,b)=>a.date.localeCompare(b.date));
+  $("cutLogRoots").value="";
+  renderCutLogs();
+}
+function openCuttingDialog(id,startTracking=false){
+  const p=plants.find(x=>x.id===id);
+  if(!p)return;
+  cuttingPlantId=id;
+  const c=p.cutting||null;
+  const banned=descendantsOf(id);
+  banned.add(id);
+  const options=plants.filter(x=>!banned.has(x.id)&&groupOf(x)===groupOf(p));
+  $("cutParent").innerHTML='<option value="">Ingen / okänd</option>'+options.map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join("");
+  $("cutParent").value=options.some(x=>x.id===p.parentId)?p.parentId:"";
+  $("cutTrack").checked=!!c||startTracking;
+  $("cutStart").value=c?c.startDate:today();
+  $("cutMedium").value=c&&c.medium?c.medium:"Vatten";
+  $("cutPotted").value=c&&c.pottedDate?c.pottedDate:"";
+  $("cutFirst").value=c&&c.firstRoots?c.firstRoots:"";
+  cutDraftLogs=(c?c.logs||[]:[]).map(x=>({...x}));
+  $("cutLogDate").value=today();
+  $("cutLogRoots").value="";
+  $("cutDialogTitle").textContent="✂️ "+p.name;
+  syncCutFields();
+  renderCutLogs();
+  $("cuttingDialog").showModal();
+}
+async function saveCutting(){
+  const p=plants.find(x=>x.id===cuttingPlantId);
+  if(!p)return;
+  if($("cutTrack").checked){
+    const start=$("cutStart").value||today();
+    const potted=$("cutPotted").value||"";
+    if(potted&&potted<start){toast("Planteringsdatumet kan inte vara före startdatumet");return}
+    const first=$("cutFirst").value||"";
+    if(first&&first<start){toast("Rötterna kan inte synas före startdatumet");return}
+    p.cutting={startDate:start,medium:$("cutMedium").value,pottedDate:potted||null,firstRoots:first||null,rootsSnooze:(p.cutting&&p.cutting.rootsSnooze)||null,logs:cutDraftLogs};
+  }else if(p.cutting){
+    if((p.cutting.logs||[]).length&&!(await ask({title:"Ta bort rotloggen?",text:"Rotloggen för den här sticklingen tas bort.",ok:"Ta bort",danger:true})))return;
+    delete p.cutting;
+  }
+  p.parentId=$("cutParent").value||null;
+  await put(p);
+  $("cuttingDialog").close();
+  render();
+  toast("Sparat");
+}
+function treeNode(p,seen){
+  if(seen.has(p.id))return "";
+  seen.add(p.id);
+  const ci=cuttingInfo(p),kids=childrenOf(p.id);
+  const meta=ci?(ci.potted?`planterad efter ${ci.rootingDays} dagar`:`rotar · dag ${ci.days}`):"";
+  return `<li>${plantLink(p)}${meta?` <span class="meta">${meta}</span>`:""}${kids.length?`<ul>${kids.map(k=>treeNode(k,seen)).join("")}</ul>`:""}</li>`;
+}
+function openTree(){
+  const seen=new Set();
+  const pool=scope();
+  const families=pool.filter(p=>!parentOf(p)&&childrenOf(p.id).length);
+  const loners=pool.filter(p=>!parentOf(p)&&!childrenOf(p.id).length).length;
+  let html="";
+  if(families.length){
+    html=`<ul>${families.map(f=>treeNode(f,seen)).join("")}</ul>`;
+    if(loners)html+=`<div class="tree-note">${loners} ${loners===1?"växt":"växter"} utan släktskap.</div>`;
+  }else{
+    html='<div class="tree-note" style="margin-top:0">Inga släktskap än. Öppna en växt, tryck på Mer och välj Stickling och släkt för att välja moder.</div>';
+  }
+  $("treeBody").innerHTML=html;
+  $("treeDialog").showModal();
+}
+$("cutTrack").onchange=syncCutFields;
+$("cutLogAdd").onclick=addCutLog;
+$("cutCancel").onclick=()=>$("cuttingDialog").close();
+$("cutSave").onclick=saveCutting;
+$("closeTree").onclick=()=>$("treeDialog").close();
+
