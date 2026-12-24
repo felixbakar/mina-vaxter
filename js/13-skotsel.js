@@ -1,9 +1,9 @@
 /* ───────── Care: quick log, feeding, plant card, light and bulk logging ───────── */
 const CARE=[
-  {key:"watered",label:"Vattnad",icon:"💧"},
-  {key:"fertilized",label:"Gödslad",icon:"🌱"},
-  {key:"repotted",label:"Omplanterad",icon:"🪴"},
-  {key:"pruned",label:"Beskuren",icon:"✂️"}
+  {key:"watered",label:"Vattnad",icon:"water"},
+  {key:"fertilized",label:"Gödslad",icon:"feed"},
+  {key:"repotted",label:"Omplanterad",icon:"pot"},
+  {key:"pruned",label:"Beskuren",icon:"scissors"}
 ];
 function num(v){
   if(v===null||v===undefined||String(v).trim()==="")return null;
@@ -98,8 +98,8 @@ function feedDue(p){
 }
 function feedDueRow(p,i){
   const over=-i.daysLeft;
-  const sub=(over>0?`${plural(over,"dag","dagar")} över tiden`:"Dags idag")+(i.logged?` · senast ${dm(i.last)}`:"")+(dose?`. Blanda ${doseText()}`:"");
-  return `<div class="due-row feed"><div><strong>Ge näring till ${escapeHtml(p.name)}</strong><span>${sub}</span></div><div class="due-btns"><button class="due-btn" onclick="quickLog('${p.id}','fertilized')">Gödslad</button><button class="due-btn ghost" onclick="snoozeFeed('${p.id}')">Senare</button></div></div>`;
+  return dueCard("feed",{list:[p],title:currentPlant()?"Ge näring":`Ge näring till ${escapeHtml(p.name)}`,sub:(over>0?`${plural(over,"dag","dagar")} över tiden`:"Dags idag")+(dose?`. Blanda ${doseText()}`:""),
+    done:["Gödslad",`quickLog('${p.id}','fertilized')`],later:["Senare",`snoozeFeed('${p.id}')`]});
 }
 async function snoozeFeed(id){
   const p=plants.find(x=>x.id===id);
@@ -160,7 +160,7 @@ $("feedCancel").onclick=()=>$("feedDialog").close();
 
 function careHtml(p){
   const q=quickDoc(p)||{};
-  const btns=CARE.map(c=>`<button class="ql-btn${q[c.key]?" on":""}" aria-pressed="${!!q[c.key]}" onclick="quickLog('${p.id}','${c.key}')"><span aria-hidden="true">${c.icon}</span>${c.label}</button>`).join("");
+  const btns=CARE.map(c=>`<button class="ql-btn${q[c.key]?" on":""}" aria-pressed="${!!q[c.key]}" onclick="quickLog('${p.id}','${c.key}')">${ic(c.icon)}${c.label}</button>`).join("");
   const rows=CARE.map(c=>{
     const l=lastCare(p,c.key);
     return l?`<div><dt>Senast ${c.label.toLowerCase()}</dt><dd>${dm(l)}, ${agoText(l)}</dd></div>`:"";
@@ -168,8 +168,7 @@ function careHtml(p){
   const f=feedInfo(p);
   const feedTxt=!f?"Ingen påminnelse":f.daysLeft>0?`om ${plural(f.daysLeft,"dag","dagar")}, ${dm(f.due)}`:"dags nu";
   return `<section class="sec" id="care">
-    <div class="sec-head"><h2 class="display">Skötsel</h2></div>
-    <p class="sec-sub">Ett tryck loggar det för idag. Tryck igen för att ångra.</p>
+    <div class="sec-head"><h2 class="display">Gjort idag</h2></div>
     <div class="ql">${btns}</div>
     <dl class="facts">${rows}
       <div><dt>Nästa näring</dt><dd>${feedTxt} <button class="lnk" onclick="openFeedDialog('${p.id}')">${f?"Ändra":"Ställ in"}</button></dd></div>
@@ -195,7 +194,7 @@ function infoHtml(p){
   const rows=INFO_FIELDS.map(([k,l])=>{const t=infoText(p,k);return t?`<div><dt>${l}</dt><dd>${escapeHtml(t)}</dd></div>`:""}).join("");
   const note=p.info&&p.info.not?`<p class="log-note">${escapeHtml(p.info.not)}</p>`:"";
   return `${rows?`<dl class="facts">${rows}</dl>`:""}${note}
-    <button class="compare-btn info-btn" onclick="openInfoDialog('${p.id}')">${rows||note?"Ändra växtkort":"Fyll i växtkort"}</button>`;
+    <button class="compare-btn wide" onclick="openInfoDialog('${p.id}')">${ic("pencil")}${rows||note?"Ändra växtkort":"Fyll i växtkort"}</button>`;
 }
 let infoTarget=null;
 const INFO_KEYS=["sort","plats","kruka","jord","lampa","kopt","fran","pris","not"];

@@ -38,6 +38,8 @@ const ICONS={
   back:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   pot:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12V8.5"/><path d="M12 10C12 6.8 9.8 5 6.5 5 6.5 8.2 8.7 10 12 10Z"/><path d="M12 8.5c0-2.8 1.9-4.5 5-4.5 0 2.8-1.9 4.5-5 4.5Z"/><path d="M6 13h12l-1.4 7H7.4z"/></svg>'
 };
+/* An icon from the set in index.html */
+function ic(name){return `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`}
 function leafmark(){
   return '<svg class="leafmark" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 95C18 80 5 50 17 26 27 8 45 8 50 21 55 8 73 8 83 26 95 50 82 80 50 95Z"/><g stroke="var(--slit)" stroke-width="4.5" stroke-linecap="round" fill="none"><path d="M50 92V32"/><path d="M15 40l22 8M13 57l24 3M22 75l18-7"/><path d="M85 40L63 48M87 57L63 60M78 75L60 68"/></g></svg>';
 }
@@ -88,7 +90,34 @@ function hashFor(target){
   if(target==="stats")return activeGroup==="other"?"#/andra/oversikt":"#/oversikt";
   return "#/p/"+encodeURIComponent(target);
 }
+let listScroll={};
+/* The photo grows from the tile into the plant view, and back again, where the browser supports it */
+function morph(from,change,find){
+  if(!from||!document.startViewTransition||matchMedia("(prefers-reduced-motion: reduce)").matches){change();return}
+  from.style.viewTransitionName="plant";
+  const t=document.startViewTransition(()=>{
+    from.style.viewTransitionName="";
+    change();
+    const to=find();
+    if(to)to.style.viewTransitionName="plant";
+  });
+  const done=()=>{const to=find();if(to)to.style.viewTransitionName=""};
+  t.ready.catch(()=>{});
+  t.finished.then(done,done);
+}
+function tilePhoto(id){
+  const t=[...document.querySelectorAll(".tile")].find(x=>x.dataset.id===id);
+  return t?t.querySelector(".tile-photo"):null;
+}
+function openTile(id){morph(tilePhoto(id),()=>go(id),()=>$("hero"))}
+function backToList(){
+  const id=view;
+  morph($("hero"),()=>go("home"),()=>tilePhoto(id));
+}
 function applyView(target){
+  /* Remember the position in a list, so that coming back from a plant does not start from the top */
+  const fromPlant=!isList(view);
+  if(!fromPlant)listScroll={key:activeGroup+view,y:window.scrollY};
   const pl=isList(target)?null:plants.find(p=>p.id===target);
   if(pl&&groupOf(pl)!==activeGroup){activeGroup=groupOf(pl);saveGroup()}
   view=normView(target);
@@ -96,7 +125,7 @@ function applyView(target){
   stopPlay();
   lastView=null;
   render();
-  window.scrollTo(0,0);
+  window.scrollTo(0,fromPlant&&listScroll.key===activeGroup+view?listScroll.y:0);
 }
 /* Called when the URL changes, for example through the browser's back button */
 function syncView(){
@@ -131,6 +160,19 @@ function groupSwitchHtml(){
 }
 function topRowHtml(){
   return `<div class="top-row">${groupMark()}${groupSwitchHtml()}</div>`;
+}
+/* Page header: the mark of the collection, the title and the switch to the other collection on one line */
+function mastHtml(title,sub=""){
+  return `<header class="mast">${groupMark()}<div><h1 class="display">${title}</h1>${sub?`<p>${sub}</p>`:""}</div>${groupSwitchHtml()}</header>`;
+}
+/* The latest photo of a plant as a small picture, or the mark of the collection if there is none */
+function plantPic(p){
+  const x=mainPhotos(p).pop();
+  return x?`<img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy">`:`<span class="no-pic">${groupOf(p)==="other"?sproutmark():leafmark()}</span>`;
+}
+/* A row that opens a plant: picture, name, what it is about and an optional value or day to the right */
+function plantRow(p,text,right=""){
+  return `<button class="prow" onclick="openPlant('${p.id}')"><span class="prow-pic">${plantPic(p)}</span><span class="prow-text"><b>${escapeHtml(p.name)}</b>${text?`<span>${escapeHtml(text)}</span>`:""}</span>${right?`<strong>${right}</strong>`:""}</button>`;
 }
 function plantDialogTexts(){
   $("plantDialogHint").textContent=`Ge växten ett namn så får den en egen tidslinje. Den läggs under ${GROUPS[activeGroup].name}.`;

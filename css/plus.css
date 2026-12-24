@@ -1,7 +1,7 @@
 /* Version 2: all new styles live here. app.css contains the original design. */
 
 /* Slightly darker than the original so that secondary text and white button labels meet a 4.5:1 contrast */
-:root{--muted:#4E6554;--glow-fill:#DA2089;--cmp1:#1E7A52;--cmp2:#E6339A;--cmp3:#2F8FD6;--cmp4:#C77700}
+:root{--muted:#4E6554;--wait:#DAE3CB;--glow-fill:#DA2089;--cmp1:#1E7A52;--cmp2:#E6339A;--cmp3:#2F8FD6;--cmp4:#C77700}
 .primary:not(.danger),.dk.main,.chip.glow{background:var(--glow-fill)}
 .tab:not(.on) i{color:#3F5546}
 .water-card .wc-txt span{color:#435A49}
@@ -25,22 +25,16 @@ button,.badge,.count{overflow-wrap:normal}
 /* Safari draws its own grey select, so the shape and arrow are defined here */
 select{-webkit-appearance:none;appearance:none;padding-right:42px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%230F3D2C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 16px center!important;background-size:12px 8px!important}
 html[data-theme=dark] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23BDE5CC' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
-.edit-grid .check-row{gap:9px;padding:13px 11px;font-size:15px}
-.edit-grid .check-row input{width:20px;height:20px}
 .modal h2:focus{outline:none}
 
 /* Three tabs */
 .tabs{gap:4px}
 .tab{gap:6px;padding:0 6px;font-size:15px;white-space:nowrap}
 .tab i{padding:2px 7px}
-.mast h1.one{font-size:clamp(48px,15vw,88px)}
 
 /* Toolbar above the collection */
 .tools{display:grid;gap:10px;margin:0 0 24px}
 input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid var(--line);border-radius:999px;background:var(--paper);font:inherit;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none}
-.tools-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
-.tools-row select{min-height:48px;border-radius:999px;padding:0 16px;background:var(--paper);font-weight:650;text-overflow:ellipsis}
-.tools-row .compare-btn{min-height:48px;padding:0 18px;background:var(--paper);white-space:nowrap}
 .filters{display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:2px 20px;scrollbar-width:none}
 .filters::-webkit-scrollbar{display:none}
 .filters .preset,.metric-row .preset{flex:none;min-height:42px;padding:0 16px;background:var(--paper)}
@@ -48,16 +42,6 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .tile-name{hyphens:auto}
 
 /* Reminders */
-.due-more{justify-self:start}
-.due-row.feed{background:#DDEBC9}
-.due-row.backup{background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line)}
-.install{display:grid;gap:6px;margin:0 0 28px;padding:18px 20px;border-radius:28px 6px 28px 6px;background:var(--leaf);color:#fff}
-.welcome .install{margin:0}
-.install strong{font-size:19px;line-height:1.2}
-.install span{font-size:15px;color:#D5E5D6}
-.install div{display:flex;gap:8px;margin-top:8px}
-.install .due-btn{background:var(--lime);color:var(--leaf)}
-.install .due-btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
 
 /* Care */
 .ql{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
@@ -112,26 +96,8 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .rg-note.small{font-size:14px}
 
 /* Overview */
-.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.kpis>div{padding:18px 18px 16px;border-radius:28px 6px 28px 6px;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line)}
-.kpis strong{display:block;font-size:52px;color:var(--leaf)}
-.kpis span{display:block;margin-top:8px;font-size:15px;color:var(--muted)}
-.agenda{display:grid;gap:18px}
-.ag-day h3{margin:0 0 4px;font-size:17px}
-.ag-day ul{list-style:none;margin:0;padding:0}
-.ag-day li{display:flex;align-items:baseline;gap:10px;padding:11px 0;border-top:1.5px solid var(--line)}
-.ag-day li i{flex:none;align-self:center;width:12px;height:12px;border-radius:50%;background:var(--leaf)}
-.ag-day li span{flex:none;color:var(--muted)}
-.ag-day li .lnk{flex:1;text-align:right;overflow-wrap:anywhere}
-.ag-day li.water i{background:var(--water)}
-.ag-day li.root i{background:#9A7B4F}
-.ag-day li.leaf i{background:var(--lime);box-shadow:0 0 0 2px var(--leaf)}
-.ag-day li.photo i{background:var(--glow)}
-.mbars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;align-items:end}
-.mbars>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:142px;gap:5px;font-size:12px;color:var(--muted)}
-.mbars b{color:var(--ink);font-size:14px}
-.mbars i{display:block;width:100%;max-width:30px;border-radius:9px 3px 0 0;background:var(--leaf2)}
-.mbars i.zero{border-radius:0;background:var(--line)}
+.agenda{display:grid}
+.mbars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
 
 /* Places and growth comparison */
 .places{display:grid;gap:12px}
@@ -142,7 +108,6 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .place .due-btn{flex:1}
 .place-chart .metric-row{margin:0 -20px 12px}
 .place-chart{min-width:0}
-.ag-day li>b{flex:1;text-align:right}
 .reading-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
 .reading-grid label{white-space:nowrap}
 #bulkPlaces{margin:10px 0}
@@ -157,14 +122,12 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 
 /* Health */
 .chip.issue{background:#A03423;color:#fff}
-.due-row.issue{background:#F7DDD6}
 .issues{display:grid;gap:12px}
 .issue-card{padding:20px 20px 18px;border-radius:28px 6px 28px 6px;background:#F7DDD6}
-.issue-card h3{margin:0;font-size:22px;line-height:1.2;color:#8F2D1D}
 .issue-card p{margin:6px 0 0;font-size:15px}
 .issue-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .issue-btns .due-btn{min-height:44px;padding:0 16px}
-.ev.issue .dot,.ag-day li.issue i{background:#A03423}
+.ev.issue .dot{background:#A03423}
 .modal .field-hint{margin:8px 0 0;font-size:14px}
 
 /* Fertilizer mix and wish list */
@@ -182,15 +145,6 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 /* Messages with an undo button */
 .toast.action{display:flex;align-items:center;gap:14px;pointer-events:auto;padding:8px 8px 8px 20px;width:max-content}
 .toast button{min-height:44px;padding:0 18px;border-radius:14px 4px 14px 4px;background:var(--lime);color:#0F3D2C;font-weight:750}
-
-/* Agenda rows that cover many plants */
-.ag-day li>span{flex:0 1 auto;min-width:0;max-width:62%}
-.ag-day li.many{display:block}
-.ag-day li.many summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;min-height:26px}
-.ag-day li.many summary::-webkit-details-marker{display:none}
-.ag-day li.many b{flex:1;text-align:right;text-decoration:underline;text-underline-offset:3px}
-.ag-day li.many p{margin:10px 0 4px 22px;line-height:1.9}
-.ag-day li.many .lnk{flex:none}
 
 /* Year in review */
 .yr{display:grid;gap:18px;margin-top:28px;padding:26px 22px 24px;border-radius:36px 8px 36px 8px;background:var(--leaf);color:#fff}
@@ -253,9 +207,9 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 
 /* ── Launch: the leaf in the header is drawn, filled and then opens its slits ── */
 @media(prefers-reduced-motion:no-preference){
-  .intro .top-row>.leafmark path{stroke-dasharray:330;animation:draw .8s ease-out both}
-  .intro .top-row>.leafmark>path[fill=currentColor]{stroke:currentColor;stroke-width:3;stroke-linejoin:round;animation:draw .8s ease-out both,fill-in .4s ease-out .55s both}
-  .intro .top-row>.leafmark g path{animation-duration:.6s;animation-delay:.9s}
+  .intro :is(.mast,.top-row)>.leafmark path{stroke-dasharray:330;animation:draw .8s ease-out both}
+  .intro :is(.mast,.top-row)>.leafmark>path[fill=currentColor]{stroke:currentColor;stroke-width:3;stroke-linejoin:round;animation:draw .8s ease-out both,fill-in .4s ease-out .55s both}
+  .intro :is(.mast,.top-row)>.leafmark g path{animation-duration:.6s;animation-delay:.9s}
 }
 @keyframes draw{from{stroke-dashoffset:330}to{stroke-dashoffset:0}}
 @keyframes fill-in{from{fill-opacity:0}to{fill-opacity:1}}

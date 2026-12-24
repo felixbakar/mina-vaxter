@@ -49,9 +49,11 @@ function openDocumentationDialog(id,docId=null){
     $("docPhotoClear").style.display="";
   }
   $("docTitle").textContent=d?"Ändra dokumentation":"Ny dokumentation";
+  $("docDelete").hidden=!d;
   $("saveDocumentation").textContent=d?"Spara":"Spara dokumentation";
   $("documentationDialog").showModal();
 }
+$("docDelete").onclick=()=>{$("documentationDialog").close();deleteDocumentation(activePlantId,editingDocId)};
 async function saveDocumentation(){
   const plant=plants.find(p=>p.id===activePlantId),btn=$("saveDocumentation");
   if(!plant||btn.disabled)return;

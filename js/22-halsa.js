@@ -17,8 +17,9 @@ function issuesDue(p){
 }
 function issueDueRow(p,i){
   const x=issueInfo(i);
-  const sub=x.last?`Senast behandlad ${dm(x.last)}, ${agoText(x.last)}`:`Upptäckt ${dm(i.since)}, inte behandlad ännu`;
-  return `<div class="due-row issue"><div><strong>Behandla ${escapeHtml(p.name)}</strong><span>${escapeHtml(i.type)}. ${sub}</span></div><div class="due-btns"><button class="due-btn" onclick="treatIssue('${p.id}','${i.id}')">Behandlad</button><button class="due-btn ghost" onclick="snoozeIssue('${p.id}','${i.id}')">Senare</button></div></div>`;
+  const when=x.last?`senast behandlad ${dm(x.last)}`:`upptäckt ${dm(i.since)}`;
+  return dueCard("issue",{list:[p],title:currentPlant()?`Behandla mot ${escapeHtml(lowerType(i))}`:`Behandla ${escapeHtml(p.name)}`,sub:currentPlant()?cap(when):`${escapeHtml(i.type)}, ${when}`,
+    done:["Behandlad",`treatIssue('${p.id}','${i.id}')`],later:["Senare",`snoozeIssue('${p.id}','${i.id}')`]});
 }
 function withIssue(plantId,issueId){
   const p=plants.find(x=>x.id===plantId),i=p&&(p.issues||[]).find(x=>x.id===issueId);
@@ -53,9 +54,9 @@ function issueCard(p,i){
   facts.push(i.treatments.length?`Behandlad ${plural(i.treatments.length,"gång","gånger")}, senast ${dm(x.last)}`:"Inte behandlad ännu");
   if(x.due)facts.push(x.due<=today()?"Dags att behandla nu":`Nästa behandling ${dm(x.due)}`);
   const place=p.info&&p.info.plats,near=PESTS.has(i.type)&&place?scope().filter(q=>q.id!==p.id&&!isSold(q)&&q.info&&q.info.plats===place):[];
-  return `<article class="issue-card"><h3>${escapeHtml(i.type)}</h3><p>${facts.join(". ")}.</p>${i.note?`<p>${escapeHtml(i.note)}</p>`:""}
+  return `<article class="issue-card"><div class="issue-head"><i>${ic("bug")}</i><h3>${escapeHtml(i.type)}</h3><button class="link-btn" onclick="openIssueDialog('${p.id}','${i.id}')">Ändra</button></div><p>${facts.join(". ")}.</p>${i.note?`<p>${escapeHtml(i.note)}</p>`:""}
     ${near.length?`<p>På samma plats står ${near.map(plantLink).join(", ")}. Titta på dem också.</p>`:""}
-    <div class="issue-btns"><button class="due-btn" onclick="treatIssue('${p.id}','${i.id}')">Behandlad idag</button><button class="due-btn ghost" onclick="solveIssue('${p.id}','${i.id}')">Löst</button><button class="due-btn ghost" onclick="openIssueDialog('${p.id}','${i.id}')">Ändra</button></div></article>`;
+    <div class="issue-btns"><button class="due-btn" onclick="treatIssue('${p.id}','${i.id}')">Behandlad idag</button><button class="due-btn ghost" onclick="solveIssue('${p.id}','${i.id}')">Löst</button></div></article>`;
 }
 function healthHtml(p){
   const all=p.issues||[];
@@ -101,6 +102,7 @@ async function saveIssue(){
   else (p.issues=p.issues||[]).push(Object.assign({id:uid(),treatments:[],solved:null,snooze:null},v));
   await put(p);
   $("issueDialog").close();
+  ui.tab="skotsel";   /* where the problem is shown */
   render();
   toast(old?"Ändringen sparades":"Problemet är tillagt");
 }

@@ -90,9 +90,9 @@ function recentHtml(){
   if(!list.length)return "";
   const days=new Map();
   list.forEach(r=>{if(!days.has(r.n))days.set(r.n,[]);days.get(r.n).push(r)});
-  const cls={leaf:"leaf",pending:"leaf",root:"root",cut:"root",issue:"issue"};
   return `<section class="sec"><div class="sec-head"><h2 class="display">Senaste</h2></div>
-    <div class="agenda">${[...days].map(([n,rs])=>`<div class="ag-day"><h3>${dayLabel(n)}</h3><ul>${rs.map(r=>`<li class="${cls[r.k]||""}"><i></i><span>${escapeHtml(r.text)}</span>${r.list.length===1?plantLink(r.list[0]):`<b>${r.list.length} växter</b>`}</li>`).join("")}</ul></div>`).join("")}</div></section>`;
+    <div class="agenda">${[...days].map(([n,rs])=>`<ul class="ag-day" aria-label="${dayLabel(n)}">${rs.map((r,i)=>`<li>${r.list.length===1?plantRow(r.list[0],r.text,i?"":dayLabel(n))
+      :`<div class="prow"><span class="prow-pic stack">${r.list.slice(0,3).map(plantPic).join("")}</span><span class="prow-text"><b>${r.list.length} växter</b><span>${escapeHtml(r.text)}</span></span>${i?"":`<strong>${dayLabel(n)}</strong>`}</div>`}</li>`).join("")}</ul>`).join("")}</div></section>`;
 }
 
 /* ── Growth comparison: up to four plants, aligned by days since their first measurement ── */

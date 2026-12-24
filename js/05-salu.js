@@ -32,7 +32,7 @@ function saleCard(p){
       <a class="sale-name-link" href="${href}" onclick="go('${p.id}');return false"><h2 class="display sale-name">${escapeHtml(p.name)}</h2></a>
       ${price}
       ${s.note?`<p class="sale-note">${escapeHtml(s.note)}</p>`:""}
-      <p class="sale-meta">${meta} · ${plural(photos.length,"bild","bilder")}</p>
+      <p class="sale-meta">${meta}, ${plural(photos.length,"bild","bilder")}</p>
       <div class="sale-actions">
         <button class="sale-btn solid" onclick="markSold('${p.id}')">Såld</button>
         <button class="sale-btn" onclick="openSaleDialog('${p.id}')">Ändra</button>
@@ -45,14 +45,10 @@ function renderSale(root){
   const pool=scope();
   const list=pool.filter(isForSale).sort((a,b)=>(b.sale.since||"").localeCompare(a.sale.since||""));
   const sold=pool.filter(isSold).sort((a,b)=>(b.sale.soldDate||"").localeCompare(a.sale.soldDate||""));
-  const sub=[plural(list.length,"växt","växter")];
-  if(list.length&&list.every(p=>p.sale.price!=null))sub.push(kr(list.reduce((n,p)=>n+p.sale.price,0))+" totalt");
-  if(activeGroup==="other")sub.unshift(GROUPS.other.name);
-  const canAdd=pool.some(p=>!p.sale);
-  const addBtn=canAdd?`<button class="compare-btn sale-add" onclick="openSaleDialog(null)">Lägg till växt till salu</button>`:"";
+  const total=list.length&&list.every(p=>p.sale.price!=null)?kr(list.reduce((n,p)=>n+p.sale.price,0)):"";
   const body=list.length
     ? `<div class="sale-list">${list.map(saleCard).join("")}</div>`
-    : `<section class="sale-empty"><strong>Inget är till salu just nu.</strong>Öppna en växt, tryck på Mer och välj Sätt till salu, eller använd knappen ovanför. Då dyker den upp här.</section>`;
+    : `<section class="sale-empty"><strong>Inget är till salu just nu.</strong>Öppna en växt, tryck på Mer och välj Sätt till salu, eller använd knappen nedan. Då dyker den upp här.</section>`;
   let soldSec="";
   if(sold.length){
     const got=sold.filter(p=>p.sale.soldPrice!=null).reduce((n,p)=>n+p.sale.soldPrice,0);
@@ -62,13 +58,8 @@ function renderSale(root){
       <div class="fold-body">${got?`<p class="sec-sub" style="margin-top:0">Sålt för ${kr(got)}</p>`:""}<ul class="sold-list">${rows}</ul></div>
     </details>`;
   }
-  root.innerHTML=`<header class="mast">
-    ${topRowHtml()}
-    <h1 class="display">Till<br>salu</h1>
-    <p>${sub.join(" · ")}</p>
-  </header>
+  root.innerHTML=`${mastHtml("Till salu",total?`${total} för ${list.length===1?"en växt":`${list.length} växter`}`:"")}
   ${tabsHtml("sale")}
-  ${addBtn}
   ${body}
   ${soldSec}`;
 }

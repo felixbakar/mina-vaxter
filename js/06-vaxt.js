@@ -58,17 +58,14 @@ function toggleEvents(){
 
 function docPills(d){
   const out=[];
-  if(d.height)out.push(`<span class="pill">📏 ${escapeHtml(d.height)} cm</span>`);
-  if(d.leaves)out.push(`<span class="pill">🍃 ${escapeHtml(d.leaves)} blad</span>`);
-  if(d.shoots)out.push(`<span class="pill">🌱 ${escapeHtml(d.shoots)} skott</span>`);
-  if(d.largestLeaf)out.push(`<span class="pill">📐 ${escapeHtml(d.largestLeaf)} cm blad</span>`);
-  if(d.ppfd)out.push(`<span class="pill">💡 ${escapeHtml(d.ppfd)} PPFD</span>`);
-  if(d.humidity)out.push(`<span class="pill">💦 ${escapeHtml(d.humidity)}%</span>`);
-  if(d.temperature)out.push(`<span class="pill">🌡️ ${escapeHtml(d.temperature)}°C</span>`);
-  if(d.watered)out.push('<span class="pill do">💧 Vattnad</span>');
-  if(d.fertilized)out.push('<span class="pill do">🌱 Gödslad</span>');
-  if(d.repotted)out.push('<span class="pill do">🪴 Omplanterad</span>');
-  if(d.pruned)out.push('<span class="pill do">✂️ Beskuren</span>');
+  if(d.height)out.push(`<span class="pill">${ic("height")}${escapeHtml(d.height)} cm</span>`);
+  if(d.leaves)out.push(`<span class="pill">${ic("leaf")}${escapeHtml(d.leaves)} blad</span>`);
+  if(d.shoots)out.push(`<span class="pill">${ic("shoot")}${escapeHtml(d.shoots)} skott</span>`);
+  if(d.largestLeaf)out.push(`<span class="pill">${ic("leafsize")}${escapeHtml(d.largestLeaf)} cm blad</span>`);
+  if(d.ppfd)out.push(`<span class="pill">${ic("light")}${escapeHtml(d.ppfd)} PPFD</span>`);
+  if(d.humidity)out.push(`<span class="pill">${ic("humidity")}${escapeHtml(d.humidity)} %</span>`);
+  if(d.temperature)out.push(`<span class="pill">${ic("temp")}${escapeHtml(d.temperature)} °C</span>`);
+  CARE.forEach(c=>{if(d[c.key])out.push(`<span class="pill do">${ic(c.icon)}${c.label}</span>`)});
   return out.join("");
 }
 
@@ -87,22 +84,33 @@ function leafBarsHtml(photos){
   return `<div class="sec-sub" style="margin:26px 0 0">Dagar mellan nya blad · snitt ${averageLeafInterval(photos)} dagar</div><div class="bars" role="img" aria-label="Dagar mellan nya blad: ${shown.join(", ")}">${bars}</div>`;
 }
 
+/* Everything below the photo is divided into three tabs, so that no page is several metres long.
+   The chosen tab is kept when another plant is opened. */
+const PLANT_TABS=[["tillvaxt","Tillväxt"],["skotsel","Skötsel"],["om","Om växten"]];
+function plantTab(){return PLANT_TABS.some(t=>t[0]===ui.tab)?ui.tab:"tillvaxt"}
+function showTab(id){
+  ui.tab=id;
+  render();
+  /* The bar sticks to the top while scrolling. Start the new tab from its beginning in that case. */
+  const bar=$("plantTabs"),top=bar.nextElementSibling.getBoundingClientRect().top+window.scrollY-bar.offsetHeight-16;
+  if(window.scrollY>top)window.scrollTo(0,top);
+}
 function renderPlant(root,p){
   const photos=mainPhotos(p),roots=rootPhotosOf(p);
   const docs=(p.documents||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
   const {i:sel}=frameState(p);
   const leafCount=photos.filter(x=>x.newLeaf).length;
   const pend=activePending(p);
-  const counts=[plural(photos.length,"bild","bilder")];
+  const counts=[photos.length?plural(photos.length,"bild","bilder"):"Inga bilder ännu"];
   if(leafCount)counts.push(plural(leafCount,"nytt blad","nya blad"));
   if(pend)counts.push("blad på väg");
   if(roots.length)counts.push(plural(roots.length,"rotbild","rotbilder"));
   const n=photos.length;
-  const ri=reminderInfo(p);
   const rd=rootDue(p);
   const fd=feedDue(p);
-  const dueRowsHtml=issuesDue(p).map(i=>issueDueRow(p,i)).join("")+(rd?rootDueRow(p,rd):"")+(fd?feedDueRow(p,fd):"")+(ri?dueRow(p,ri):"");
-  const dueBanner=dueRowsHtml?`<section class="due" aria-label="Påminnelse">${dueRowsHtml}</section>`:"";
+  const dueRowsHtml=issuesDue(p).map(i=>issueDueRow(p,i)).join("")+(rd?rootDueRow(p,rd):"")+(fd?feedDueRow(p,fd):"");
+  const dueN=issuesDue(p).length+(rd?1:0)+(fd?1:0);
+  const dueBanner=dueN?`<section class="due${dueN===1?" one":""}" aria-label="Påminnelser" tabindex="0">${dueRowsHtml}</section>`:"";
 
   const marks=photos.map((x,i)=>{
     const left=n>1?(i/(n-1)*100):0;
@@ -160,7 +168,7 @@ function renderPlant(root,p){
           <div><label for="cmpSelA">Bild A</label><select id="cmpSelA" onchange="setCompare('a',this.value)">${opts(a.id)}</select></div>
           <div><label for="cmpSelB">Bild B</label><select id="cmpSelB" onchange="setCompare('b',this.value)">${opts(b.id)}</select></div>
         </div>
-        <div class="cmp-actions"><button class="compare-btn" onclick="automaticCompare()">Första mot senaste</button> <button class="compare-btn" onclick="openFilmDialog(view)">Gör film</button></div>
+        <div class="cmp-actions"><button class="compare-btn" onclick="automaticCompare()">Första mot senaste</button> <button class="compare-btn" onclick="openFilmDialog(view)">${ic("film")}Gör film</button></div>
       </div>
     </details>`;
   }
@@ -169,15 +177,15 @@ function renderPlant(root,p){
     <summary><h2 class="display">Rotutveckling</h2><span class="sum-right"><span class="count" aria-label="${plural(roots.length,"bild","bilder")}">${roots.length}</span>${ICONS.chev}</span></summary>
     <div class="fold-body">
       ${roots.length?`<div class="root-grid">${roots.map(r=>`<button onclick="openPhotoById('${p.id}','${r.id}')"><img src="${imgSrc(r)}" data-pid="${r.id}" alt="Rotbild ${escapeHtml(formatDate(r.date))}" loading="lazy"><time>${escapeHtml(shortDate(r.date))}</time>${r.note?`<span>${escapeHtml(r.note)}</span>`:""}</button>`).join("")}</div>`:`<p class="muted" style="margin:0 0 6px">Inga rotbilder ännu.</p>`}
-      <button class="compare-btn" style="margin-top:16px;width:100%" onclick="openPhotoDialog('${p.id}',true)">Lägg till rotbild</button>
+      <button class="compare-btn wide" onclick="openPhotoDialog('${p.id}',true)">${ic("root")}Lägg till rotbild</button>
     </div>
   </details>`;
 
   const docSec=`<section class="sec" id="docs">
     <div class="sec-head"><h2 class="display">Dokumentation</h2><span class="count">${docs.length}</span></div>
-    <button class="compare-btn" style="width:100%;margin-bottom:6px" onclick="openDocumentationDialog('${p.id}')">Dokumentera</button>
+    <button class="compare-btn wide" onclick="openDocumentationDialog('${p.id}')">${ic("pencil")}Dokumentera</button>
     ${docs.length?(ui.allDocs[p.id]?docs:docs.slice(0,DOCS_SHOWN)).map(d=>`<article class="log-item">
-      <div class="log-head"><time>${escapeHtml(formatDate(d.date))}</time><span class="log-btns"><button class="link-btn" onclick="openDocumentationDialog('${p.id}','${d.id}')">Ändra</button><button class="link-btn danger" onclick="deleteDocumentation('${p.id}','${d.id}')">Ta bort</button></span></div>
+      <div class="log-head"><time>${escapeHtml(formatDate(d.date))}</time><span class="log-btns"><button class="link-btn" onclick="openDocumentationDialog('${p.id}','${d.id}')">Ändra</button></span></div>
       <div class="pills">${docPills(d)}</div>
       ${d.damagePhoto?`<button class="dmg-thumb" onclick="openDocPhoto('${p.id}','${d.id}')" aria-label="Visa bilden av det skadade bladet"><img src="${imgSrc(docPhoto(d))}" data-pid="${d.id}" alt="" loading="lazy"><span><strong>Skadat blad</strong><em>Tryck för att förstora</em></span></button>`:""}
       ${d.note?`<p class="log-note">${escapeHtml(d.note)}</p>`:""}
@@ -187,42 +195,39 @@ function renderPlant(root,p){
 
   const since=p.createdAt?formatDate(p.createdAt):(photos[0]?formatDate(photos[0].date):"idag");
   const profile=`<section class="sec" id="profile">
-    <div class="sec-head"><h2 class="display">Växtprofil</h2></div>
-    <p class="sec-sub">Dokumenterad sedan ${escapeHtml(since)}</p>
+    <div class="sec-head"><h2 class="display">Växtkort</h2></div>
     ${infoHtml(p)}
-    <dl class="facts" style="margin-top:22px">
+    <dl class="facts stats">
+      <div><dt>I appen sedan</dt><dd>${escapeHtml(since)}</dd></div>
       <div><dt>Bilder</dt><dd>${photos.length}</dd></div>
       <div><dt>Nya blad</dt><dd>${leafCount}</dd></div>
-      <div><dt>Dagar mellan första och senaste bilden</dt><dd>${n?daysBetween(photos[0].date,photos[n-1].date):0}</dd></div>
-      ${pend?`<div><dt>Blad på väg</dt><dd>Ja</dd></div>`:""}
+      ${n>1?`<div><dt>Dagar mellan första och senaste bilden</dt><dd>${daysBetween(photos[0].date,photos[n-1].date)}</dd></div>`:""}
       ${roots.length?`<div><dt>Rotbilder</dt><dd>${roots.length}</dd></div>`:""}
     </dl>
-    ${leafBarsHtml(photos)}
     ${familyHtml(p)}
-    <div class="sec-head" style="margin-top:44px"><h2 class="display" style="font-size:30px">Händelser</h2></div>
+    <div class="sec-head events-head"><h2 class="display">Händelser</h2></div>
     ${eventsHtml(p)}
   </section>`;
 
+  const sick=activeIssues(p).length,tab=plantTab();
+  const body={
+    tillvaxt:()=>rootGuideHtml(p)+growthHtml(p)+cmp+rootSec,
+    skotsel:()=>(sick?healthHtml(p):"")+careHtml(p)+docSec+(sick?"":healthHtml(p)),
+    om:()=>profile
+  }[tab]();
   root.innerHTML=`<header class="plant-head">
       <h1 class="display"${longNameStyle(p.name)}>${escapeHtml(p.name)}</h1>
-      <div class="lineage"><span>${counts.join(" · ")}</span>${lineageHtml(p)}</div>
+      <div class="lineage"><span>${counts.join(", ")}</span>${lineageHtml(p)}</div>
       ${saleChipHtml(p)}
     </header>
     ${dueBanner}
     ${waterCardHtml(p)}
     ${hero}
-    ${rootGuideHtml(p)}
-    ${cmp}
-    ${activeIssues(p).length?healthHtml(p):""}
-    ${growthHtml(p)}
-    ${careHtml(p)}
-    ${activeIssues(p).length?"":healthHtml(p)}
-    ${rootSec}
-    ${docSec}
-    ${profile}`;
+    <nav class="tabs ptabs" id="plantTabs" role="tablist" aria-label="Om ${escapeHtml(p.name)}">${PLANT_TABS.map(([id,label])=>`<button class="tab${id===tab?" on":""}" role="tab" aria-selected="${id===tab}" onclick="showTab('${id}')">${label}${id==="skotsel"&&sick?'<i class="dot" aria-label="har ett problem"></i>':""}</button>`).join("")}</nav>
+    <div class="tab-body" role="tabpanel">${body}</div>`;
 
   if(n)showFrame(sel,{smooth:false});
-  if(n>=2){
+  if(n>=2&&$("cmpBox")){
     const c=ui.cmp[p.id];
     paintCompare(photos.find(x=>x.id===c.a),"a");
     paintCompare(photos.find(x=>x.id===c.b),"b");
@@ -250,7 +255,7 @@ function showFrame(i,opt={}){
   const d=daysBetween(photos[0].date,ph.date);
   $("heroDay").textContent=d===0?"Start":"Dag "+d;
   $("frameDate").textContent=formatDate(ph.date);
-  $("frameNote").textContent=ph.note||"";
+  $("frameNote").textContent=ph.note||(i===photos.length-1?agoText(ph.date):"");
   const r=$("scrubRange");
   if(r){
     r.value=i;

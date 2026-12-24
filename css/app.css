@@ -392,7 +392,6 @@ body,button,input,select,textarea{font-family:var(--font)}
 .wd-btn.empty{box-shadow:0 0 0 3px rgba(179,64,46,.65),0 2px 8px rgba(8,30,21,.25);animation:wdpulse 2.2s ease-in-out infinite}
 @keyframes wdpulse{50%{box-shadow:0 0 0 7px rgba(179,64,46,.18),0 2px 8px rgba(8,30,21,.25)}}
 @media(prefers-reduced-motion:reduce){.wd-btn.empty{animation:none}}
-.due-row.water{background:var(--water-soft)}
 .water-card{display:flex;align-items:center;gap:14px;margin-top:18px;padding:14px 14px 14px 12px;background:var(--water-soft);color:var(--leaf);border-radius:28px 6px 28px 6px}
 .water-card.empty{background:#F7DDD6}
 .water-card.empty strong{color:var(--danger)}

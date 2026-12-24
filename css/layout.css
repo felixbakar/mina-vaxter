@@ -1,0 +1,187 @@
+/* Version 3: layout and components. Photos come first, everything around them is quieter.
+   Shapes: a leaf (two large and two small corners) for things that belong to a plant, a pill for controls. */
+
+/* ── Icons ── */
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.ic{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.compare-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;text-align:center}
+.compare-btn.wide{width:100%;margin-top:14px}
+.check-row .ic,.ql-btn .ic,.menu-item .ic{color:var(--leaf2)}
+.cam-sec{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+
+/* Photos fade in when they arrive. Until then the placeholder is a calm tone of the page colour. */
+img[data-pid]{transition:opacity .25s}
+img[data-pid][src^="data:image/gif"]{opacity:0}
+.no-pic{display:grid;place-items:center;background:var(--leaf);--slit:var(--leaf)}
+.no-pic .leafmark{width:58%;height:auto;color:var(--lime)}
+
+/* ── Page header ── */
+.mast{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;justify-items:start;gap:14px;padding:4px 0 22px}
+.mast>.leafmark{width:clamp(48px,15vw,64px);height:clamp(48px,15vw,64px)}
+.mast h1{font-size:clamp(38px,calc((100vw - 172px) / 3.72),64px);line-height:.92;overflow-wrap:normal}
+.mast p{margin:7px 0 0;font-size:15px}
+.tabs{margin:0 0 26px}
+.tab .dot{min-width:0;width:9px;height:9px;padding:0;border-radius:50%;background:#C2412C}
+
+/* ── Section headings ── */
+.sec{margin-top:46px}
+.sec-head{align-items:center;margin-bottom:14px}
+.sec-head h2,.fold summary h2{font-size:32px}
+.sec-head h2 small{margin-left:4px;color:var(--muted);font:650 17px/1 var(--font);letter-spacing:0}
+
+/* ── Reminders: a row of cards to swipe through ── */
+.todo{margin:0 0 30px}
+.todo .sec-head{margin-bottom:10px}
+.due{display:flex;gap:10px;margin:0 -20px;padding:2px 20px 4px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 20px;scrollbar-width:none}
+.due::-webkit-scrollbar{display:none}
+.due:focus-visible{outline-offset:-3px}
+.plant-head+.due{margin:18px -20px 0}
+.due-row{flex:0 0 min(288px,82vw);display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:12px;padding:12px;border-radius:26px 6px 26px 6px;background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);scroll-snap-align:start}
+.due.one .due-row{flex:1}
+.due-top{display:flex;align-items:center;gap:14px}
+.due-text{min-width:0}
+.due-row strong{font-size:17px}
+.due-row .due-text span{margin-top:3px;font-size:14px;line-height:1.35;color:var(--muted)}
+.due-pic{position:relative;flex:none;width:50px;height:60px;--kind:var(--leaf)}
+.due-pic img,.due-pic .no-pic{position:absolute;left:0;top:0;width:50px;height:100%;object-fit:cover;border-radius:18px 4px 18px 4px;background-color:var(--wait)}
+.due-pic .no-pic{background:var(--leaf)}
+.due-pic.n2{width:66px}.due-pic.n3{width:78px}
+.due-pic:is(.n2,.n3) :is(img,.no-pic){box-shadow:0 0 0 2.5px var(--paper)}
+.due-pic.n2 :nth-child(2){left:16px}
+.due-pic.n3 :nth-child(2){left:14px}
+.due-pic.n3 :nth-child(3){left:28px}
+.due-pic i{position:absolute;right:-7px;bottom:-5px;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:var(--kind);color:#fff;box-shadow:0 0 0 2.5px var(--paper)}
+.due-pic i .ic{width:17px;height:17px}
+.due-pic i:only-child{position:static;width:50px;height:50px;border-radius:18px 4px 18px 4px;box-shadow:none}
+.due-pic:has(i:only-child){height:50px}
+.due-pic i:only-child .ic{width:26px;height:26px}
+.due-row.water .due-pic{--kind:#2579B8}
+.due-row.feed .due-pic{--kind:#2E7D4F}
+.due-row.root .due-pic{--kind:#86663A}
+.due-row.issue .due-pic{--kind:#A03423}
+.due-row.photo .due-pic{--kind:var(--glow-fill)}
+.due-row .due-btns{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.due-row .due-btn{min-height:42px;padding:0 8px;font-size:15px}
+.due-btn{white-space:nowrap}
+.todo-none{display:flex;align-items:center;gap:12px;margin:0;color:var(--muted)}
+.todo-none .ic{box-sizing:content-box;width:20px;height:20px;padding:7px;border-radius:50%;background:var(--lime);color:#0F3D2C}
+
+/* ── Home screen advice ── */
+.install{display:block;margin:0 0 26px;padding:0;background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.install summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:0 18px 0 20px;list-style:none;cursor:pointer}
+.install summary::-webkit-details-marker{display:none}
+.install strong{font-size:16px}
+.install .chev,.many .chev{flex:none;width:22px;height:22px;fill:none;stroke:var(--leaf2);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+details[open]>summary>.chev{transform:rotate(180deg)}
+.install p{margin:0;padding:0 20px;color:var(--muted);font-size:15px}
+.install .due-btns{display:flex;gap:8px;margin:0;padding:14px 20px 18px}
+
+/* ── Search and sorting ── */
+.tools{gap:12px;margin:0 0 20px}
+.tools-row{display:grid;grid-template-columns:minmax(0,1fr) 50px;gap:10px}
+.search{position:relative;margin:0}
+.search .ic{position:absolute;left:17px;top:14px;color:var(--muted);pointer-events:none}
+.search input[type=search]{padding:0 18px 0 48px;font-weight:400}
+.tools-row select.sort{width:50px;min-height:50px;padding:0!important;border-radius:50%;color:transparent;background-color:var(--paper);background-position:center!important;background-size:24px 24px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F3D2C' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5v14M8 19l-3.2-3.2M8 19l3.2-3.2M16 19V5M16 5l-3.2 3.2M16 5l3.2 3.2'/%3E%3C/svg%3E")!important}
+.tools-row select.sort option{color:var(--ink)}
+.tools-row select.sort.on{background-color:var(--lime);border-color:var(--lime)}
+
+/* ── Collection ── */
+.tile-photo,.sale-photo{background:var(--wait)}
+.tile-photo.empty,.sale-photo:has(.fallback){background:var(--leaf)}
+.tile-chips{top:auto;right:10px;bottom:10px;flex-flow:row wrap}
+.tile-name{margin-top:11px;font-size:28px}
+
+/* ── Rows with a picture ── */
+.prow{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:6px 0;text-align:left}
+.prow-pic{position:relative;flex:none;display:block;width:44px;height:52px}
+.prow-pic img,.prow-pic .no-pic{width:44px;height:100%;object-fit:cover;border-radius:16px 4px 16px 4px;background-color:var(--wait)}
+.prow-pic .no-pic{background:var(--leaf)}
+.prow-pic.stack{width:66px}
+.prow-pic.stack>*{position:absolute;top:0;left:0;box-shadow:0 0 0 2.5px var(--ground)}
+.prow-pic.stack>:nth-child(2){left:11px}
+.prow-pic.stack>:nth-child(3){left:22px}
+.prow-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.prow-text b{display:block;font-size:17px;line-height:1.25}
+.prow-text span{display:block;margin-top:1px;color:var(--muted);font-size:15px;line-height:1.35}
+.prow>strong{flex:none;font-size:16px}
+.agenda{gap:0}
+.agenda .ag-day{margin:0;padding:4px 0;list-style:none;border-top:1.5px solid var(--line)}
+.ag-day :is(.prow,summary)>strong{flex:none;align-self:flex-start;margin-top:9px;color:var(--muted);font-size:14px;font-weight:600}
+.many summary{display:flex;align-items:center;gap:14px;min-height:60px;list-style:none;cursor:pointer}
+.many summary::-webkit-details-marker{display:none}
+.many p{margin:4px 0 8px 80px;line-height:1.9}
+
+/* ── Overview: each new leaf is a leaf on that month's plant ── */
+.leaf-year{padding:20px 20px 18px;border-radius:36px 8px 36px 8px;background:var(--leaf);color:#fff}
+.leaf-year h2{display:flex;align-items:baseline;gap:10px;margin:0;font-size:18px;font-weight:650}
+.leaf-year h2 strong{font-size:78px;color:var(--lime)}
+.leaf-year p{margin:14px 0 0;max-width:34ch;color:#D5E5D6}
+.mbars{gap:2px;margin-top:10px}
+.mbars>div{--n:0;position:relative;display:grid;justify-items:center;align-content:end;grid-auto-rows:min-content;gap:0;height:calc(var(--max,7) * 13px + 36px);padding-bottom:25px;color:#D5E5D6}
+.mbars i{z-index:1;width:13px;height:18px;max-width:none;margin-top:-5px;border-radius:0 100% 0 100%;background:var(--lime);transform:translateX(-6.5px)}
+.mbars i:nth-child(even){border-radius:100% 0 100% 0;transform:translateX(6.5px)}
+.mbars>div::before{content:"";position:absolute;left:50%;bottom:25px;width:1.5px;height:calc(var(--n) * 13px - 6px);margin-left:-.75px;background:#7FA88F}
+.mbars span{position:absolute;left:0;right:0;bottom:0;padding-top:5px;border-top:1.5px solid #4E7A64;text-align:center;font-size:12px}
+.mbars b{color:#fff;font-size:14px}
+.mbars i.bar{width:72%;height:auto;margin:3px 0 0;border-radius:9px 3px 0 0;transform:none}
+.kpis{display:flex;gap:12px;margin:18px 0 0}
+.kpis>div{flex:1;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:3px;padding:0;border-radius:0;background:none;box-shadow:none}
+.kpis dt{color:#D5E5D6;font-size:14px;line-height:1.2}
+.kpis dd{margin:0;font-size:34px}
+
+/* ── Plant view ── */
+.plant-head h1{font-size:clamp(46px,14vw,76px)}
+.lineage{margin-top:10px}
+.hero{background:var(--wait)}
+.hero.empty{background:var(--leaf)}
+.thumb,.root-grid img,.cmp{background:var(--wait)}
+.water-card{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.water-card.empty{background:var(--paper)}
+.ptabs{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:10;margin:26px 0 0;box-shadow:0 0 0 6px var(--ground)}
+.tab-body>.sec:first-child{margin-top:26px}
+.tab-body>.fold:first-child{margin-top:20px}
+.tab-empty{margin:0;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 9px}
+.pill .ic{width:18px;height:18px;color:var(--leaf2)}
+.pill.do .ic{color:var(--lime)}
+.log-item:first-of-type{margin-top:14px}
+.log-head .link-btn{min-height:32px}
+.ql{margin-bottom:14px}
+.ql-btn .ic{width:25px;height:25px}
+.ql-btn.on .ic{color:var(--lime)}
+.facts.stats{margin-top:26px}
+.events-head{margin-top:40px}
+.gc-sum strong{font-size:52px}
+#growth .sec-head:not(:first-child),.light{margin-top:34px}
+.issue-card{padding:14px 18px 18px 14px;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line)}
+.issue-head{display:flex;align-items:center;gap:13px;margin-bottom:12px}
+.issue-head i{display:grid;place-items:center;width:46px;height:46px;border-radius:17px 4px 17px 4px;background:#A03423;color:#fff}
+.issue-card>:is(p,.issue-btns){margin-left:4px}
+.issue-head h3{flex:1}
+
+/* ── Menu ── */
+.plant-menu{width:min(420px,calc(100% - 24px))}
+.menu-item{display:flex;align-items:center;gap:11px;padding:6px 10px;min-height:46px}
+.menu-item.menu-danger .ic{color:inherit}
+
+/* ── Care choices in forms look like the quick log: tap to fill ── */
+.edit-grid .check-row{position:relative;gap:10px;min-height:54px;padding:0 14px;border-radius:22px 5px 22px 5px}
+.edit-grid .check-row input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.edit-grid .check-row:has(input:checked){background:var(--leaf);border-color:var(--leaf);color:#fff}
+.edit-grid .check-row:has(input:checked) .ic{color:var(--lime)}
+.edit-grid .check-row:has(input:focus-visible){outline:3px solid var(--glow);outline-offset:2px}
+
+/* ── Sheets: the buttons stay in reach while a long form scrolls ── */
+.modal{padding-bottom:0}
+.modal-actions{position:sticky;bottom:0;z-index:2;margin:26px -22px 0;padding:12px 22px calc(12px + env(safe-area-inset-bottom,0px));background:var(--paper);box-shadow:0 -1.5px 0 var(--line)}
+.modal-actions :is(.primary,.secondary){padding:0 18px}
+.modal-actions .primary{flex:1 1 110px}
+.modal-actions .secondary.danger{margin-right:auto}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+/* ── Opening a plant ── */
+.dock{view-transition-name:dock}
+::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.3s}
+::view-transition-group(plant){animation-timing-function:cubic-bezier(.2,.8,.2,1)}

@@ -34,20 +34,24 @@ function dayLabel(n){
   const iso=numIso(n);
   return `${cap(WEEKDAYS[new Date(n*864e5).getUTCDay()])} ${dm(iso)}`;
 }
-/* More than three plants with the same task on the same day become one row that can be opened */
-function agendaRows(list){
-  const types=new Map();
+/* One row per plant and day. A task that more than three plants share becomes a single row that can be opened. */
+function agendaRows(list,day){
+  const types=new Map(),plantsToday=new Map();
   list.forEach(i=>{if(!types.has(i.type))types.set(i.type,[]);types.get(i.type).push(i)});
-  return [...types.values()].map(g=>g.length<4
-    ?g.map(i=>`<li class="${i.cls}"><i></i><span>${escapeHtml(i.type)}</span>${plantLink(i.p)}</li>`).join("")
-    :`<li class="${g[0].cls} many"><details><summary><i></i><span>${escapeHtml(g[0].type)}</span><b>${g.length} växter</b></summary><p>${g.map(i=>plantLink(i.p)).join(", ")}</p></details></li>`).join("");
+  const many=[...types.values()].filter(g=>g.length>3);
+  list.filter(i=>types.get(i.type).length<4).forEach(i=>{if(!plantsToday.has(i.p))plantsToday.set(i.p,[]);plantsToday.get(i.p).push(i.type)});
+  const label=i=>i?"":day;   /* the day is written once, on its first row */
+  return [...plantsToday].map(([p,t],i)=>`<li>${plantRow(p,sentence(t),label(i))}</li>`).join("")+
+    many.map((g,i)=>`<li class="many"><details><summary><span class="prow-pic stack">${g.slice(0,3).map(i=>plantPic(i.p)).join("")}</span><span class="prow-text"><b>${g.length} växter</b><span>${escapeHtml(g[0].type)}</span></span><strong>${label(plantsToday.size+i)}</strong>${ICONS.chev}</summary><p>${g.map(i=>plantLink(i.p)).join(", ")}</p></details></li>`).join("");
 }
+/* Joins tasks into one sentence: "Vattna, ge näring" */
+function sentence(list){return list.map((t,i)=>i?t.charAt(0).toLowerCase()+t.slice(1):t).join(", ")}
 function agendaHtml(){
   const items=agendaItems();
   if(!items.length)return `<p class="muted" style="margin:0">Inget planerat de närmaste två veckorna.</p>`;
   const days=new Map();
   items.forEach(i=>{if(!days.has(i.n))days.set(i.n,[]);days.get(i.n).push(i)});
-  return `<div class="agenda">${[...days].map(([n,list])=>`<div class="ag-day"><h3>${dayLabel(n)}</h3><ul>${agendaRows(list)}</ul></div>`).join("")}</div>`;
+  return `<div class="agenda">${[...days].map(([n,list])=>`<ul class="ag-day" aria-label="${dayLabel(n)}">${agendaRows(list,dayLabel(n))}</ul>`).join("")}</div>`;
 }
 function leafMonths(){
   const now=new Date(),out=[];
@@ -62,10 +66,13 @@ function leafMonths(){
   }));
   return out;
 }
+/* Every new leaf is drawn as a leaf. With many plants the stacks would be too high, so then bars are used instead. */
+const LEAF_STACK=6;
 function monthBarsHtml(){
-  const ms=leafMonths(),max=Math.max(1,...ms.map(x=>x.n)),sum=ms.reduce((a,b)=>a+b.n,0);
-  if(!sum)return `<p class="muted" style="margin:0">Kryssa i "Ett nytt blad syns på bilden" när du lägger till bilder, så syns bladen här.</p>`;
-  return `<div class="mbars" role="img" aria-label="${ms.map(x=>`${MON[x.m]}: ${x.n}`).join(", ")}">${ms.map(x=>`<div><b>${x.n||""}</b><i style="height:${x.n?Math.max(6,Math.round(x.n/max*92)):2}px"${x.n?"":' class="zero"'}></i><span>${MON[x.m]}</span></div>`).join("")}</div>`;
+  const ms=leafMonths(),max=Math.max(1,...ms.map(x=>x.n));
+  if(!ms.some(x=>x.n))return `<p>Kryssa i "Ett nytt blad syns på bilden" när du lägger till bilder, så växer det blad här.</p>`;
+  const col=x=>max<=LEAF_STACK?"<i></i>".repeat(x.n):`${x.n?`<b>${x.n}</b>`:""}<i class="bar" style="height:${Math.round(x.n/max*92)}px"></i>`;
+  return `<div class="mbars"${max<=LEAF_STACK?` style="--max:${max}"`:""} role="img" aria-label="Nya blad per månad: ${ms.map(x=>`${MON[x.m]} ${x.n}`).join(", ")}">${ms.map(x=>`<div${max<=LEAF_STACK&&x.n?` style="--n:${x.n}"`:""}>${col(x)}<span>${MON[x.m]}</span></div>`).join("")}</div>`;
 }
 function rankingHtml(){
   const list=scope().filter(p=>!isSold(p)).map(p=>{
@@ -75,7 +82,7 @@ function rankingHtml(){
   if(!list.length)return "";
   return `<section class="sec"><div class="sec-head"><h2 class="display">Snabbast</h2></div>
     <p class="sec-sub">Dagar mellan nya blad, i snitt per växt</p>
-    ${(ui.open.rank?list:list.slice(0,RANK_ROWS)).map(x=>`<div class="fam-row">${plantLink(x.p)}<b>${plural(x.avg,"dag","dagar")}</b></div>`).join("")}
+    <div class="rank">${(ui.open.rank?list:list.slice(0,RANK_ROWS)).map(x=>plantRow(x.p,"",plural(x.avg,"dag","dagar"))).join("")}</div>
     ${list.length>RANK_ROWS?`<button class="link-btn" onclick="toggleOpen('rank')">${ui.open.rank?"Visa färre":`Visa alla ${list.length}`}</button>`:""}</section>`;
 }
 /* How quickly cuttings root in different media */
@@ -121,7 +128,7 @@ function paintShortcuts(root){
     b.onclick=()=>[...root.querySelectorAll(".sec h2")].find(x=>x.textContent===b.textContent).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
     nav.append(b);
   });
-  root.querySelector(".kpis").after(nav);
+  root.querySelector(".leaf-year").after(nav);
 }
 function renderStats(root){
   const pool=scope(),mine=pool.filter(p=>!isSold(p));
@@ -134,19 +141,16 @@ function renderStats(root){
     leafYear+=ph.filter(x=>x.newLeaf&&x.date>yearAgo).length;
     gaps.push(...leafIntervalList(ph).filter(v=>v>0));
   });
-  const kpi=[[mine.length,mine.length===1?"växt":"växter"],[leafYear,`${leafYear===1?"nytt":"nya"} blad på ett år`],
-    [photos,photos===1?"bild":"bilder"],[gaps.length?Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length):"–","dagar mellan blad"]];
-  root.innerHTML=`<header class="mast">
-    ${topRowHtml()}
-    <h1 class="display one">Översikt</h1>
-    <p>${GROUPS[activeGroup].name}</p>
-  </header>
+  const facts=[[mine.length,mine.length===1?"växt":"växter"],[photos,photos===1?"bild":"bilder"]];
+  if(gaps.length)facts.push([Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length),"dagar mellan blad"]);
+  root.innerHTML=`${mastHtml("Översikt")}
   ${tabsHtml("stats")}
-  <div class="kpis">${kpi.map(k=>`<div><strong class="display">${k[0]}</strong><span>${k[1]}</span></div>`).join("")}</div>
-  ${yearReviewHtml()}
+  <section class="leaf-year"><h2><strong class="display">${leafYear}</strong> ${leafYear===1?"nytt":"nya"} blad på ett år</h2>
+    ${monthBarsHtml()}
+    <dl class="kpis">${facts.map(k=>`<div><dt>${k[1]}</dt><dd class="display">${k[0]}</dd></div>`).join("")}</dl></section>
   <section class="sec"><div class="sec-head"><h2 class="display">Kommande</h2><span class="count">två veckor</span></div>${agendaHtml()}</section>
   ${placesHtml()}
-  <section class="sec"><div class="sec-head"><h2 class="display">Nya blad</h2><span class="count">per månad</span></div>${monthBarsHtml()}</section>
+  ${yearReviewHtml()}
   ${compareGrowthHtml()}
   ${rankingHtml()}
   ${rootingHtml()}

@@ -13,22 +13,18 @@ html[data-theme=dark]{
   --on-lime:#0F3D2C;
   --line:#2F4036;
   --danger:#F39A86;
+  --wait:#22312A;
   --water-soft:#132C3B;
   --water-deep:#8CC8F0;
   --cmp1:#1F8659;--cmp2:#F0559F;--cmp3:#4A9FE0;--cmp4:#D98A1E;
 }
-html[data-theme=dark] :is(.leafmark,.back,.lnk,.link-btn,.compare-btn,.sale-price,.sale-btn,.due-btn.ghost,.rg-labels .rg-zone,.rg-verdict strong,.gswitch,.water-card,.gc-sum strong,.kpis strong,.chip.sold){color:var(--leaf-text)}
+html[data-theme=dark] :is(.leafmark,.back,.lnk,.link-btn,.compare-btn,.sale-price,.sale-btn,.due-btn.ghost,.rg-labels .rg-zone,.rg-verdict strong,.gswitch,.gc-sum strong,.chip.sold){color:var(--leaf-text)}
 html[data-theme=dark] :is(.link-btn.danger,.menu-danger){color:var(--danger)}
 html[data-theme=dark] .fold summary .chev{stroke:var(--leaf-text)}
 html[data-theme=dark] :is(.fallback,.hero.empty,.next-leaf) .leafmark{color:var(--lime)}
 
 /* Text on lime stays dark */
-html[data-theme=dark] :is(.chip.lime,.tab.on i,.install .due-btn,.update .due-btn){color:var(--on-lime)}
-html[data-theme=dark] .due-row{background:#33451A;color:var(--ink)}
-html[data-theme=dark] .due-row.feed{background:#1D3A2B}
-html[data-theme=dark] .due-row.backup{background:var(--paper)}
-html[data-theme=dark] .due-row .due-btn:not(.ghost){background:var(--lime);color:var(--on-lime)}
-html[data-theme=dark] :is(.install,.update) .due-btn.ghost{color:#fff}
+html[data-theme=dark] :is(.chip.lime,.tab.on i,.update .due-btn){color:var(--on-lime)}
 
 /* Surfaces that are white or pale green in the light theme */
 html[data-theme=dark] :is(input[type=text],input[type=date],input[type=number],input[type=search],select,textarea,.check-row,.drop,.cut-log,.cut-select){background:var(--ground);color:var(--ink)}
@@ -41,7 +37,6 @@ html[data-theme=dark] .tab:not(.on) i{background:rgba(233,241,232,.14)}
 html[data-theme=dark] .chip.line{background:rgba(13,22,17,.86);color:var(--leaf-text)}
 html[data-theme=dark] .menu-item:active{background:var(--raised)}
 html[data-theme=dark] .due-btn.ghost{box-shadow:inset 0 0 0 1.5px rgba(189,229,204,.45)}
-html[data-theme=dark] .water-card.empty{background:#43211A}
 html[data-theme=dark] .water-card.empty strong{color:var(--danger)}
 html[data-theme=dark] :is(.gc-tip,.update,.toast){background:#33463B;color:#fff}
 html[data-theme=dark] .dock{background:#16382A}
@@ -55,11 +50,17 @@ html[data-theme=dark] .rg-track .rg-zone.fast{background:#4A5C27}
 html[data-theme=dark] .rg-track .rg-zone.norm{background:#A9C63B}
 html[data-theme=dark] .rg-track .rg-zone.big{background:#7FA52A}
 html[data-theme=dark] :is(.mk.leaf,.thumb i,.rg-mk,.rg-legend i){border-color:#0F3D2C}
-html[data-theme=dark] :is(.ev,.ag-day li) :is(.dot,i){--leaf:#58B98A}
+html[data-theme=dark] .ev .dot{--leaf:#58B98A}
 html[data-theme=dark] .wd-btn{background:rgba(23,35,28,.94)}
 html[data-theme=dark] .wd-bg{fill:rgba(233,241,232,.16)}
 html[data-theme=dark] .unset .wd-bg{fill:rgba(233,241,232,.08)}
 html[data-theme=dark] #cameraDialog{background:#000}
-html[data-theme=dark] :is(.issue-card,.due-row.issue){background:#43211A}
 html[data-theme=dark] .issue-card h3{color:#FFC2B4}
-html[data-theme=dark] :is(.ev.issue .dot,.ag-day li.issue i){background:#E5765F}
+html[data-theme=dark] :is(.ev.issue .dot,.tab .dot){background:#E5765F}
+
+/* Version 3 components */
+html[data-theme=dark] .edit-grid .check-row:has(input:checked){background:var(--leaf);color:#fff}
+html[data-theme=dark] .leaf-year{background:#14402F}
+html[data-theme=dark] .tools-row select.sort{color:transparent;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23BDE5CC' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5v14M8 19l-3.2-3.2M8 19l3.2-3.2M16 19V5M16 5l-3.2 3.2M16 5l3.2 3.2'/%3E%3C/svg%3E")!important}
+html[data-theme=dark] .tools-row select.sort.on{background-color:#4A5C27;border-color:#4A5C27}
+html[data-theme=dark] .water-card{color:var(--ink)}

@@ -12,8 +12,8 @@ function installHtml(){
     ?"Hemskärmsappen har ett eget minne. Spara därför en backup här först och återställ den där."
     :"Gör det innan du återställer din backup, för hemskärmsappen har ett eget minne.";
   const how=installEvent?"":"Tryck på dela-knappen i webbläsaren och välj Lägg till på hemskärmen. ";
-  return `<section class="install"><strong>Lägg appen på hemskärmen</strong><span>${how}${move}</span>
-    <div>${installEvent?'<button class="due-btn" onclick="installApp()">Installera</button>':""}<button class="due-btn ghost" onclick="hideInstall()">Dölj</button></div></section>`;
+  return `<details class="install"${plants.length?"":" open"}><summary><strong>Lägg appen på hemskärmen</strong>${ICONS.chev}</summary><p>${how}${move}</p>
+    <div class="due-btns">${installEvent?'<button class="due-btn" onclick="installApp()">Installera</button>':""}<button class="due-btn ghost" onclick="hideInstall()">Dölj</button></div></details>`;
 }
 async function installApp(){
   if(!installEvent)return;
@@ -32,7 +32,7 @@ function backupRowHtml(){
   if(days!==null&&days<BACKUP_EVERY)return "";
   const s=lsGet(BACKUP_SNOOZE);
   if(s&&s>today())return "";
-  return `<div class="due-row backup"><div><strong>Dags för backup</strong><span>${days===null?`${plural(n,"bild","bilder")} finns bara i den här telefonen`:`Senaste är ${days} dagar gammal`}</span></div><div class="due-btns"><button class="due-btn" onclick="openBackupDialog()">Backup</button><button class="due-btn ghost" onclick="snoozeBackup()">Senare</button></div></div>`;
+  return dueCard("backup",{title:"Dags för backup",sub:days===null?`${plural(n,"bild","bilder")} finns bara i den här telefonen`:`Senaste är ${days} dagar gammal`,done:["Backup","openBackupDialog()"],later:["Senare","snoozeBackup()"]});
 }
 function snoozeBackup(){lsSet(BACKUP_SNOOZE,plusDays(today(),3));render();toast("Vi påminner igen om 3 dagar")}
 async function protectStorage(){

@@ -126,8 +126,8 @@ function waterDue(p){
 }
 function waterDueRow(p,i){
   const over=-i.daysLeft;
-  const sub=(over>0?`${plural(over,"dag","dagar")} över tiden`:"Droppen är tom")+` · senast vattnad ${dm(i.last)}`;
-  return `<div class="due-row water"><div><strong>Vattna ${escapeHtml(p.name)}</strong><span>${sub}</span></div><div class="due-btns"><button class="due-btn" onclick="waterNow('${p.id}')">Vattnad</button><button class="due-btn ghost" onclick="snoozeWater('${p.id}')">Senare</button></div></div>`;
+  return dueCard("water",{list:[p],title:`Vattna ${escapeHtml(p.name)}`,sub:`${over>0?`${plural(over,"dag","dagar")} över tiden`:"Droppen är tom"}, senast ${dm(i.last)}`,
+    done:["Vattnad",`waterNow('${p.id}')`],later:["Senare",`snoozeWater('${p.id}')`]});
 }
 function logWater(p){
   p.water.log=[...new Set([...(p.water.log||[]),today()])].sort().slice(-WATER_LOG_MAX);
@@ -136,12 +136,13 @@ function logWater(p){
 async function waterNow(id){
   const p=plants.find(x=>x.id===id);
   if(!p||!p.water)return;
+  const had=(p.water.log||[]).includes(today()),snooze=p.water.snooze||null;
   logWater(p);
   await put(p);
   if($("waterDialog").open)$("waterDialog").close();
   render();
   const i=waterInfo(p);
-  toast(i?`${p.name} vattnad. Nästa gång ${waterWhen(i)}`:`${p.name} vattnad`);
+  toast(i?`${p.name} vattnad. Nästa gång ${waterWhen(i)}`:`${p.name} vattnad`,had?null:{label:"Ångra",run:()=>undoOn(id,q=>{if(q.water){q.water.log=q.water.log.filter(x=>x!==today());q.water.snooze=snooze}},"Vattningen är ångrad")});
 }
 async function snoozeWater(id){
   const p=plants.find(x=>x.id===id);

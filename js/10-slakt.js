@@ -94,7 +94,7 @@ function openCuttingDialog(id,startTracking=false){
   cutDraftLogs=(c?c.logs||[]:[]).map(x=>({...x}));
   $("cutLogDate").value=today();
   $("cutLogRoots").value="";
-  $("cutDialogTitle").textContent="✂️ "+p.name;
+  $("cutDialogTitle").textContent=p.name;
   syncCutFields();
   renderCutLogs();
   $("cuttingDialog").showModal();

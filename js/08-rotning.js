@@ -35,7 +35,8 @@ function rootDue(p){
 }
 function rootDueRow(p,i){
   const med=i.medium?` i ${escapeHtml(i.medium.toLowerCase())}`:"";
-  return `<div class="due-row"><div><strong>Titta efter rötter på ${escapeHtml(p.name)}</strong><span>Dag ${i.days}${med}. Rötter brukar komma efter ${rootWeeks(i.w)}</span></div><div class="due-btns"><button class="due-btn" onclick="markRoots('${p.id}')">Rötter finns</button><button class="due-btn ghost" onclick="snoozeRoots('${p.id}')">Inte än</button></div></div>`;
+  return dueCard("root",{list:[p],title:currentPlant()?"Syns det rötter?":`Rötter på ${escapeHtml(p.name)}?`,sub:`Dag ${i.days}${med}, vanligt är ${rootWeeks(i.w)}`,
+    done:["Rötter finns",`markRoots('${p.id}')`],later:["Inte än",`snoozeRoots('${p.id}')`]});
 }
 async function markRoots(id){
   const p=plants.find(x=>x.id===id);
@@ -45,7 +46,7 @@ async function markRoots(id){
   await put(p);
   render();
   const ci=cuttingInfo(p);
-  toast(`Första rötterna efter ${plural(ci.firstRootDay,"dag","dagar")}. ${cap(SPEED_TXT[rootSpeed(ci.firstRootDay,rootWindow(ci.medium))])}.`);
+  toast(`Första rötterna efter ${plural(ci.firstRootDay,"dag","dagar")}, ${SPEED_TXT[rootSpeed(ci.firstRootDay,rootWindow(ci.medium))]}`,{label:"Ångra",run:()=>undoRoots(id)});
 }
 async function undoRoots(id){
   const p=plants.find(x=>x.id===id);

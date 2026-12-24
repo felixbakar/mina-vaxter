@@ -19,7 +19,7 @@ function renderDock(){
       <button class="dk" onclick="openBackupDialog()">${ICONS.save}<span>Backup</span></button>`;
   }else{
     d.style.display="";
-    d.innerHTML=`<a class="dk" href="#/" onclick="go('home');return false">${ICONS.grid}<span>Alla växter</span></a>
+    d.innerHTML=`<a class="dk" href="#/" onclick="backToList();return false">${ICONS.grid}<span>Alla växter</span></a>
       <button class="dk main" onclick="openPhotoDialog(view)">${ICONS.camera}<span>Ny bild</span></button>
       <button class="dk" id="dkMore" aria-haspopup="true" onclick="toggleMenu(event)">${ICONS.more}<span>Mer</span></button>`;
   }
@@ -28,32 +28,31 @@ function renderMenu(){
   const m=$("plantMenu");
   const cp=currentPlant();
   if(!cp){m.innerHTML="";return}
-  const item=(label,action,cls="")=>`<button class="menu-item${cls}" onclick="closeMenu();${action}">${label}</button>`;
-  const sale=isSold(cp)?[item("Till salu igen","unsell(view)")]
-    :isForSale(cp)?[item("Markera som såld","markSold(view)"),item("Ändra försäljning","openSaleDialog(view)")]
-    :[item("Sätt till salu","openSaleDialog(view)")];
+  const item=(icon,label,action,cls="")=>`<button class="menu-item${cls}" onclick="closeMenu();${action}">${ic(icon)}${label}</button>`;
+  const sale=isSold(cp)?[item("tag","Till salu igen","unsell(view)")]
+    :isForSale(cp)?[item("check","Markera som såld","markSold(view)"),item("tag","Ändra försäljning","openSaleDialog(view)")]
+    :[item("tag","Sätt till salu","openSaleDialog(view)")];
   const other=GROUPS[groupOf(cp)==="other"?"monstera":"other"].name;
   const groups=[
     ["Skötsel",[
-      item("Dokumentera","openDocumentationDialog(view)"),
-      waterAllowed(cp)?item("Vattning","openWaterDialog(view)"):"",
-      item("Näring","openFeedDialog(view)"),
-      item("Problem","openIssueDialog(view)"),
-      item("Ny rotbild","openPhotoDialog(view,true)")]],
+      item("doc","Dokumentera","openDocumentationDialog(view)"),
+      waterAllowed(cp)?item("water","Vattning","openWaterDialog(view)"):"",
+      item("feed","Näring","openFeedDialog(view)"),
+      item("bug","Problem","openIssueDialog(view)"),
+      item("root","Ny rotbild","openPhotoDialog(view,true)")]],
     ["Sticklingar",[
-      item("Nya sticklingar","openSplitDialog(view)"),
-      item("Stickling och släkt","openCuttingDialog(view)")]],
+      item("cutting","Nya sticklingar","openSplitDialog(view)"),
+      item("tree","Stickling och släkt","openCuttingDialog(view)")]],
     ["Dela och sälj",[
       ...sale,
-      mainPhotos(cp).length>1?item("Gör film","openFilmDialog(view)"):"",
-      `<button class="menu-item" onclick="exportPlant(view)">Spara som fil</button>`]],
+      mainPhotos(cp).length>1?item("film","Gör film","openFilmDialog(view)"):"",
+      `<button class="menu-item" onclick="exportPlant(view)">${ic("file")}Spara som fil</button>`]],
     ["Växten",[
-      item("Växtkort","openInfoDialog(view)"),
-      item("Växtprofil","$('profile').scrollIntoView({behavior:'smooth'})"),
-      item(cp.remind===false?"Slå på påminnelse":"Stäng av påminnelse","toggleRemind(view)"),
-      item(`Flytta till ${other}`,"movePlant(view)"),
-      item("Byt namn","renamePlant(view)"),
-      item("Ta bort växt","deletePlant(view)"," menu-danger")]]
+      item("card","Växtkort","openInfoDialog(view)"),
+      item("bell",cp.remind===false?"Slå på påminnelse":"Stäng av påminnelse","toggleRemind(view)"),
+      item("move",`Flytta till ${other}`,"movePlant(view)"),
+      item("pencil","Byt namn","renamePlant(view)"),
+      item("trash","Ta bort växt","deletePlant(view)"," menu-danger")]]
   ];
   m.innerHTML=groups.map(([title,items])=>`<section><h3>${title}</h3><div class="menu-grid">${items.join("")}</div></section>`).join("");
 }

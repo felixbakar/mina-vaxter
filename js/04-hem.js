@@ -3,7 +3,8 @@ function render(){
   const root=$("app");
   stopPlay();
   view=normView(view);
-  const keep=window.scrollY;
+  const keep=window.scrollY,rows=[".due",".filters",".metric-row"];
+  const sideways=lastView===view?rows.map(s=>(document.querySelector(s)||{}).scrollLeft||0):[];
   if(view==="home")renderHome(root);
   else if(view==="sale")renderSale(root);
   else if(view==="stats")renderStats(root);
@@ -11,12 +12,20 @@ function render(){
   renderDock();
   renderMenu();
   if(lastView===view)window.scrollTo(0,keep);
+  rows.forEach((s,i)=>{const el=document.querySelector(s);if(el&&sideways[i])el.scrollLeft=sideways[i]});
   lastView=view;
 }
 
-/* ───────── Weekly reminder: new photo after 7 days ───────── */
-const REMIND_DAYS=7,DUE_SHOWN=3;
-/* Two or more reminders of the same kind share one row, which can be opened to handle them one at a time */
+/* ───────── Reminders ───────── */
+const REMIND_DAYS=7;
+const DUE_ICONS={water:"water",feed:"feed",photo:"camera",root:"root",issue:"bug",backup:"save"};
+/* One reminder. done and later are [label, code]. In the plant view the photo is left out, since it is already on the page. */
+function dueCard(kind,{list=[],title,sub,done,later}){
+  const pics=currentPlant()?"":list.slice(0,3).map(plantPic).join("");
+  return `<article class="due-row ${kind}"><div class="due-top"><div class="due-pic${pics?" n"+Math.min(3,list.length):""}">${pics}<i>${ic(DUE_ICONS[kind])}</i></div><div class="due-text"><strong>${title}</strong><span>${sub}</span></div></div>
+    <div class="due-btns"><button class="due-btn" onclick="${done[1]}">${done[0]}</button>${later?`<button class="due-btn ghost" onclick="${later[1]}">${later[0]}</button>`:""}</div></article>`;
+}
+/* Two or more reminders of the same kind share one card, which can be opened to handle them one at a time */
 const DUE_GROUPS={
   water:{title:"växter behöver vatten",button:"Alla vattnade",run:"careAllDue('water')",row:x=>waterDueRow(x.p,x.i)},
   feed:{title:"växter behöver näring",button:"Alla gödslade",run:"careAllDue('feed')",row:x=>feedDueRow(x.p,x.i)},
@@ -26,11 +35,19 @@ function groupedDue(kind,list){
   const g=DUE_GROUPS[kind],open=!!ui.open["due_"+kind];
   if(list.length<2)return list.map(g.row);
   const more=list.length-3,mix=kind==="feed"&&dose?`. Blanda ${doseText()}`:"";
-  return [`<div class="due-row ${kind}"><div><strong>${list.length} ${g.title}</strong><span>${escapeHtml(list.slice(0,3).map(x=>x.p.name).join(", "))}${more>0?` och ${more} till`:""}${mix}</span></div>
-    <div class="due-btns"><button class="due-btn" onclick="${g.run}">${g.button}</button><button class="due-btn ghost" onclick="toggleOpen('due_${kind}')">${open?"Dölj":"En i taget"}</button></div></div>`,
-    ...(open?list.map(g.row):[])];
+  return [dueCard(kind,{list:list.map(x=>x.p),title:`${list.length} ${g.title}`,sub:escapeHtml(list.slice(0,3).map(x=>x.p.name).join(", "))+(more>0?` och ${more} till`:"")+mix,
+    done:[g.button,g.run],later:[open?"Dölj":"En i taget",`toggleOpen('due_${kind}')`]}),...(open?list.map(g.row):[])];
 }
-function toggleDue(){ui.open.due=!ui.open.due;render()}
+/* The section at the top of the collection. With nothing to do it says what comes next instead. */
+function todoHtml(cards,many){
+  let body;
+  if(cards.length)body=`<div class="due${cards.length===1?" one":""}" role="group" aria-label="Påminnelser" tabindex="0">${cards.join("")}</div>`;
+  else{
+    const next=agendaItems().find(i=>i.cls!=="leaf");
+    body=`<p class="todo-none">${ic("check")}<span>Inget att göra idag.${next?` Näst på tur är ${escapeHtml(next.p.name)}, ${escapeHtml(next.type.charAt(0).toLowerCase()+next.type.slice(1))} ${dayLabel(next.n).toLowerCase()}.`:""}</span></p>`;
+  }
+  return `<section class="todo"><div class="sec-head"><h2 class="display">Att göra${cards.length?` <small>${cards.length}</small>`:""}</h2>${many?`<button class="link-btn" onclick="openBulkDialog()">Logga flera</button>`:""}</div>${body}</section>`;
+}
 function reminderInfo(p){
   if(p.remind===false||isSold(p))return null;
   const dates=(p.photos||[]).map(x=>x.date).filter(Boolean).sort();
@@ -44,7 +61,7 @@ function dueRow(p,i){
   const sub=i.hasPhoto
     ? `Senaste bilden är ${plural(i.days,"dag","dagar")} gammal`
     : `Ingen bild ännu. Växten skapades för ${plural(i.days,"dag","dagar")} sedan`;
-  return `<div class="due-row"><div><strong>Ny bild för ${escapeHtml(p.name)}</strong><span>${sub}</span></div><button class="due-btn" onclick="openPhotoDialog('${p.id}')">Ta bild</button></div>`;
+  return dueCard("photo",{list:[p],title:`Ny bild för ${escapeHtml(p.name)}`,sub,done:["Ta bild",`openPhotoDialog('${p.id}')`]});
 }
 async function toggleRemind(id){
   const p=plants.find(x=>x.id===id);
@@ -55,23 +72,23 @@ async function toggleRemind(id){
   toast(p.remind===false?"Påminnelsen är avstängd för den här växten":"Påminnelsen är på igen");
 }
 
+/* At most two labels, the most important first, so that the plant itself stays visible */
+function tileChips(p){
+  const ci=cuttingInfo(p),out=activeIssues(p).slice(0,1).map(i=>`<span class="chip issue">${escapeHtml(i.type)}</span>`);
+  if(isForSale(p))out.push(`<span class="chip sale">${p.sale.price!=null?kr(p.sale.price):"Till salu"}</span>`);
+  if(activePending(p))out.push('<span class="chip glow">Blad på väg</span>');
+  if(ci&&!ci.potted)out.push(`<span class="chip line">${ci.firstRootDay===null?"Rotar sig":"Har rötter"}, dag ${ci.days}</span>`);
+  return out.slice(0,2).join("");
+}
 function tileHtml(p){
-  const photos=mainPhotos(p),latest=photos[photos.length-1];
-  const leafN=photos.filter(x=>x.newLeaf).length;
-  const pend=activePending(p);
-  const ci=cuttingInfo(p);
+  const photos=mainPhotos(p),latest=photos[photos.length-1],leafN=photos.filter(x=>x.newLeaf).length;
   const q=(ui.q||"").trim().toLowerCase(),hit=q&&searchHit(p,q),note=hit&&hit.note?snippet(hit.note,q):"";
-  const chips=activeIssues(p).slice(0,2).map(i=>`<span class="chip issue">${escapeHtml(i.type)}</span>`);
-  if(isForSale(p))chips.push(`<span class="chip sale">Till salu${p.sale.price!=null?" · "+kr(p.sale.price):""}</span>`);
-  if(pend)chips.push('<span class="chip glow">Blad på väg</span>');
-  if(leafN)chips.push(`<span class="chip lime">${plural(leafN,"nytt blad","nya blad")}</span>`);
-  if(ci)chips.push(`<span class="chip line">${ci.potted?"Planterad":"Stickling, dag "+ci.days}</span>`);
-  const sub=latest?`${plural(photos.length,"bild","bilder")} · ${shortDate(latest.date)}`:"Inga bilder ännu";
+  const sub=latest?`${leafN?plural(leafN,"nytt blad","nya blad"):plural(photos.length,"bild","bilder")}, ${dm(latest.date)}`:"Inga bilder ännu";
   const pic=latest
     ? `<img src="${imgSrc(latest)}" data-pid="${latest.id}" alt="Senaste bilden av ${escapeHtml(p.name)}" loading="lazy">`
-    : `<div class="fallback">${leafmark()}</div>`;
-  return `<a class="tile" href="#/p/${encodeURIComponent(p.id)}" onclick="go('${p.id}');return false">
-    <div class="tile-photo">${pic}<div class="tile-chips">${chips.join("")}</div>${waterChipHtml(p,"")}</div>
+    : `<div class="fallback">${groupMark()}</div>`;
+  return `<a class="tile" data-id="${p.id}" href="#/p/${encodeURIComponent(p.id)}" onclick="openTile('${p.id}');return false">
+    <div class="tile-photo${latest?"":" empty"}">${pic}<div class="tile-chips">${tileChips(p)}</div>${waterChipHtml(p,"")}</div>
     <h2 class="tile-name display">${escapeHtml(p.name)}</h2>
     <p class="tile-sub">${note?`”${escapeHtml(note)}”`:sub}</p>
   </a>`;
@@ -94,32 +111,18 @@ function renderHome(root){
     return;
   }
   const mine=pool.filter(p=>!isSold(p));
-  const total=mine.reduce((n,p)=>n+mainPhotos(p).length,0);
   const due=mine.map(p=>({p,i:reminderInfo(p)})).filter(x=>x.i).sort((a,b)=>b.i.days-a.i.days);
   const rdue=mine.map(p=>({p,i:rootDue(p)})).filter(x=>x.i).sort((a,b)=>b.i.days-a.i.days);
   const wdue=mine.map(p=>({p,i:waterDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
   const fdue=mine.map(p=>({p,i:feedDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
   const idue=mine.flatMap(p=>issuesDue(p).map(i=>({p,i})));
-  const dueRows=[...idue.map(x=>issueDueRow(x.p,x.i)),...groupedDue("water",wdue),...rdue.map(x=>rootDueRow(x.p,x.i)),...groupedDue("feed",fdue),...groupedDue("photo",due)];
-  const backupRow=backupRowHtml();
-  if(backupRow)dueRows.push(backupRow);
-  /* Collapse long reminder lists so that the collection is not pushed far down. A single extra row is shown instead of hidden. */
-  const opened=Object.keys(DUE_GROUPS).some(k=>ui.open["due_"+k]);
-  const few=ui.open.due||opened||dueRows.length<=DUE_SHOWN+1?dueRows:dueRows.slice(0,DUE_SHOWN);
-  const moreDue=dueRows.length>DUE_SHOWN+1&&!opened?`<button class="link-btn due-more" onclick="toggleDue()">${ui.open.due?"Visa färre":`Visa alla ${dueRows.length} påminnelser`}</button>`:"";
-  const dueHtml=dueRows.length?`<section class="due" aria-label="Påminnelser">${few.join("")}${moreDue}</section>`:"";
+  const cards=[...idue.map(x=>issueDueRow(x.p,x.i)),...groupedDue("water",wdue),...rdue.map(x=>rootDueRow(x.p,x.i)),...groupedDue("feed",fdue),...groupedDue("photo",due)];
+  const backup=backupRowHtml();
+  if(backup)cards.splice(Math.min(1,cards.length),0,backup);   /* second, so that it is visible without swiping past everything else */
   const body=mine.length
-    ? `${toolsHtml(mine)}<div id="gridWrap">${gridHtml(mine)}</div>`
-    : `<section class="sale-empty"><strong>Alla dina växter är sålda.</strong>De ligger kvar under Till salu, och du kan lägga till en ny växt med knappen nedan.</section>`;
-  root.innerHTML=`<header class="mast">
-    ${topRowHtml()}
-    <h1 class="display">${groupTitle()}</h1>
-    <p>${plural(mine.length,"växt","växter")} · ${plural(total,"bild","bilder")}</p>
-  </header>
-  ${tabsHtml("home")}
-  ${installHtml()}
-  ${dueHtml}
-  ${body}`;
+    ? `${todoHtml(cards,mine.length>1)}${toolsHtml(mine)}<div id="gridWrap">${gridHtml(mine)}</div>`
+    : `${cards.length?todoHtml(cards,false):""}<section class="sale-empty"><strong>Alla dina växter är sålda.</strong>De ligger kvar under Till salu, och du kan lägga till en ny växt med knappen nedan.</section>`;
+  root.innerHTML=`${mastHtml(groupTitle())}${tabsHtml("home")}${installHtml()}${body}`;
 }
 
 /* ───────── Search, sort and filter the collection ───────── */
@@ -182,9 +185,8 @@ function toolsHtml(mine){
   if(!opts.some(o=>o[0]===(ui.filter||"")))ui.filter="";
   const cur=savedSort();
   return `<div class="tools">
-    <input type="search" id="plantSearch" placeholder="Sök växt, plats eller anteckning" aria-label="Sök bland växterna" autocomplete="off" value="${escapeHtml(ui.q||"")}" oninput="setSearch(this.value)">
-    <div class="tools-row"><select aria-label="Sortera" onchange="setSort(this.value)">${SORTS.map(s=>`<option value="${s[0]}"${s[0]===cur?" selected":""}>${s[1]}</option>`).join("")}</select>
-    <button class="compare-btn" onclick="openBulkDialog()">Logga flera</button></div>
+    <div class="tools-row"><label class="search">${ic("search")}<input type="search" id="plantSearch" placeholder="Sök växt eller anteckning" aria-label="Sök bland växterna" autocomplete="off" value="${escapeHtml(ui.q||"")}" oninput="setSearch(this.value)"></label>
+    <select class="sort${cur==="egen"?"":" on"}" aria-label="Sortera" title="Sortera" onchange="setSort(this.value);this.classList.toggle('on',this.value!=='egen')">${SORTS.map(s=>`<option value="${s[0]}"${s[0]===cur?" selected":""}>${s[1]}</option>`).join("")}</select></div>
     ${opts.length>1?`<div class="filters" role="group" aria-label="Filter">${opts.map(o=>`<button class="preset${o[0]===(ui.filter||"")?" on":""}" aria-pressed="${o[0]===(ui.filter||"")}" data-f="${escapeHtml(o[0])}" onclick="setFilter(this.dataset.f)">${escapeHtml(o[1])}</button>`).join("")}</div>`:""}
   </div>`;
 }

@@ -19,10 +19,45 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/plus.css">
+<link rel="stylesheet" href="css/layout.css">
 <link rel="stylesheet" href="css/dark.css">
 <script src="js/00-tema.js"></script>
 </head>
 <body>
+<!-- One icon set for the whole app, drawn in the same line style as the navigation bar -->
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-water" viewBox="0 0 24 24"><path d="M12 3.5S5.5 10.6 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.6 12 3.5 12 3.5Z"/><path d="M8.9 14.6c-.1 1.7.7 3 2.1 3.6"/></symbol>
+  <symbol id="i-feed" viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.3 3.5v3.8L7 11.2v7.8A1.8 1.8 0 0 0 8.8 20.8h6.4A1.8 1.8 0 0 0 17 19v-7.8l-3.3-3.9V3.5"/><path d="M12 17.8v-1.6c0-1.7 1-2.7 2.7-2.7 0 1.7-1 2.7-2.7 2.7ZM12 16.8c0-1.2-.8-2-2.3-2"/></symbol>
+  <symbol id="i-pot" viewBox="0 0 24 24"><path d="M12 12.5V8.5M12 10.5C12 7.3 9.8 5.5 6.5 5.5c0 3.2 2.2 5 5.5 5ZM12 8.5c0-2.8 1.9-4.5 5-4.5 0 2.8-1.9 4.5-5 4.5ZM5.8 12.5h12.4l-1.5 8H7.3Z"/></symbol>
+  <symbol id="i-scissors" viewBox="0 0 24 24"><path d="M8.7 8.2 20 18.5M8.7 15.8 20 5.5"/><circle cx="6.4" cy="6.4" r="2.7"/><circle cx="6.4" cy="17.6" r="2.7"/></symbol>
+  <symbol id="i-height" viewBox="0 0 24 24"><path d="M8 3.5h8v17H8zM8 7.8h3.6M8 12h5M8 16.2h3.6"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M12 20.5C5.8 17.8 3.6 12.4 6 7.6 7.6 4.6 10.8 4.8 12 7.3c1.2-2.5 4.4-2.7 6 .3 2.4 4.8.2 10.2-6 12.9ZM12 20.3V11.5M5.6 11.6l3 1M18.4 11.6l-3 1M7 15.6l2.4-.7M17 15.6l-2.4-.7"/></symbol>
+  <symbol id="i-shoot" viewBox="0 0 24 24"><path d="M12 20.5V10.8M12 14c0-3.6-2.4-5.7-6.3-5.7 0 3.6 2.4 5.7 6.3 5.7ZM12 10.8c0-3.4 2.3-5.4 6-5.4 0 3.4-2.3 5.4-6 5.4Z"/></symbol>
+  <symbol id="i-leafsize" viewBox="0 0 24 24"><path d="M12 14.5C7.9 12.7 6.5 9.2 8.1 6c1-2 3.1-1.9 3.9-.2.8-1.7 2.9-1.8 3.9.2 1.6 3.2.2 6.7-3.9 8.5ZM12 14.3V9M4 19h16M4 16.8v4.4M20 16.8v4.4"/></symbol>
+  <symbol id="i-light" viewBox="0 0 24 24"><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/><circle cx="12" cy="12" r="3.9"/></symbol>
+  <symbol id="i-humidity" viewBox="0 0 24 24"><path d="M9.2 4S4.7 9.2 4.7 12.8a4.5 4.5 0 0 0 9 0C13.7 9.2 9.2 4 9.2 4ZM16.7 12.3s-2.9 3.2-2.9 5.3a2.9 2.9 0 0 0 5.8 0c0-2.1-2.9-5.3-2.9-5.3Z"/></symbol>
+  <symbol id="i-temp" viewBox="0 0 24 24"><path d="M9.9 13.4V5.6a2.1 2.1 0 0 1 4.2 0v7.8a4 4 0 1 1-4.2 0ZM12 17.2V9.5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-gallery" viewBox="0 0 24 24"><path d="M4.5 5h15v14h-15zM4.5 16.2 9 11.7l4 4 2.4-2.4 4.1 4.1"/><circle cx="15.4" cy="9.2" r="1.4"/></symbol>
+  <symbol id="i-root" viewBox="0 0 24 24"><path d="M12 3.5v17M12 10.5c0 4.5-5.2 3.8-6.3 9.5M12 10.5c0 4.5 5.2 3.8 6.3 9.5M8.6 4.8 12 7.5l3.4-2.7"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><path d="M8 12.6a4 4 0 0 1 8 0v3.2a4 4 0 0 1-8 0ZM9.7 9.2 8 6M14.3 9.2 16 6M8 12.8H4.5M8 16.2l-3 2.6M16 12.8h3.5M16 16.2l3 2.6M12 8.6v11.2"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><path d="M4.5 5.5h15v13h-15zM8 10h4.5M8 14h8"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.5 3.8h7.6l3.9 3.9v12.5H6.5zM9.5 11.5h5M9.5 15.2h5"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4.5 12.4V4.8h7.6l7.6 7.6-7.6 7.6z"/><circle cx="8.6" cy="8.9" r="1.1"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><path d="M4 6h16v12H4zM10.3 9.4v5.2l4.3-2.6z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M12 4v10.5M8 11l4 4 4-4M5.5 19.5h13"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 7.2v4.3M12 11.5H6v5.3M12 11.5h6v5.3"/><circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="19" r="2.2"/></symbol>
+  <symbol id="i-cutting" viewBox="0 0 24 24"><path d="M12 20.5V9M12 12.5c0-3.5-2.4-5.5-6.2-5.5 0 3.5 2.4 5.5 6.2 5.5ZM12 9c0-3 2-4.8 5.2-4.8 0 3-2 4.8-5.2 4.8ZM8.5 20.5l7-3.5"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M4.5 8.5H18M14.5 5 18 8.5 14.5 12M19.5 15.5H6M9.5 12 6 15.5 9.5 19"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M7 16.8V11a5 5 0 0 1 10 0v5.8l1.5 1.5h-13zM10.5 21h3"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M5 19l1-4.2L15.8 5l3.2 3.2L9.2 18z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 13h8.4L17 7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.4 15.4 20 20"/><circle cx="10.8" cy="10.8" r="6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.6l4.2 4.2 8.8-9"/></symbol>
+  <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M6 20v-9.3a6 6 0 0 1 12 0V20l-2-1.7L14 20l-2-1.7L10 20l-2-1.7zM10 11v.4M14 11v.4"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M5 9.6A7.4 7.4 0 0 1 18.4 8M18.9 4.3V8.4h-4.1M19 14.4A7.4 7.4 0 0 1 5.6 16M5.1 19.7v-4.1h4.1"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></symbol>
+</svg>
 <main id="app"></main>
 <nav class="dock" id="dock" aria-label="Navigering"></nav>
 <div class="plant-menu" id="plantMenu"></div>
@@ -47,7 +82,7 @@
     <input id="plantName" type="text" placeholder="T.ex. Albo #1" maxlength="60" autocomplete="off">
     <label class="check-row">
       <input id="plantIsCutting" type="checkbox">
-      ✂️ Detta är en stickling
+      <svg class="ic" aria-hidden="true"><use href="#i-cutting"/></svg> Detta är en stickling
     </label>
     <div class="modal-actions">
       <button class="secondary" id="cancelPlant">Avbryt</button>
@@ -66,7 +101,7 @@
       <span>Tryck här för att välja från telefonen eller datorn</span>
       <input id="photoFile" type="file" accept="image/*">
     </label>
-    <button type="button" class="compare-btn" id="openCameraBtn" style="width:100%;margin-top:10px">📷 Ta bild med spöke-överlägg</button>
+    <button type="button" class="compare-btn" id="openCameraBtn" style="width:100%;margin-top:10px"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg> Ta bild med spöke-överlägg</button>
     <img id="preview" class="preview" alt="Förhandsvisning">
     <button type="button" class="link-btn" id="turnPhoto" hidden>Rotera bilden</button>
     <label for="photoDate">Datum</label>
@@ -74,15 +109,15 @@
 
     <label class="check-row">
       <input id="newLeafPending" type="checkbox">
-      🌱 Nytt blad på väg
+      <svg class="ic" aria-hidden="true"><use href="#i-shoot"/></svg> Nytt blad på väg
     </label>
     <label class="check-row">
       <input id="newLeaf" type="checkbox">
-      🍃 Ett nytt blad syns på bilden
+      <svg class="ic" aria-hidden="true"><use href="#i-leaf"/></svg> Ett nytt blad syns på bilden
     </label>
     <label class="check-row">
       <input id="rootPhoto" type="checkbox">
-      🌱 Detta är en rotbild
+      <svg class="ic" aria-hidden="true"><use href="#i-root"/></svg> Detta är en rotbild
     </label>
 
     <label for="photoNote">Anteckning (valfritt)</label>
@@ -146,10 +181,10 @@
 
     <label>Skötsel</label>
     <div class="edit-grid">
-      <label class="check-row"><input id="docWatered" type="checkbox"> 💧 Vattnad</label>
-      <label class="check-row"><input id="docFertilized" type="checkbox"> 🌱 Gödslad</label>
-      <label class="check-row"><input id="docRepotted" type="checkbox"> 🪴 Omplanterad</label>
-      <label class="check-row"><input id="docPruned" type="checkbox"> ✂️ Beskuren</label>
+      <label class="check-row"><input id="docWatered" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-water"/></svg> Vattnad</label>
+      <label class="check-row"><input id="docFertilized" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-feed"/></svg> Gödslad</label>
+      <label class="check-row"><input id="docRepotted" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-pot"/></svg> Omplanterad</label>
+      <label class="check-row"><input id="docPruned" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-scissors"/></svg> Beskuren</label>
     </div>
 
     <label>Skadat blad (valfritt)</label>
@@ -157,8 +192,8 @@
       <p class="dmg-hint">Fota ett skadat blad. Bilden visas bara här under Dokumentation, aldrig i tidslinjen.</p>
       <img id="docPreview" class="preview" alt="Förhandsvisning av skadat blad">
       <div class="dmg-actions">
-        <button type="button" class="compare-btn" id="docCamBtn">📷 Ta bild</button>
-        <label class="compare-btn dmg-pick" for="docFileInput">🖼️ Välj bild<input id="docFileInput" type="file" accept="image/*"></label>
+        <button type="button" class="compare-btn" id="docCamBtn"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg> Ta bild</button>
+        <label class="compare-btn dmg-pick" for="docFileInput"><svg class="ic" aria-hidden="true"><use href="#i-gallery"/></svg> Välj bild<input id="docFileInput" type="file" accept="image/*"></label>
       </div>
       <button type="button" class="link-btn danger" id="docPhotoClear" style="display:none">Ta bort bilden</button>
     </div>
@@ -167,6 +202,7 @@
     <input id="docNote" type="text" maxlength="300" placeholder="T.ex. nya bladet har börjat veckla ut sig">
 
     <div class="modal-actions">
+      <button class="secondary danger" id="docDelete" hidden>Ta bort</button>
       <button class="secondary" id="cancelDocumentation">Avbryt</button>
       <button class="primary" id="saveDocumentation">Spara dokumentation</button>
     </div>
@@ -205,7 +241,7 @@
     <select id="cutParent" class="cut-select"></select>
     <label class="check-row">
       <input id="cutTrack" type="checkbox">
-      ✂️ Följ rotning av stickling
+      <svg class="ic" aria-hidden="true"><use href="#i-root"/></svg> Följ rotning av stickling
     </label>
     <div id="cutFields" style="display:none">
       <label for="cutStart">Startdatum</label>
@@ -345,7 +381,7 @@
     <p class="water-hist" id="waterHist"></p>
     <button class="link-btn" id="waterUndo" style="display:none">Ångra senaste vattning</button>
     <div class="modal-actions">
-      <button class="secondary danger" id="waterOff" style="display:none">Stäng av vattning</button>
+      <button class="secondary danger" id="waterOff" style="display:none">Stäng av</button>
       <button class="secondary" id="waterCancel">Avbryt</button>
       <button class="primary" id="waterSave">Spara</button>
     </div>
@@ -448,10 +484,10 @@
     <input id="bulkDate" type="date">
     <label>Skötsel</label>
     <div class="edit-grid">
-      <label class="check-row"><input id="bulk_watered" type="checkbox"> 💧 Vattnad</label>
-      <label class="check-row"><input id="bulk_fertilized" type="checkbox"> 🌱 Gödslad</label>
-      <label class="check-row"><input id="bulk_repotted" type="checkbox"> 🪴 Omplanterad</label>
-      <label class="check-row"><input id="bulk_pruned" type="checkbox"> ✂️ Beskuren</label>
+      <label class="check-row"><input id="bulk_watered" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-water"/></svg> Vattnad</label>
+      <label class="check-row"><input id="bulk_fertilized" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-feed"/></svg> Gödslad</label>
+      <label class="check-row"><input id="bulk_repotted" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-pot"/></svg> Omplanterad</label>
+      <label class="check-row"><input id="bulk_pruned" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-scissors"/></svg> Beskuren</label>
     </div>
     <div class="reading-grid">
       <div><label for="bulkPpfd">PPFD</label><input id="bulkPpfd" type="number" min="0" step="1" inputmode="decimal"></div>
@@ -515,14 +551,14 @@
     </div>
     <div class="cam-panel">
       <div class="cam-slider" id="camSliderRow">
-        <span>👻</span>
+        <span><svg class="ic" aria-hidden="true"><use href="#i-ghost"/></svg></span>
         <input id="camOpacity" type="range" min="0" max="85" value="40" aria-label="Hur tydligt spöket syns">
         <span id="camOpacityVal">40%</span>
       </div>
       <div class="cam-buttons">
         <button type="button" class="cam-sec" id="camClose">Avbryt</button>
         <button type="button" class="cam-shutter" id="camShutter" aria-label="Ta bild"></button>
-        <button type="button" class="cam-sec" id="camFlip">🔄 Vänd</button>
+        <button type="button" class="cam-sec" id="camFlip"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg> Vänd</button>
       </div>
       <button type="button" class="cam-skip" id="camSkip" hidden>Hoppa över växten</button>
       <div class="cam-ref" id="camRefText"></div>

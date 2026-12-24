@@ -1,7 +1,7 @@
 /* Lets the app start without a network connection. All files are cached together, per version. */
 importScripts("version.js");
 const CACHE="vaxter-"+self.APP_VERSION,FONTS="vaxter-typsnitt";
-const FILES=["./","index.html","version.js","manifest.webmanifest","css/app.css","css/plus.css","css/dark.css","js/00-tema.js",
+const FILES=["./","index.html","version.js","manifest.webmanifest","css/app.css","css/plus.css","css/layout.css","css/dark.css","js/00-tema.js",
   "js/01-databas.js","js/02-bilder.js","js/03-navigering.js","js/04-hem.js","js/05-salu.js","js/06-vaxt.js",
   "js/07-meny.js","js/08-rotning.js","js/09-vattning.js","js/10-slakt.js","js/11-backup.js","js/12-kamera.js",
   "js/13-skotsel.js","js/14-tillvaxt.js","js/15-oversikt.js","js/16-film.js","js/17-papperskorg.js","js/18-app.js","js/19-platser.js","js/20-fotorunda.js","js/21-vaxtaret.js","js/22-halsa.js","js/23-onskelista.js","js/99-start.js",

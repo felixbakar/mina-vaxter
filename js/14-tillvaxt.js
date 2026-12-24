@@ -86,8 +86,8 @@ function forecastHtml(p){
 }
 function growthHtml(p){
   const avail=METRICS.map(m=>({m,pts:metricPoints(p,m.key)})).filter(x=>x.pts.length);
-  const fc=forecastHtml(p),li=lightHtml(p);
-  if(!avail.length&&!fc&&!li)return "";
+  const fc=forecastHtml(p),li=lightHtml(p),bars=leafBarsHtml(mainPhotos(p));
+  if(!avail.length&&!fc&&!li)return `<section class="sec" id="growth"><p class="tab-empty">Mät höjd, blad och ljus under Skötsel, så ritas kurvorna upp här. Kryssa i nya blad på bilderna så räknar appen ut när nästa kommer.</p></section>`;
   let body="";
   if(avail.length){
     const cur=avail.find(x=>x.m.key===ui.metric)||avail[0];
@@ -95,7 +95,7 @@ function growthHtml(p){
     body=`${tabs}<div class="gc-sum">${growthSummary(cur.m,cur.pts)}</div>
       ${cur.pts.length>1?growthChart(cur.m,cur.pts,{leafDates:mainPhotos(p).filter(x=>x.newLeaf).map(x=>x.date)}):`<p class="rg-note">Logga ${cur.m.label.toLowerCase()} en gång till så ritas kurvan upp.</p>`}`;
   }
-  return `<section class="sec" id="growth"><div class="sec-head"><h2 class="display">Tillväxt</h2></div>${fc}${body}${li}</section>`;
+  return `<section class="sec" id="growth">${fc}${body?`<div class="sec-head"><h2 class="display">Mätvärden</h2></div>${body}`:""}${bars}${li}</section>`;
 }
 function setMetric(k){ui.metric=k;repaintGrowth()}
 function repaintGrowth(){
