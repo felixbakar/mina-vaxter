@@ -17,10 +17,10 @@ const WATER_LOG_MAX=400;   /* more than a year, even for a plant that is watered
 let waterTarget=null;
 let dropSeq=0;
 /* The name on the photo. A long word (for example "Porslinsblomma") gets a size that fits on one line,
-   and a long name a size that fits on three, so that the name never covers the plant. */
+   and a long name a size that fits on three, so that the name never covers the plant. cqw is the width of the photo, which is narrower than the screen on a computer. */
 function longNameStyle(name){
   const text=String(name||""),word=Math.max(0,...text.split(/\s+/).map(w=>w.length)),sizes=[];
-  if(word>9)sizes.push(`max(26px,min(15vw,calc((100vw - 48px) / ${(word*0.56).toFixed(2)})))`);
+  if(word>9)sizes.push(`max(26px,min(15cqw,calc((100cqw - 48px) / ${(word*0.56).toFixed(2)})))`);
   if(text.length>18)sizes.push(Math.max(27,Math.min(46,Math.round(1700/text.length)))+"px");
   return sizes.length?` style="font-size:min(${[...sizes,"80px"].join(",")})"`:"";
 }

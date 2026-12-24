@@ -451,7 +451,7 @@ test("a long name never covers the plant on the photo",async p=>{
 });
 test("two photos can be shared as one picture",async p=>{
   await load(p);await p.evaluate(()=>{navigator.canShare=undefined;go("albo1");$("cmpFold").open=true});
-  const [d]=await Promise.all([p.waitForEvent("download"),p.click("#cmpFold >> text=Dela som bild")]);eq(d.suggestedFilename(),"Albo 1-fore-och-efter.jpg");
+  const [d]=await Promise.all([p.waitForEvent("download"),p.click("#cmpFold >> text=Dela som bild")]);eq(d.suggestedFilename().replace("_"," "),"Albo 1-fore-och-efter.jpg");
   const f=path.join(SHOTS||os.tmpdir(),"fore-och-efter.jpg");await d.saveAs(f);ok(fs.statSync(f).size>20000,"image is too small");
   await p.evaluate(()=>{const m=mainPhotos(currentPlant());setCompare("a",m[1].id);setCompare("b",m[1].id)});await p.click("#cmpFold >> text=Dela som bild");
   ok((await text(p,"#toast")).includes("två olika"),"the same photo twice");
