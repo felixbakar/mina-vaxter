@@ -66,8 +66,8 @@ async function saveWishes(list){
 function wishesHtml(){
   const list=wishes.filter(w=>w.group===activeGroup),sum=list.reduce((s,w)=>s+(w.price||0),0);
   return `<section class="sec" id="wishes"><div class="sec-head"><h2 class="display">Önskelista</h2>${sum?`<span class="count">${kr(sum)}</span>`:""}</div>
-    ${list.map(w=>`<article class="wish"><div><h3>${escapeHtml(w.name)}</h3><p>${[w.price!==null?kr(w.price):"",escapeHtml(w.note),w.link?`<a class="lnk" href="${escapeHtml(w.link)}" target="_blank" rel="noopener noreferrer">Öppna länk</a>`:""].filter(Boolean).join(" · ")}</p></div>
-      <div class="due-btns"><button class="due-btn" onclick="buyWish('${w.id}')">Köpt</button><button class="due-btn ghost" onclick="openWishDialog('${w.id}')">Ändra</button></div></article>`).join("")||'<p class="muted" style="margin:0 0 14px">Samla växter du vill ha. När du köper en blir den en egen växt med pris och datum.</p>'}
+    ${list.length?`<div class="places">${list.map(w=>`<article class="place wish"><div class="place-head"><div><h3>${escapeHtml(w.name)}</h3>${w.note?`<p>${escapeHtml(w.note)}</p>`:""}</div>${w.price!==null?`<strong class="display">${kr(w.price)}</strong>`:""}</div>
+      <div class="due-btns"><button class="due-btn" onclick="buyWish('${w.id}')">Köpt</button><button class="due-btn ghost" onclick="openWishDialog('${w.id}')">Ändra</button>${w.link?`<a class="due-btn ghost" href="${escapeHtml(w.link)}" target="_blank" rel="noopener noreferrer">Öppna länk</a>`:""}</div></article>`).join("")}</div>`:""}${list.length?"":'<p class="muted" style="margin:0 0 14px">Samla växter du vill ha. När du köper en blir den en egen växt med pris och datum.</p>'}
     <button class="compare-btn info-btn" onclick="openWishDialog()">Lägg till önskan</button></section>`;
 }
 let wishTarget=null;

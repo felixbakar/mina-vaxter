@@ -102,7 +102,14 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .place h3{margin:0;font-size:20px;line-height:1.2}
 .place p{margin:4px 0 0;color:var(--muted);font-size:15px}
 .place .due-btns{display:flex;flex-direction:row}
-.place .due-btn{flex:1}
+.place .due-btn{flex:1;text-align:center;text-decoration:none}
+.place a.due-btn{display:grid;place-items:center}
+.place-head{display:flex;justify-content:space-between;gap:16px}
+.place-head>div{min-width:0;overflow-wrap:anywhere}
+.place-head>strong{flex:none;font-size:26px;line-height:1}
+.place .prow-pic.stack>*{box-shadow:0 0 0 2.5px var(--paper)}
+.place .prow-pic.stack.n1{width:44px}
+.place .prow-pic.stack.n2{width:55px}
 .place-chart .metric-row{margin:0 -20px 12px}
 .place-chart{min-width:0}
 .reading-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
@@ -125,13 +132,9 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .issue-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .issue-btns .due-btn{min-height:44px;padding:0 16px}
 
-/* Fertilizer mix and wish list */
+/* Fertilizer mix */
 #dosePart{margin-top:12px}
 .modal .dose-result{margin:14px 0 0;color:var(--ink);font-weight:700}
-.wish{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1.5px solid var(--line)}
-.wish div:first-child{min-width:0}
-.wish h3{margin:0;font-size:18px;line-height:1.2}
-.wish p{margin:4px 0 0;font-size:15px;color:var(--muted)}
 
 .shortcuts{margin-top:18px}
 .sec h2{scroll-margin-top:20px}

@@ -934,6 +934,13 @@ test("a sheet closes when its handle is pulled down, and unsaved changes can be 
   await p.click("#toast button");await p.click("#infoSave");await p.waitForFunction(()=>plants.find(x=>x.id==="albo1").info.sort==="Halvskriven"&&!$("infoDialog").open);
   await p.evaluate(()=>openInfoDialog("albo1"));await p.fill("#info_sort","Ångrad");await p.click("#infoCancel");ok(!(await text(p,"#toast")).includes("utan att spara"),"the cancel button is a clear choice");
 });
+test("a new photo is not thrown away by a tap outside the form",async p=>{
+  await load(p);await p.evaluate(()=>{go("albo1");openPhotoDialog("albo1")});await p.setInputFiles("#photoFile",{name:"a.png",mimeType:"image/png",buffer:fs.readFileSync(path.join(ROOT,"ikoner/ikon-192.png"))});await p.waitForFunction(()=>!$("photoBox").hidden);
+  const state=()=>p.evaluate(()=>[$("photoDialog").open,$("askDialog").open,!!selectedFile]);
+  await p.mouse.click(200,10);eq(await state(),[true,true,true]);await p.click("#askCancel");eq(await state(),[true,false,true],"the photo must still be there");
+  await p.keyboard.press("Escape");eq(await state(),[true,true,true]);await p.click("#askOk");await p.waitForFunction(()=>!$("photoDialog").open);
+  await p.evaluate(()=>openPhotoDialog("albo1"));await p.mouse.click(200,10);eq(await state(),[false,false,false],"without a photo there is nothing to ask");
+});
 test("dialogs focus their heading, except where a name is asked for",async p=>{
   await load(p);const focus=js=>p.evaluate(js=>{eval(js);const e=document.activeElement,d=e.closest("dialog");const r=e.tagName+(e.id?"#"+e.id:"");d&&d.close();return r},js);
   for(const js of ["openBulkDialog()","openFeedDialog('albo1')","openBackupDialog()","openInfoDialog('albo1')","openPhotoDialog('albo1')","openWishDialog()"])ok((await focus(js)).startsWith("H2"),js+" focused "+await focus(js));

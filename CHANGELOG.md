@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.7.0 – 2026-12-24
+
+- "Önskelista" and "Platser" are drawn as matching cards. A wish shows its price in large figures, and a place shows photos of the plants that stand there. `js/23-onskelista.js`, `js/19-platser.js`
+- Closing "Ny bild" with an unsaved photo by pulling down, tapping outside or pressing Escape now asks first. A photo taken with the camera in the app exists nowhere else until it is saved. `js/25-ark.js`
+- The dots over Ä and Ö in the headings of forms were partly covered by the handle.
+
 ## 3.6.1 – 2026-12-24
 
 - The overview was slow with a very large collection after 3.2.0 (1.9 s for 200 plants with 120 entries each, now 0.16 s). Notes are written out only when they are shown, and number formatters are reused. `js/06-vaxt.js`, `js/13-skotsel.js`

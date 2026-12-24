@@ -2,7 +2,7 @@
    Every dialog except the camera is a sheet. It closes with its button, with Escape, with a tap outside it,
    and by pulling the handle at the top down. Closing always goes through close(), so the close events still run. */
 const SHEET_PULL=110;   /* px the handle must be pulled before the sheet closes */
-/* Forms that can be opened again with everything still filled in. The photo form is not one of them, since it clears the chosen photo. */
+/* Forms that can be opened again with everything still filled in. The photo form clears the chosen photo, so it asks first instead. */
 const RESUMABLE=["plantDialog","documentationDialog","infoDialog","issueDialog","wishDialog","cuttingDialog","splitDialog","waterDialog","saleDialog","bulkDialog"];
 const NOT_SAVED="Du stängde utan att spara";
 let resumable=null;
@@ -12,9 +12,21 @@ function offerResume(d){
   resumable=d;
   toast(NOT_SAVED,{label:"Fortsätt",run:()=>{if(resumable===d&&!document.querySelector("dialog[open]")){d.showModal();d.dataset.changed="1"}}});
 }
+/* A photo taken with the camera in the app exists nowhere else until it has been saved */
+function holdsNewPhoto(d){return d.id==="photoDialog"&&!!(selectedFile||selectedMany.length)}
+async function dismissSheet(d){
+  if(!d.open)return;
+  if(holdsNewPhoto(d)&&!(await ask({title:selectedMany.length>1?"Kasta bilderna?":"Kasta bilden?",text:"Du har inte sparat än.",ok:"Kasta",cancel:"Fortsätt",danger:true})))return;
+  if(!d.open)return;
+  d.close();
+  offerResume(d);
+}
 document.querySelectorAll("dialog:not(#cameraDialog)").forEach(d=>{
-  d.addEventListener("click",e=>{if(e.target===d&&d.open){d.close();offerResume(d)}});
-  d.addEventListener("cancel",e=>{if(e.target===d)offerResume(d)});
+  d.addEventListener("click",e=>{if(e.target===d)dismissSheet(d)});
+  d.addEventListener("cancel",e=>{
+    if(e.target!==d)return;
+    if(holdsNewPhoto(d)){e.preventDefault();dismissSheet(d)}else offerResume(d);
+  });
   d.addEventListener("input",()=>{d.dataset.changed="1"});
   d.addEventListener("close",e=>{
     if(e.target!==d||d.open)return;
@@ -43,8 +55,15 @@ document.querySelectorAll("dialog:not(#cameraDialog)").forEach(d=>{
 });
 /* Lets the sheet glide out or back from where the finger left it */
 function settleSheet(d,y,close){
-  const end=()=>{d.style.transform="";if(close&&d.open){d.close();offerResume(d)}};
+  const asks=close&&holdsNewPhoto(d);
+  if(asks)close=false;
+  let move=null;
+  const end=()=>{
+    d.style.transform="";
+    if(close||asks)dismissSheet(d);
+    if(move)move.cancel();
+  };
   if(calmMotion()||!y){end();return}
-  const move=d.animate([{transform:`translateY(${y}px)`},{transform:close?"translateY(100%)":"none"}],{duration:close?180:220,easing:"cubic-bezier(.2,.8,.2,1)"});
+  move=d.animate([{transform:`translateY(${y}px)`},{transform:close?"translateY(100%)":"none"}],{duration:close?180:220,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
   move.finished.then(end,end);
 }
