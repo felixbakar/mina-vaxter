@@ -1,7 +1,7 @@
 /* ───────── For sale ───────── */
 function isForSale(p){return !!(p.sale&&!p.sale.sold)}
 function isSold(p){return !!(p.sale&&p.sale.sold)}
-function kr(n){return Number(n).toLocaleString("sv-SE")+" kr"}
+function kr(n){return dec(n,3)+" kr"}
 function tabsHtml(on){
   const pool=scope();
   const mine=pool.filter(p=>!isSold(p)).length;

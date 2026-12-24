@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.6.1 – 2026-12-24
+
+- The overview was slow with a very large collection after 3.2.0 (1.9 s for 200 plants with 120 entries each, now 0.16 s). Notes are written out only when they are shown, and number formatters are reused. `js/06-vaxt.js`, `js/13-skotsel.js`
+- A long plant name no longer pushes the number of leaves out of the shared year picture. `js/21-vaxtaret.js`
+
 ## 3.6.0 – 2026-12-24
 
 - Long names get a smaller size on the photo, on the sale card, in the film and in shared pictures. A name of 60 characters used to cover the whole plant. `longNameStyle` in `js/09-vattning.js`

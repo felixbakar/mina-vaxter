@@ -10,7 +10,12 @@ function num(v){
   const n=Number(String(v).replace(",","."));
   return isFinite(n)?n:null;
 }
-function dec(n,d=1){return Number(n).toLocaleString("sv-SE",{maximumFractionDigits:d})}
+/* Creating a formatter is slow, so there is one for each number of decimals */
+const FORMATS=new Map();
+function dec(n,d=1){
+  if(!FORMATS.has(d))FORMATS.set(d,new Intl.NumberFormat("sv-SE",{maximumFractionDigits:d}));
+  return FORMATS.get(d).format(Number(n));
+}
 function agoText(iso){
   const d=daysBetween(iso,today());
   if(d===0)return "idag";

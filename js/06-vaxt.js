@@ -14,11 +14,13 @@ function eventsOf(p){
       type:x.rootPhoto?"Rotbild":x.newLeaf?"Nytt blad":x.newLeafPending?"Nytt blad på väg":"Ny bild",note:x.note||""});
   });
   (p.documents||[]).forEach(x=>{
-    const care=CARE.filter(c=>x[c.key]),values=docReadings(x),note=[values,x.note].filter(Boolean).join(". ");
-    if(care.length)ev.push({date:x.date,k:"",icon:care[0].icon,type:sentence(care.map(c=>c.label)),note});
-    else if(values)ev.push({date:x.date,k:"",icon:"height",type:"Mätvärden",note});
-    else if(x.damagePhoto)ev.push({date:x.date,k:"issue",icon:"leaf",type:"Skadat blad",note});
-    else ev.push({date:x.date,k:"",icon:"pencil",type:"Anteckning",short:clip(x.note||"Anteckning",60),note});
+    /* The note is written out only when it is shown. The overview goes through every event of every plant and never needs it. */
+    const add=e=>ev.push({date:x.date,k:"",get note(){return [docReadings(x),x.note].filter(Boolean).join(". ")},...e});
+    const care=CARE.filter(c=>x[c.key]);
+    if(care.length)add({icon:care[0].icon,type:sentence(care.map(c=>c.label))});
+    else if(READINGS.some(([k])=>x[k]))add({icon:"height",type:"Mätvärden"});
+    else if(x.damagePhoto)add({k:"issue",icon:"leaf",type:"Skadat blad"});
+    else add({icon:"pencil",type:"Anteckning",short:clip(x.note||"Anteckning",60)});
   });
   if(p.cutting&&p.cutting.startDate){
     const par=parentOf(p);

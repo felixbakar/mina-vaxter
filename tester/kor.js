@@ -739,6 +739,11 @@ test("logging care does not rewrite images",async p=>{
   const n=await p.evaluate(async()=>{let n=0;const o=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...a){if(this.name!=="plants")n++;return o.apply(this,a)};await quickLog("albo1","watered");return n});
   eq(n,0);
 });
+test("the overview does not write out notes it never shows",async p=>{
+  await load(p);
+  const n=await p.evaluate(()=>{let n=0;const real=docReadings;docReadings=d=>{n++;return real(d)};go("stats");const overview=n;ui.tab="om";go("albo1");docReadings=real;return [overview,n>0,/\d\scm/.test(document.querySelector(".events").innerText)]});
+  eq(n,[0,true,true]);
+});
 test("a new day is shown without a reload",async p=>{
   await load(p);await p.evaluate(()=>toggleOpen("due_photo"));
   await p.evaluate(()=>{const o=today;const d=plusDays(o(),3);window.today=today=()=>d;return refreshIfOld()});

@@ -65,7 +65,8 @@ async function yearImage(year){
     }
     y+=h+70;
     ctx.fillStyle="#FFFFFF";font(700,42);
-    ctx.fillText(fitText(ctx,`${c.p.name}: ${plural(c.leaves,"nytt blad","nya blad")}`,W-128),64,y);
+    const count=`: ${plural(c.leaves,"nytt blad","nya blad")}`;   /* a long name is shortened, never the number */
+    ctx.fillText(fitText(ctx,c.p.name,W-128-ctx.measureText(count).width)+count,64,y);
     y+=40;
   }
   const f=yearFigures(s),cols=2,cw=(W-128)/cols,rows=Math.ceil(f.length/cols),rowH=Math.min(190,(H-64-y)/Math.max(1,rows));
