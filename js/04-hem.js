@@ -179,16 +179,25 @@ function visiblePlants(mine){
   }[savedSort()];
   return by?list.slice().sort(by):list;
 }
+/* One row: filters, search and sorting. The search field takes over the row while it is in use. */
 function toolsHtml(mine){
-  if(mine.length<3){ui.q="";ui.filter="";return ""}
+  if(mine.length<3){ui.q="";ui.filter="";ui.search=false;return ""}
   const opts=filterOptions(mine);
   if(!opts.some(o=>o[0]===(ui.filter||"")))ui.filter="";
   const cur=savedSort();
-  return `<div class="tools">
-    <div class="tools-row"><label class="search">${ic("search")}<input type="search" id="plantSearch" placeholder="Sök växt eller anteckning" aria-label="Sök bland växterna" autocomplete="off" value="${escapeHtml(ui.q||"")}" oninput="setSearch(this.value)"></label>
-    <select class="sort${cur==="egen"?"":" on"}" aria-label="Sortera" title="Sortera" onchange="setSort(this.value);this.classList.toggle('on',this.value!=='egen')">${SORTS.map(s=>`<option value="${s[0]}"${s[0]===cur?" selected":""}>${s[1]}</option>`).join("")}</select></div>
-    ${opts.length>1?`<div class="filters" role="group" aria-label="Filter">${opts.map(o=>`<button class="preset${o[0]===(ui.filter||"")?" on":""}" aria-pressed="${o[0]===(ui.filter||"")}" data-f="${escapeHtml(o[0])}" onclick="setFilter(this.dataset.f)">${escapeHtml(o[1])}</button>`).join("")}</div>`:""}
+  return `<div class="tools${ui.search?" searching":""}" id="tools">
+    <label class="search">${ic("search")}<input type="search" id="plantSearch" placeholder="Sök växt eller anteckning" aria-label="Sök bland växterna" autocomplete="off" value="${escapeHtml(ui.q||"")}" oninput="setSearch(this.value)"></label>
+    ${opts.length>1?`<div class="filters" role="group" aria-label="Filter">${opts.map(o=>`<button class="preset${o[0]===(ui.filter||"")?" on":""}" aria-pressed="${o[0]===(ui.filter||"")}" data-f="${escapeHtml(o[0])}" onclick="setFilter(this.dataset.f)">${escapeHtml(o[1])}</button>`).join("")}</div>`:`<h2 class="display">Växter</h2>`}
+    <button class="tool" id="searchBtn" aria-label="${ui.search?"Stäng sökningen":"Sök"}" aria-expanded="${!!ui.search}" onclick="toggleSearch()">${ui.search?ic("close"):ic("search")}</button>
+    <select class="tool sort${cur==="egen"?"":" on"}" aria-label="Sortera" title="Sortera" onchange="setSort(this.value);this.classList.toggle('on',this.value!=='egen')">${SORTS.map(s=>`<option value="${s[0]}"${s[0]===cur?" selected":""}>${s[1]}</option>`).join("")}</select>
   </div>`;
+}
+function toggleSearch(){
+  ui.search=!ui.search;
+  if(!ui.search)ui.q="";
+  $("tools").outerHTML=toolsHtml(scope().filter(p=>!isSold(p)));
+  if(ui.search)$("plantSearch").focus();   /* directly in the tap, otherwise the iPhone keyboard stays closed */
+  else repaintGrid();
 }
 function gridHtml(mine){
   const list=visiblePlants(mine);

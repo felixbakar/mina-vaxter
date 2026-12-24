@@ -50,7 +50,7 @@ test("create a plant, add a photo and reload",async p=>{
 test("a plant created just now works everywhere before a reload",async p=>{
   await load(p);await p.evaluate(()=>openPlantDialog());await p.fill("#plantName","Färsk");await p.click("#savePlant");await p.waitForFunction(()=>currentPlant()&&currentPlant().name==="Färsk");
   for(const v of ["stats","sale","home"])await p.evaluate(v=>go(v),v);
-  await p.fill("#plantSearch","ny jord");eq(await p.$$eval(".tile-name",e=>e.length),1);await p.fill("#plantSearch","");
+  await p.click("#searchBtn");await p.fill("#plantSearch","ny jord");eq(await p.$$eval(".tile-name",e=>e.length),1);await p.fill("#plantSearch","");
   await p.evaluate(()=>{measurementsCsv();const q=plants.find(x=>x.name==="Färsk");go(q.id);[openInfoDialog,openCuttingDialog,openSplitDialog,openIssueDialog,openFeedDialog].forEach(f=>f(q.id));document.querySelectorAll("dialog[open]").forEach(d=>d.close());openDocumentationDialog(q.id)});
   await p.fill("#docHeight","12");await p.click("#saveDocumentation");await p.waitForFunction(()=>!$("documentationDialog").open);
   await p.evaluate(()=>loadPlants());eq(await p.evaluate(()=>plants.find(x=>x.name==="Färsk").documents.map(d=>d.height)),["12"]);
@@ -111,10 +111,11 @@ test("search, filter and sort",async p=>{
   await load(p);
   const names=()=>p.$$eval(".tile-name",e=>e.map(x=>x.textContent));
   eq((await names()).length,3);
+  await p.click("#searchBtn");eq(await p.evaluate(()=>document.activeElement.id),"plantSearch","the field must be focused");
   await p.fill("#plantSearch","thai");eq(await names(),["Thai Constellation"]);
   eq(await p.evaluate(()=>document.activeElement.id),"plantSearch","focus lost");
   await p.fill("#plantSearch","finns inte");ok((await text(p,"#gridWrap")).includes("Ingen växt passar"),"empty state");
-  await p.fill("#plantSearch","");
+  await p.click("#searchBtn");eq((await names()).length,3,"closing the search must show everything again");
   await p.selectOption(".tools select","namn");eq(await names(),["Albo #1","Deliciosa","Thai Constellation"]);
   await p.selectOption(".tools select","snabb");eq((await names())[0],"Deliciosa");
   await p.click(".filters >> text=Till salu");eq(await names(),["Deliciosa"]);
@@ -123,7 +124,7 @@ test("search, filter and sort",async p=>{
   await p.click(".filters >> text=Kök");eq((await names()).length,1);
 });
 test("search also finds notes and shows them",async p=>{
-  await load(p);await p.fill("#plantSearch","FENESTRERING");
+  await load(p);await p.click("#searchBtn");await p.fill("#plantSearch","FENESTRERING");
   eq(await p.$$eval(".tile-name",e=>e.map(x=>x.textContent)),["Albo #1"]);ok((await text(p,".tile-sub")).includes("Första fenestreringen"),await text(p,".tile-sub"));
   await p.fill("#plantSearch","albo");ok((await text(p,".tile-sub")).includes("4 nya blad"),"a name match must keep the normal text");
 });

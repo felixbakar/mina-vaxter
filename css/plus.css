@@ -33,7 +33,6 @@ html[data-theme=dark] select{background-image:url("data:image/svg+xml,%3Csvg xml
 .tab i{padding:2px 7px}
 
 /* Toolbar above the collection */
-.tools{display:grid;gap:10px;margin:0 0 24px}
 input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid var(--line);border-radius:999px;background:var(--paper);font:inherit;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none}
 .filters{display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:2px 20px;scrollbar-width:none}
 .filters::-webkit-scrollbar{display:none}

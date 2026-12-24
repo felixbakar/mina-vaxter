@@ -35,7 +35,7 @@ function rootDue(p){
 }
 function rootDueRow(p,i){
   const med=i.medium?` i ${escapeHtml(i.medium.toLowerCase())}`:"";
-  return dueCard("root",{list:[p],title:currentPlant()?"Syns det rötter?":`Rötter på ${escapeHtml(p.name)}?`,sub:`Dag ${i.days}${med}, vanligt är ${rootWeeks(i.w)}`,
+  return dueCard("root",{list:[p],title:currentPlant()?"Syns det rötter?":`Rötter på ${escapeHtml(p.name)}?`,sub:`Dag ${i.days}${med}`,
     done:["Rötter finns",`markRoots('${p.id}')`],later:["Inte än",`snoozeRoots('${p.id}')`]});
 }
 async function markRoots(id){

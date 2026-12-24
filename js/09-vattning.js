@@ -115,8 +115,8 @@ function waterCardHtml(p){
     return `<section class="water-card unset" aria-label="Vattning"><div class="wc-drop">${dropSvg(0)}</div><div class="wc-txt"><strong>Vattning</strong><span>Ställ in hur ofta ${escapeHtml(p.name)} ska vattnas, så töms droppen när det är dags.</span></div><button class="due-btn" onclick="openWaterDialog('${p.id}')">Ställ in</button></section>`;
   }
   const dt=new Date(dayNum(i.dueDate)*864e5);
-  const sub=i.empty?`Senast vattnad ${dm(i.last)}`:`${WEEKDAYS[dt.getUTCDay()]} ${dm(i.dueDate)} · senast ${dm(i.last)}`;
-  return `<section class="water-card ${waterState(i)}" aria-label="Vattning"><button class="wc-drop" aria-label="Ändra vattning" onclick="openWaterDialog('${p.id}')">${dropSvg(i.level)}</button><div class="wc-txt"><strong>${escapeHtml(waterStatus(i))}</strong><span>${escapeHtml(sub)}</span></div><button class="due-btn" onclick="waterNow('${p.id}')">Vattnad</button></section>`;
+  const sub=i.empty?`${i.daysLeft<0?`${plural(-i.daysLeft,"dag","dagar")} över tiden, senast`:"Senast vattnad"} ${dm(i.last)}`:`${WEEKDAYS[dt.getUTCDay()]} ${dm(i.dueDate)} · senast ${dm(i.last)}`;
+  return `<section class="water-card ${waterState(i)}" aria-label="Vattning"><button class="wc-drop" aria-label="Ändra vattning" onclick="openWaterDialog('${p.id}')">${dropSvg(i.level)}</button><div class="wc-txt"><strong>${i.empty?"Dags att vattna":escapeHtml(waterStatus(i))}</strong><span>${escapeHtml(sub)}</span></div><button class="due-btn" onclick="waterNow('${p.id}')">Vattnad</button></section>`;
 }
 function waterDue(p){
   const i=waterInfo(p);
