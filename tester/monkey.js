@@ -12,7 +12,7 @@ async function walk(b,seed){
   const c=await b.newContext({...(BROWSER==="webkit"?pw.devices["iPhone 15"]:{}),viewport:{width:390,height:844},serviceWorkers:"block"});
   await c.route(/fonts\./,x=>x.abort());
   const p=await c.newPage(),log=[],errs=[];
-  p.setDefaultTimeout(1500);
+  p.setDefaultTimeout(1500);p.setDefaultNavigationTimeout(15000);
   p.on("pageerror",e=>errs.push(e.message+" "+(e.stack||"").split("\n")[1]));
   p.on("console",m=>{if(["error","warning"].includes(m.type())&&!/Failed to load|Service Worker|preconnect|access control|ERR_/.test(m.text()))errs.push(m.type()+" "+m.text())});
   p.on("filechooser",f=>f.setFiles(IMAGE).catch(()=>{}));

@@ -9,7 +9,8 @@ function closePlantDialog(){$("plantDialog").close()}
 async function createPlant(){
   const name=$("plantName").value.trim();
   if(!name){$("plantName").focus();return}
-  const plant={id:uid(),name,createdAt:today(),photos:[],group:activeGroup};
+  /* A new plant follows the same schema as a stored one, so that it can be used before the next reload */
+  const plant=normalizePlant({id:uid(),name,createdAt:today(),photos:[],documents:[],group:activeGroup});
   plants.push(plant);
   await put(plant);
   const asCutting=$("plantIsCutting").checked;

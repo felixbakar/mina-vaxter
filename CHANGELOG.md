@@ -7,6 +7,7 @@ Newest version first. The app's user interface is in Swedish, so Swedish UI labe
 - **Curves per place** ("Kurva" under "Platser" in the overview): light, humidity and temperature over time, with lowest, highest and average. `js/19-platser.js`
 - New readings remember where they were taken, so they stay with the place when a plant is moved. `js/19-platser.js`, `js/13-skotsel.js`, `js/02-bilder.js`
 - **Share a photo** ("Dela") directly from the image viewer. `js/02-bilder.js`
+- Fixed: a plant that had just been created could not be documented until the app was reloaded, and could stop the search and the Excel export. Found by the random tap test. `js/02-bilder.js`
 - Fixed: a shortcut in the overview stopped working once its section had been redrawn. `js/15-oversikt.js`
 
 ## 2.14.0 – 2026-12-24

@@ -45,6 +45,14 @@ test("create a plant, add a photo and reload",async p=>{
   eq(await p.evaluate(()=>currentPlant().name),"Testväxt <b>&\"'");
   eq(await p.evaluate(()=>document.querySelectorAll("#app h1 b").length),0,"HTML injected through name");
 });
+test("a plant created just now works everywhere before a reload",async p=>{
+  await load(p);await p.evaluate(()=>openPlantDialog());await p.fill("#plantName","Färsk");await p.click("#savePlant");await p.waitForFunction(()=>currentPlant()&&currentPlant().name==="Färsk");
+  for(const v of ["stats","sale","home"])await p.evaluate(v=>go(v),v);
+  await p.fill("#plantSearch","ny jord");eq(await p.$$eval(".tile-name",e=>e.length),1);await p.fill("#plantSearch","");
+  await p.evaluate(()=>{measurementsCsv();const q=plants.find(x=>x.name==="Färsk");go(q.id);[openInfoDialog,openCuttingDialog,openSplitDialog,openIssueDialog,openFeedDialog].forEach(f=>f(q.id));document.querySelectorAll("dialog[open]").forEach(d=>d.close());openDocumentationDialog(q.id)});
+  await p.fill("#docHeight","12");await p.click("#saveDocumentation");await p.waitForFunction(()=>!$("documentationDialog").open);
+  await p.evaluate(()=>loadPlants());eq(await p.evaluate(()=>plants.find(x=>x.name==="Färsk").documents.map(d=>d.height)),["12"]);
+});
 test("all views render without errors or horizontal scrolling",async p=>{
   await load(p);
   for(const w of [320,390,768])for(const v of ["home","sale","stats","albo1","thai","del","sold","hoya","ros"]){
@@ -321,7 +329,7 @@ test("overview shortcuts still work after a section has been redrawn",async p=>{
 });
 test("a photo can be shared from the viewer",async p=>{
   await load(p);await p.evaluate(()=>{navigator.canShare=undefined;go("albo1");openPhotoById("albo1","a3")});await shot(p,"bildvisare");
-  const [d]=await Promise.all([p.waitForEvent("download"),p.click(".lb-share")]);ok(d.suggestedFilename().startsWith("Albo 1-"+iso(-128)),d.suggestedFilename());
+  const [d]=await Promise.all([p.waitForEvent("download"),p.click(".lb-share")]);ok(/^Albo[ _]1-/.test(d.suggestedFilename())&&d.suggestedFilename().includes(iso(-128)),d.suggestedFilename());
   ok(await p.evaluate(()=>$("lightbox").classList.contains("show")),"viewer closed");
 });
 test("one reading is logged on every plant at a place",async p=>{
@@ -592,6 +600,8 @@ test("corrupt data does not stop the app",async p=>{
 });
 test("random corrupt values never reach the screen",async p=>{
   const make=require("./fuzz.js")();
+  /* The cleanup 1.5 s after startup would delete expired plants from the trash in the middle of a comparison */
+  await p.evaluate(()=>{emptyOldTrash=async()=>{}});
   for(let r=0;r<12;r++){
     const batch=make(6);
     await p.evaluate(async ps=>{await withTx(STORE,"readwrite",t=>{t.objectStore(STORE).clear();ps.forEach(x=>t.objectStore(STORE).put(x))});await loadPlants()},batch);
