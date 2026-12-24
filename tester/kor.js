@@ -55,6 +55,14 @@ test("a plant created just now works everywhere before a reload",async p=>{
   await p.fill("#docHeight","12");await p.click("#saveDocumentation");await p.waitForFunction(()=>!$("documentationDialog").open);
   await p.evaluate(()=>loadPlants());eq(await p.evaluate(()=>plants.find(x=>x.name==="Färsk").documents.map(d=>d.height)),["12"]);
 });
+test("no name is declared twice, since all scripts share one scope",async()=>{
+  const dir=path.join(__dirname,"..","js"),seen=new Map(),twice=[];
+  for(const f of fs.readdirSync(dir).sort())for(const m of fs.readFileSync(path.join(dir,f),"utf8").matchAll(/^(?:(?:async )?function\*?|const|let|var)\s+([\w$]+)/gm)){
+    if(seen.has(m[1]))twice.push(`${m[1]} in ${seen.get(m[1])} and ${f}`);
+    seen.set(m[1],f);
+  }
+  eq(twice,[]);ok(seen.size>300,"found only "+seen.size);
+});
 test("all views render without errors or horizontal scrolling",async p=>{
   await load(p);
   for(const w of [320,390,768])for(const v of ["home","sale","stats","albo1","albo1/skotsel","albo1/om","thai","del","sold","hoya","ros"].map(x=>x.split("/"))){
@@ -63,6 +71,7 @@ test("all views render without errors or horizontal scrolling",async p=>{
     await p.waitForTimeout(40);
     const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
     ok(o<=0,`${v} is ${o}px too wide at ${w}`);
+    const odd=await p.evaluate(()=>($("app").innerText.match(/.{0,40}(NaN|undefined|Infinity|\[object).{0,30}/)||[])[0]);ok(!odd,`${v} shows "${odd}"`);
     if(w===390)await shot(p,"vy-"+v.join("-"));
   }
   await p.setViewportSize({width:390,height:844});
@@ -800,6 +809,13 @@ test("the photo in the viewer follows the finger, and pulling down closes it",as
   await drag(0,60);ok((await state())[2].includes("translateY(60px)"));await p.mouse.up();await calm();eq((await state()).slice(2),["",true],"a short pull down must not close");
   await drag(0,140);await p.mouse.up();eq((await state())[3],false,"pulling down must close the viewer");
   eq(await p.evaluate(()=>$("lightbox").style.getPropertyValue("--dim")),"");
+});
+test("swiping on the large photo moves along the timeline without opening the viewer",async p=>{
+  await load(p);await p.evaluate(()=>go("albo1"));const at=()=>p.evaluate(()=>[$("scrubRange").value,$("lightbox").classList.contains("show")]),b=await p.locator("#heroImg").boundingBox();
+  ok(b.x===0&&b.y===0,"the photo must fill the top of the page");
+  const swipe=async dx=>{await p.mouse.move(200,150);await p.mouse.down();await p.mouse.move(200+dx,155,{steps:4});await p.mouse.up()};
+  const last=(await at())[0];await swipe(110);eq(await at(),[String(last-1),false]);await swipe(-110);eq(await at(),[last,false]);await swipe(-110);eq(await at(),[last,false],"there is nothing after the last photo");
+  await swipe(12);eq((await at())[1],true,"a tap must open the viewer");
 });
 test("two-finger pinch, including outside the image",async(p,c)=>{
   await load(p);await p.evaluate(()=>go("albo1"));await p.evaluate(()=>openHeroLightbox());await p.waitForFunction(()=>$("lightboxImg").naturalWidth>100);

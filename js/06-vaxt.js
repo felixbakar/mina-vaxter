@@ -5,32 +5,33 @@ function frameState(p){
   return {photos,i};
 }
 
+/* Everything that has happened to a plant, latest first.
+   k decides the colour and icon the symbol. Photos are shown as themselves. short replaces the title in lists without room for the note. */
 function eventsOf(p){
   const ev=[];
   (p.photos||[]).forEach(x=>{
-    ev.push({date:x.date,k:x.rootPhoto?"root":x.newLeaf?"leaf":x.newLeafPending?"pending":"",
-      type:x.rootPhoto?"Rotbild":x.newLeaf?"Nytt blad":x.newLeafPending?"Nytt blad på väg":"Bild",note:x.note||""});
+    ev.push({date:x.date,k:x.rootPhoto?"root":x.newLeaf?"leaf":x.newLeafPending?"pending":"",icon:"camera",photo:x.id,
+      type:x.rootPhoto?"Rotbild":x.newLeaf?"Nytt blad":x.newLeafPending?"Nytt blad på väg":"Ny bild",note:x.note||""});
   });
   (p.documents||[]).forEach(x=>{
-    const a=[];
-    if(x.watered)a.push("vattnad");
-    if(x.fertilized)a.push("gödslad");
-    if(x.repotted)a.push("omplanterad");
-    if(x.pruned)a.push("beskuren");
-    ev.push({date:x.date,k:"",type:"Dokumentation",note:a.join(" · ")||x.note||"Växtdata registrerad"});
+    const care=CARE.filter(c=>x[c.key]),values=docReadings(x),note=[values,x.note].filter(Boolean).join(". ");
+    if(care.length)ev.push({date:x.date,k:"",icon:care[0].icon,type:sentence(care.map(c=>c.label)),note});
+    else if(values)ev.push({date:x.date,k:"",icon:"height",type:"Mätvärden",note});
+    else if(x.damagePhoto)ev.push({date:x.date,k:"issue",icon:"leaf",type:"Skadat blad",note});
+    else ev.push({date:x.date,k:"",icon:"pencil",type:"Anteckning",short:clip(x.note||"Anteckning",60),note});
   });
   if(p.cutting&&p.cutting.startDate){
     const par=parentOf(p);
-    ev.push({date:p.cutting.startDate,k:"cut",type:"Stickling startad",note:(p.cutting.medium||"")+(par?(p.cutting.medium?" · ":"")+"från "+par.name:"")});
+    ev.push({date:p.cutting.startDate,k:"cut",icon:"cutting",type:"Stickling startad",note:[p.cutting.medium?`I ${p.cutting.medium.toLowerCase()}`:"",par?`från ${par.name}`:""].filter(Boolean).join(", ")});
     if(p.cutting.firstRoots){
       const fd=daysBetween(p.cutting.startDate,p.cutting.firstRoots);
-      ev.push({date:p.cutting.firstRoots,k:"cut",type:"Första rötterna",note:`Efter ${plural(fd,"dag","dagar")} · ${SPEED_TXT[rootSpeed(fd,rootWindow(p.cutting.medium))]}`});
+      ev.push({date:p.cutting.firstRoots,k:"cut",icon:"root",type:"Första rötterna",note:`Efter ${plural(fd,"dag","dagar")}, ${SPEED_TXT[rootSpeed(fd,rootWindow(p.cutting.medium))]}`});
     }
-    (p.cutting.logs||[]).forEach(l=>ev.push({date:l.date,k:"cut",type:"Rötter",note:plural(l.roots,"rot","rötter")}));
-    if(p.cutting.pottedDate)ev.push({date:p.cutting.pottedDate,k:"cut",type:"Planterad",note:"Flyttad till kruka"});
+    (p.cutting.logs||[]).forEach(l=>ev.push({date:l.date,k:"cut",icon:"root",type:"Rötter",note:plural(l.roots,"rot","rötter")}));
+    if(p.cutting.pottedDate)ev.push({date:p.cutting.pottedDate,k:"cut",icon:"pot",type:"Planterad",note:"Flyttad till kruka"});
   }
   ev.push(...issueEvents(p));
-  ev.push({date:p.createdAt||today(),k:"",type:"Växt skapad",note:p.name});
+  ev.push({date:p.createdAt||today(),k:"",icon:"shoot",type:"Tillagd i appen",note:""});
   ev.sort((a,b)=>b.date.localeCompare(a.date));
   return ev;
 }
@@ -38,7 +39,7 @@ function eventsHtml(p){
   const all=eventsOf(p);
   const showAll=!!ui.allEvents[p.id];
   const list=showAll?all:all.slice(0,10);
-  const items=list.map(e=>`<li class="ev ${e.k}"><span class="dot"></span><div><b>${escapeHtml(e.type)}</b>${e.note?`<span>${escapeHtml(e.note)}</span>`:""}<time>${formatDate(e.date)}</time></div></li>`).join("");
+  const items=list.map(e=>`<li class="ev ${e.k}">${e.photo?`<button class="prow-pic" aria-label="Visa bilden från ${formatDate(e.date)}" onclick="openPhotoById('${p.id}','${e.photo}')"><img src="${imgSrc({id:e.photo})}" data-pid="${e.photo}" alt="" loading="lazy"></button>`:`<i>${ic(e.icon)}</i>`}<div><time>${formatDate(e.date)}</time><b>${escapeHtml(e.type)}</b>${e.note?`<span>${escapeHtml(e.note)}</span>`:""}</div></li>`).join("");
   const more=all.length>10?`<button class="link-btn" onclick="toggleEvents()">${showAll?"Visa färre":"Visa alla "+all.length}</button>`:"";
   return `<ul class="events">${items}</ul>${more}`;
 }
@@ -56,15 +57,12 @@ function toggleEvents(){
   render();
 }
 
+/* Measurements as stored, with a decimal comma. Text that is not a number is shown as it is. */
+const READINGS=[["height","height","cm"],["leaves","leaf","blad"],["shoots","shoot","skott"],["largestLeaf","leafsize","cm blad"],["ppfd","light","PPFD"],["humidity","humidity","%"],["temperature","temp","°C"]];
+function docReading(v,unit){return `${num(v)===null?v:dec(num(v),2)}\u00a0${unit}`}
+function docReadings(d){return READINGS.filter(([k])=>d[k]).map(([k,,unit])=>docReading(d[k],unit)).join(", ")}
 function docPills(d){
-  const out=[];
-  if(d.height)out.push(`<span class="pill">${ic("height")}${escapeHtml(d.height)} cm</span>`);
-  if(d.leaves)out.push(`<span class="pill">${ic("leaf")}${escapeHtml(d.leaves)} blad</span>`);
-  if(d.shoots)out.push(`<span class="pill">${ic("shoot")}${escapeHtml(d.shoots)} skott</span>`);
-  if(d.largestLeaf)out.push(`<span class="pill">${ic("leafsize")}${escapeHtml(d.largestLeaf)} cm blad</span>`);
-  if(d.ppfd)out.push(`<span class="pill">${ic("light")}${escapeHtml(d.ppfd)} PPFD</span>`);
-  if(d.humidity)out.push(`<span class="pill">${ic("humidity")}${escapeHtml(d.humidity)} %</span>`);
-  if(d.temperature)out.push(`<span class="pill">${ic("temp")}${escapeHtml(d.temperature)} °C</span>`);
+  const out=READINGS.filter(([k])=>d[k]).map(([k,icon,unit])=>`<span class="pill">${ic(icon)}${escapeHtml(docReading(d[k],unit))}</span>`);
   CARE.forEach(c=>{if(d[c.key])out.push(`<span class="pill do">${ic(c.icon)}${c.label}</span>`)});
   return out.join("");
 }
@@ -101,7 +99,7 @@ function renderPlant(root,p){
   const {i:sel}=frameState(p);
   const leafCount=photos.filter(x=>x.newLeaf).length;
   const pend=activePending(p);
-  const counts=[photos.length?plural(photos.length,"bild","bilder"):"Inga bilder ännu"];
+  const counts=[photos.length?plural(photos.length,"bild","bilder"):""].filter(Boolean);
   if(leafCount)counts.push(plural(leafCount,"nytt blad","nya blad"));
   if(pend)counts.push("blad på väg");
   if(roots.length)counts.push(plural(roots.length,"rotbild","rotbilder"));
@@ -118,14 +116,16 @@ function renderPlant(root,p){
     return `<span class="mk ${cls}" style="left:${left}%"></span>`;
   }).join("");
 
+  const name=`<h1 class="display"${longNameStyle(p.name)}>${escapeHtml(p.name)}</h1>`;
   const hero=n?`
     <div class="hero" id="hero">
       <img id="heroImg" alt="" onclick="openHeroLightbox()">
       <div class="hero-badges" id="heroBadges"></div>
       ${waterChipHtml(p,"big")}
       <div class="hero-foot">
-        <div class="hero-day display" id="heroDay"></div>
-        ${n>1?`<button class="play" id="playBtn" aria-label="Spela upp tidslinjen" onclick="togglePlay()">${ICONS.play}${ICONS.pause}</button>`:""}
+        ${name}
+        <div><div class="hero-day display" id="heroDay"></div>
+        ${n>1?`<button class="play" id="playBtn" aria-label="Spela upp tidslinjen" onclick="togglePlay()">${ICONS.play}${ICONS.pause}</button>`:""}</div>
       </div>
     </div>
     ${n>1?`<div class="scrub">
@@ -139,7 +139,8 @@ function renderPlant(root,p){
     </div>
     ${n>1?`<div class="thumbs" id="thumbs">${photos.map((x,i)=>`<button class="thumb" data-i="${i}" aria-label="Visa bilden från ${escapeHtml(formatDate(x.date))}" onclick="pickFrame(${i})"><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy">${x.newLeaf?'<i class="lime"></i>':x.newLeafPending?'<i class="glow"></i>':""}</button>`).join("")}</div>`:""}`
   :`<div class="hero empty">
-      ${leafmark()}
+      ${name}
+      ${groupOf(p)==="other"?sproutmark():leafmark()}
       <p>Här börjar tidslinjen. Lägg till första bilden.</p>
       <button class="primary" onclick="openPhotoDialog('${p.id}')">Lägg till bild</button>
     </div>`;
@@ -151,7 +152,7 @@ function renderPlant(root,p){
     const a=(keep&&photos.find(x=>x.id===c.a))||photos[0];
     const b=(keep&&photos.find(x=>x.id===c.b))||photos[n-1];
     ui.cmp[p.id]={a:a.id,b:b.id,manual:keep};
-    const opts=sideId=>photos.map(x=>`<option value="${x.id}" ${x.id===sideId?"selected":""}>${escapeHtml(formatDate(x.date))}${x.newLeaf?" · nytt blad":""}</option>`).join("");
+    const opts=sideId=>photos.map(x=>`<option value="${x.id}" ${x.id===sideId?"selected":""}>${escapeHtml(shortDate(x.date))}${x.newLeaf?", nytt blad":""}</option>`).join("");
     cmp=`<details class="fold sec" id="cmpFold" ${ui.open.cmp?"open":""} ontoggle="ui.open.cmp=this.open">
       <summary><h2 class="display">Jämför</h2>${ICONS.chev}</summary>
       <div class="fold-body">
@@ -215,14 +216,13 @@ function renderPlant(root,p){
     skotsel:()=>(sick?healthHtml(p):"")+careHtml(p)+docSec+(sick?"":healthHtml(p)),
     om:()=>profile
   }[tab]();
-  root.innerHTML=`<header class="plant-head">
-      <h1 class="display"${longNameStyle(p.name)}>${escapeHtml(p.name)}</h1>
-      <div class="lineage"><span>${counts.join(", ")}</span>${lineageHtml(p)}</div>
+  root.innerHTML=`${hero}
+    <div class="plant-facts">
+      <div class="lineage">${counts.length?`<span>${counts.join(", ")}</span>`:""}${lineageHtml(p)}</div>
       ${saleChipHtml(p)}
-    </header>
+    </div>
     ${dueBanner}
     ${waterCardHtml(p)}
-    ${hero}
     <nav class="tabs ptabs" id="plantTabs" role="tablist" aria-label="Om ${escapeHtml(p.name)}">${PLANT_TABS.map(([id,label])=>`<button class="tab${id===tab?" on":""}" role="tab" aria-selected="${id===tab}" onclick="showTab('${id}')">${label}${id==="skotsel"&&sick?'<i class="dot" aria-label="har ett problem"></i>':""}</button>`).join("")}</nav>
     <div class="tab-body" role="tabpanel">${body}</div>`;
 
@@ -302,9 +302,24 @@ function editSelected(){
   const {photos,i}=frameState(p);
   if(photos[i]){stopPlay();editPhoto(p.id,photos[i].id)}
 }
+/* Swiping sideways on the large photo moves along the timeline */
+let heroTouch=null;
+$("app").addEventListener("pointerdown",e=>{heroTouch=e.target.id==="heroImg"?{x:e.clientX,y:e.clientY,swiped:false}:null});
+$("app").addEventListener("pointerup",e=>{
+  const t=heroTouch,p=currentPlant();
+  if(!t||!p)return;
+  const dx=e.clientX-t.x,dy=e.clientY-t.y;
+  if(Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy))return;
+  t.swiped=true;
+  const {photos,i}=frameState(p),to=i+(dx<0?1:-1);
+  if(!photos[to])return;
+  pickFrame(to);
+  if(!calmMotion())$("heroImg").animate([{transform:`translateX(${dx<0?28:-28}px) scale(1.06)`,opacity:.5},{transform:"none",opacity:1}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});
+});
 function openHeroLightbox(){
-  const p=currentPlant();
-  if(!p)return;
+  const p=currentPlant(),swiped=heroTouch&&heroTouch.swiped;
+  heroTouch=null;
+  if(!p||swiped)return;
   const {photos,i}=frameState(p);
   const ph=photos[i];
   if(ph)openPhotoById(p.id,ph.id);

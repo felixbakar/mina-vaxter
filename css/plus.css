@@ -123,7 +123,6 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .issue-card p{margin:6px 0 0;font-size:15px}
 .issue-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .issue-btns .due-btn{min-height:44px;padding:0 16px}
-.ev.issue .dot{background:#A03423}
 
 /* Fertilizer mix and wish list */
 #dosePart{margin-top:12px}

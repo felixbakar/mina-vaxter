@@ -50,13 +50,12 @@ html[data-theme=dark] .rg-track .rg-zone.fast{background:#4A5C27}
 html[data-theme=dark] .rg-track .rg-zone.norm{background:#A9C63B}
 html[data-theme=dark] .rg-track .rg-zone.big{background:#7FA52A}
 html[data-theme=dark] :is(.mk.leaf,.thumb i,.rg-mk,.rg-legend i){border-color:#0F3D2C}
-html[data-theme=dark] .ev .dot{--leaf:#58B98A}
 html[data-theme=dark] .wd-btn{background:rgba(23,35,28,.94)}
 html[data-theme=dark] .wd-bg{fill:rgba(233,241,232,.16)}
 html[data-theme=dark] .unset .wd-bg{fill:rgba(233,241,232,.08)}
 html[data-theme=dark] #cameraDialog{background:#000}
 html[data-theme=dark] .issue-card h3{color:#FFC2B4}
-html[data-theme=dark] :is(.ev.issue .dot,.tab .dot){background:#E5765F}
+html[data-theme=dark] .tab .dot{background:#E5765F}
 
 /* Version 3 components */
 html[data-theme=dark] .leaf-year{background:#14402F}

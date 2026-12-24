@@ -20,7 +20,7 @@ let dropSeq=0;
 function longNameStyle(name){
   const len=Math.max(0,...String(name||"").split(/\s+/).map(w=>w.length));
   if(len<=9)return "";
-  return ` style="font-size:clamp(30px,min(15vw,calc((100vw - 40px) / ${(len*0.56).toFixed(2)})),80px)"`;
+  return ` style="font-size:clamp(30px,min(15vw,calc((100vw - 48px) / ${(len*0.56).toFixed(2)})),80px)"`;
 }
 /* The watering drop is only available for the "other" collection, not for monsteras */
 function waterAllowed(p){return groupOf(p)==="other"&&!isSold(p)}

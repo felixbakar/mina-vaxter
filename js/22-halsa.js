@@ -68,9 +68,9 @@ function healthHtml(p){
     <button class="compare-btn info-btn" onclick="openIssueDialog('${p.id}')">Lägg till problem</button></section>`;
 }
 function issueEvents(p){
-  return (p.issues||[]).flatMap(i=>[{date:i.since,k:"issue",type:`${i.type} upptäckt`,note:i.note||""},
-    ...i.treatments.map(d=>({date:d,k:"issue",type:`Behandlad mot ${lowerType(i)}`,note:""})),
-    ...(i.solved?[{date:i.solved,k:"leaf",type:`${i.type} löst`,note:""}]:[])]);
+  return (p.issues||[]).flatMap(i=>[{date:i.since,k:"issue",icon:"bug",type:`${i.type} upptäckt`,note:i.note||""},
+    ...i.treatments.map(d=>({date:d,k:"issue",icon:"bug",type:`Behandlad mot ${lowerType(i)}`,note:""})),
+    ...(i.solved?[{date:i.solved,k:"leaf",icon:"check",type:`${i.type} löst`,note:""}]:[])]);
 }
 
 /* ── Dialog ── */

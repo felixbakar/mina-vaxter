@@ -81,7 +81,7 @@ function recentHtml(){
   const t=today(),rows=new Map();
   scope().forEach(p=>eventsOf(p).forEach(e=>{
     if(e.date>t)return;
-    const text=e.type==="Dokumentation"?cap(e.note.length>60?e.note.slice(0,57)+"…":e.note):e.type,key=e.date+"|"+text;
+    const text=e.short||e.type,key=e.date+"|"+text;
     if(!rows.has(key))rows.set(key,{n:dayNum(e.date),date:e.date,text,k:e.k,list:[]});
     const r=rows.get(key);
     if(!r.list.includes(p))r.list.push(p);

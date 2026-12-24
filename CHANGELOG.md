@@ -2,6 +2,18 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.2.0 – 2026-12-24
+
+The plant page opens with the photo.
+
+- The latest photo fills the top of the page from edge to edge, with the name and the day on it. Reminders and figures come after the timeline. `js/06-vaxt.js`, `css/layout.css`
+- Swiping sideways on the large photo moves along the timeline.
+- A plant without photos has the same page with a large leaf and a button for the first photo.
+- "Händelser" is a stem with a symbol for each event. Photos are shown as themselves and open when tapped, and measurements are written out.
+- The date menus under "Jämför" show the whole date, and the two buttons below are on the same line.
+- Measurements under "Dokumentation" use a decimal comma like the rest of the app.
+- Tests: no name may be declared twice in the shared scope, and no view may show `NaN` or `undefined`. `tester/kor.js`
+
 ## 3.1.0 – 2026-12-24
 
 The forms, the image viewer and the first page get the look of version 3.

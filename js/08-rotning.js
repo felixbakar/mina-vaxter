@@ -8,6 +8,7 @@ function rootWindow(medium){return ROOT_WINDOWS[medium]||ROOT_WINDOWS.Annat}
 function rootWeeks(w){return `${w[0]/7}–${w[1]/7} veckor`}
 function rootSpeed(days,w){return days<w[0]?"snabb":days<=w[1]?"normal":"segare"}
 function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+function clip(s,n){return s.length>n?s.slice(0,n-3)+"…":s}
 function plusDays(iso,n){
   const d=new Date(iso+"T12:00:00");
   d.setDate(d.getDate()+n);
