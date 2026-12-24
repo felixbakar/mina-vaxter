@@ -97,16 +97,16 @@ function economyHtml(){
 }
 function renderStats(root){
   const pool=scope(),mine=pool.filter(p=>!isSold(p));
-  const year=today().slice(0,4);
+  const yearAgo=plusDays(today(),-365);
   let leafYear=0,photos=0;
   const gaps=[];
   mine.forEach(p=>{
     const ph=mainPhotos(p);
     photos+=ph.length;
-    leafYear+=ph.filter(x=>x.newLeaf&&x.date.slice(0,4)===year).length;
+    leafYear+=ph.filter(x=>x.newLeaf&&x.date>yearAgo).length;
     gaps.push(...leafIntervalList(ph).filter(v=>v>0));
   });
-  const kpi=[[mine.length,mine.length===1?"växt":"växter"],[leafYear,`${leafYear===1?"nytt":"nya"} blad ${year}`],
+  const kpi=[[mine.length,mine.length===1?"växt":"växter"],[leafYear,`${leafYear===1?"nytt":"nya"} blad på ett år`],
     [photos,photos===1?"bild":"bilder"],[gaps.length?Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length):"–","dagar mellan blad"]];
   root.innerHTML=`<header class="mast">
     ${topRowHtml()}

@@ -59,6 +59,8 @@ async function saveDocumentation(){
   const v={date:pastDate($("docDate").value)};
   for(const k in DOC_TEXT)v[k]=$(DOC_TEXT[k]).value.trim();
   for(const k in DOC_CHECK)v[k]=$(DOC_CHECK[k]).checked;
+  if(DOC_NUMBERS.some(k=>k!=="temperature"&&num(v[k])<0)){toast("Bara temperaturen kan vara negativ");return}
+  if(num(v.humidity)>100){toast("Luftfuktigheten kan vara högst 100 %");return}
   const hasPhoto=docFile||(old&&old.damagePhoto&&!docPhotoRemoved);
   if(!hasPhoto&&!Object.keys(v).some(k=>k!=="date"&&v[k])){toast("Fyll i något att spara");return}
   btn.disabled=true;

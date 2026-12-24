@@ -183,6 +183,7 @@ async function saveInfo(){
   INFO_KEYS.forEach(k=>{const t=$("info_"+k).value.trim();if(t)v[k]=t});
   const h=num(v.lampa);
   if(v.lampa&&(h===null||h<0||h>24)){toast("Lampans timmar ska vara mellan 0 och 24");return}
+  if([v.kruka,v.pris].some(x=>x&&!(num(x)>=0))){toast("Kruka och pris kan inte vara negativa");return}
   if(Object.keys(v).length)p.info=v;else delete p.info;
   await put(p);
   $("infoDialog").close();

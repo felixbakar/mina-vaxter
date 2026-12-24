@@ -87,7 +87,7 @@ async function withTx(stores,mode,fn){
     }
   }
 }
-function getAll(){return withTx(STORE,"readonly",tx=>tx.objectStore(STORE).getAll())}
+async function getAll(){return (await withTx(STORE,"readonly",tx=>tx.objectStore(STORE).getAll())).map(normalizePlant)}
 
 /* ───────── Image formats ───────── */
 function dataUrlToBlob(d){
@@ -173,7 +173,9 @@ async function savePlant(p){
 /* Saves run one at a time, in the order they were requested. If a save fails, the user is told and the
    screen is redrawn from what is actually stored. */
 let saveChain=Promise.resolve();
-function put(plant){
+/* updatedAt decides which version wins when a backup is merged. Imports keep the time from the file. */
+function put(plant,keepTime=false){
+  if(!keepTime)plant.updatedAt=new Date().toISOString();
   const job=saveChain.then(()=>savePlant(plant));
   saveChain=job.catch(()=>{});
   return job.then(()=>{bumpRevision()},async e=>{
@@ -209,7 +211,7 @@ async function dropImage(id){
 function sweepImages(){
   return withTx([STORE,FULL,THUMB],"readwrite",tx=>{
     tx.objectStore(STORE).getAll().onsuccess=e=>{
-      const used=new Set(e.target.result.flatMap(imageIds));
+      const used=new Set(e.target.result.map(normalizePlant).flatMap(imageIds));
       [FULL,THUMB].forEach(s=>{
         const st=tx.objectStore(s);
         st.getAllKeys().onsuccess=k=>k.target.result.forEach(id=>{if(!used.has(id))st.delete(id)});
@@ -224,7 +226,9 @@ async function loadPlants(moving){
   const ids=await withTx(STORE,"readonly",tx=>tx.objectStore(STORE).getAllKeys());
   const all=[];
   for(const id of ids){
-    const p=normalizePlant(await withTx(STORE,"readonly",tx=>tx.objectStore(STORE).get(id)));
+    const raw=await withTx(STORE,"readonly",tx=>tx.objectStore(STORE).get(id));
+    if(!raw)continue;   /* deleted by another tab in the meantime */
+    const p=normalizePlant(raw);
     if(looseImages(p).length){
       if(moving)moving(all.length+1,ids.length);
       await savePlant(p);
@@ -236,45 +240,96 @@ async function loadPlants(moving){
 }
 
 /* ───────── Data validation ─────────
-   A single corrupt value, such as a missing date, must never prevent the app from starting. */
-const ID_OK=/^[\w-]{1,80}$/;
-function goodDate(v){return typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(new Date(v+"T12:00:00"))}
-function listOf(v){return Array.isArray(v)?v.filter(x=>x&&typeof x==="object"):[]}
+   Every record read from the database or from a backup file passes through normalizePlant, which
+   coerces each field to its expected type. The rest of the app can therefore rely on the schema,
+   and a single corrupt value can never prevent the app from starting. */
+const DOC_NUMBERS=["height","leaves","shoots","largestLeaf","ppfd","humidity","temperature"];
+const DOC_FLAGS=["watered","fertilized","repotted","pruned","quick"];
+const INFO_NUMBERS=["kruka","lampa","pris"];
+function goodId(v){return typeof v==="string"&&/^[\w-]{1,80}$/.test(v)}
+function goodDate(v){
+  if(typeof v!=="string"||!/^(19|20|21)\d{2}-\d{2}-\d{2}$/.test(v))return false;
+  const d=new Date(v+"T00:00:00Z");
+  return !isNaN(d)&&d.toISOString().slice(0,10)===v;
+}
+function textOf(v){return typeof v==="string"?v:typeof v==="number"&&isFinite(v)?String(v):""}
+function numberTextOf(v){return num(v)===null?"":textOf(v)}
+function isObject(v){return !!v&&typeof v==="object"&&!Array.isArray(v)}
+function objectsOf(v){return Array.isArray(v)?v.filter(isObject):[]}
+function dateOrNull(v){return goodDate(v)?v:null}
+/* Applies fn to the fields that exist, so that records are not padded with empty fields */
+function coerce(o,keys,fn){keys.forEach(k=>{if(k in o)o[k]=fn(o[k])})}
+
+function normalizeEntry(x,fallbackDate){
+  if(typeof x.id==="number"&&x.data)x.id=String(x.id);
+  if(!goodId(x.id))x.id=uid();
+  if(!goodDate(x.date))x.date=fallbackDate;
+  coerce(x,["note"],textOf);
+  return x;
+}
+function normalizeCutting(c){
+  if(!isObject(c)||!goodDate(c.startDate))return null;
+  coerce(c,["medium"],textOf);
+  coerce(c,["pottedDate","firstRoots","rootsSnooze"],dateOrNull);
+  c.logs=objectsOf(c.logs).filter(l=>goodDate(l.date)&&num(l.roots)!==null&&num(l.roots)>=0);
+  c.logs.forEach(l=>{l.roots=Math.round(num(l.roots));if(!goodId(l.id))l.id=uid()});
+  return c;
+}
+/* Shared by the watering and feeding reminders */
+function normalizeInterval(r,since){
+  const every=isObject(r)?Math.round(num(r.every)):0;
+  if(!(every>=1&&every<=365))return null;
+  r.every=every;
+  coerce(r,["snooze"],dateOrNull);
+  if(!goodDate(r.since))r.since=since;
+  return r;
+}
+function normalizeSale(s,since){
+  if(!isObject(s))return null;
+  s.sold=!!s.sold;
+  coerce(s,["price","soldPrice"],num);
+  coerce(s,["note"],textOf);
+  if(!goodDate(s.since))s.since=since;
+  if(s.sold&&!goodDate(s.soldDate))s.soldDate=s.since;
+  return s;
+}
+function normalizeInfo(v){
+  if(!isObject(v))return null;
+  for(const k of Object.keys(v)){
+    v[k]=k==="kopt"?dateOrNull(v[k]):INFO_NUMBERS.includes(k)?numberTextOf(v[k]):textOf(v[k]).trim();
+    if(!v[k])delete v[k];
+  }
+  return Object.keys(v).length?v:null;
+}
 function normalizePlant(p){
-  p.name=String(p.name||"").trim()||"Namnlös";
-  p.photos=listOf(p.photos);
-  p.documents=listOf(p.documents);
+  p.name=textOf(p.name).trim()||"Namnlös";
+  p.photos=objectsOf(p.photos);
+  p.documents=objectsOf(p.documents);
   if(!goodDate(p.createdAt))p.createdAt=p.photos.map(x=>x.date).filter(goodDate).sort()[0]||today();
-  [...p.photos,...p.documents].forEach(x=>{
-    if(!ID_OK.test(x.id))x.id=uid();
-    if(!goodDate(x.date))x.date=p.createdAt;
+  p.photos.forEach(x=>{
+    normalizeEntry(x,p.createdAt);
+    coerce(x,["newLeaf","newLeafPending","rootPhoto"],v=>!!v);
+    if("data" in x&&typeof x.data!=="string"&&!(x.data instanceof Blob))delete x.data;
+  });
+  p.documents.forEach(d=>{
+    normalizeEntry(d,p.createdAt);
+    coerce(d,DOC_NUMBERS,numberTextOf);
+    coerce(d,DOC_FLAGS,v=>!!v);
+    if(d.damagePhoto!==true&&typeof d.damagePhoto!=="string"&&!(d.damagePhoto instanceof Blob))delete d.damagePhoto;
   });
   if(p.trashedAt&&!goodDate(p.trashedAt))p.trashedAt=today();
-  if(p.parentId&&!ID_OK.test(p.parentId))p.parentId=null;
-  const c=p.cutting;
-  if(c){
-    if(!goodDate(c.startDate))delete p.cutting;
-    else{
-      c.medium=String(c.medium||"");
-      ["pottedDate","firstRoots","rootsSnooze"].forEach(k=>{if(c[k]!=null&&!goodDate(c[k]))c[k]=null});
-      c.logs=listOf(c.logs).filter(l=>goodDate(l.date)&&isFinite(l.roots));
-    }
-  }
-  if(p.water){
-    if(!(p.water.every>0))delete p.water;
-    else{
-      p.water.log=(Array.isArray(p.water.log)?p.water.log:[]).filter(goodDate);
-      if(!goodDate(p.water.since))p.water.since=p.createdAt;
-    }
-  }
-  if(p.feed&&!(p.feed.every>0))delete p.feed;
-  if(p.sale&&typeof p.sale!=="object")delete p.sale;
-  if(p.sale){
-    ["price","soldPrice"].forEach(k=>{if(p.sale[k]!=null)p.sale[k]=isFinite(p.sale[k])?Number(p.sale[k]):null});
-    ["since","soldDate"].forEach(k=>{if(p.sale[k]&&!goodDate(p.sale[k]))p.sale[k]=k==="since"?p.createdAt:today()});
-  }
-  if(p.info&&typeof p.info!=="object")delete p.info;
-  if(p.info&&p.info.kopt&&!goodDate(p.info.kopt))delete p.info.kopt;
+  if(p.parentId&&(!goodId(p.parentId)||p.parentId===p.id))p.parentId=null;
+  if("remind" in p&&typeof p.remind!=="boolean")delete p.remind;
+  if("updatedAt" in p&&(typeof p.updatedAt!=="string"||isNaN(new Date(p.updatedAt))))delete p.updatedAt;
+  const parts={
+    cutting:normalizeCutting(p.cutting),
+    water:normalizeInterval(p.water,p.createdAt),
+    feed:normalizeInterval(p.feed,p.createdAt),
+    sale:normalizeSale(p.sale,p.createdAt),
+    info:normalizeInfo(p.info)
+  };
+  if(parts.water)parts.water.log=(Array.isArray(p.water.log)?p.water.log:[]).filter(goodDate);
+  for(const k in parts)if(parts[k])p[k]=parts[k];else delete p[k];
   return p;
 }
 

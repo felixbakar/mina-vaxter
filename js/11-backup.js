@@ -50,8 +50,9 @@ async function plantParts(p){
   parts.push("]}");
   return {parts,missing};
 }
-async function buildBackup(step){
-  const all=await getAll(),parts=[`{"app":"MonsteraTimeline","version":1,"exportedAt":"${new Date().toISOString()}","plants":[`];
+async function buildBackup(step,onlyId=null){
+  const all=(await getAll()).filter(p=>!onlyId||p.id===onlyId);
+  const parts=[`{"app":"MonsteraTimeline","version":1,${onlyId?'"scope":"plant",':""}"exportedAt":"${new Date().toISOString()}","plants":[`];
   let missing=0;
   for(let i=0;i<all.length;i++){
     step(i+1,all.length);
@@ -88,6 +89,25 @@ async function exportBackup(){
     resetBackupBtn();
     toast("Kunde inte skapa backup");
   }
+}
+
+/* Exports a single plant. The file has the same format as a backup and is imported the same way. */
+let plantReady=null;
+async function exportPlant(id){
+  const p=plants.find(x=>x.id===id);
+  if(!p)return;
+  try{
+    if(!plantReady||plantReady.id!==id||plantReady.at!==p.updatedAt){
+      toast("Förbereder filen");
+      const r=await buildBackup(()=>{},id);
+      const base=p.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"vaxt";
+      plantReady={id,at:p.updatedAt,blob:r.blob,name:`${base}-${today()}.json`};
+    }
+    const res=await shareOrSave(plantReady.blob,plantReady.name,"Växten sparades som fil");
+    if(res==="tap"){toast("Filen är klar. Tryck en gång till för att spara den.");return}
+    plantReady=null;
+    closeMenu();
+  }catch(e){plantReady=null;toast("Kunde inte spara växten")}
 }
 
 /* Shares the file through the system share sheet, or downloads it if sharing is not available.
@@ -147,6 +167,43 @@ async function* readPlants(file,step=4194304){
     pos+=step;
   }
 }
+/* ── Merge ── */
+function unionById(main,extra){
+  const seen=new Set(main.map(x=>x.id));
+  return [...main,...extra.filter(x=>!seen.has(x.id))];
+}
+function dataUrlBytes(d){
+  const b64=d.length-d.indexOf(",")-1;
+  return Math.floor(b64*3/4)-(d.endsWith("==")?2:d.endsWith("=")?1:0);
+}
+/* Combines the stored plant with the version in the file without losing photos or entries from either.
+   Fields that can only have one value, such as the name, come from the most recently changed version. */
+async function mergePlant(local,file,fileTime){
+  const fileIsNewer=(file.updatedAt||fileTime||"")>=(local.updatedAt||"");
+  const main=fileIsNewer?file:local,other=fileIsNewer?local:file;
+  const stored=new Set(imageIds(local)),images=new Map();
+  file.photos.forEach(x=>{if(x.data){images.set(x.id,x.data);delete x.data}});
+  file.documents.forEach(d=>{if(typeof d.damagePhoto==="string"){images.set(d.id,d.damagePhoto);d.damagePhoto=true}});
+  const out=Object.assign({},main,{
+    photos:unionById(main.photos,other.photos).map(x=>Object.assign({},x)),
+    documents:unionById(main.documents,other.documents).map(x=>Object.assign({},x))
+  });
+  if(out.water&&other.water)out.water=Object.assign({},out.water,{log:[...new Set([...out.water.log,...other.water.log])].sort()});
+  if(out.cutting&&other.cutting)out.cutting=Object.assign({},out.cutting,{logs:unionById(out.cutting.logs,other.cutting.logs)});
+  if(!(local.trashedAt&&file.trashedAt))delete out.trashedAt;
+  const time=[local.updatedAt,file.updatedAt].filter(Boolean).sort().pop();
+  if(time)out.updatedAt=time;
+  /* Identical images are not written again. An image that is missing on the device is recovered from the file. */
+  const useFile=async id=>{
+    if(!images.has(id))return false;
+    if(!stored.has(id))return true;
+    const have=await imageBlob(id);
+    return !have||(fileIsNewer&&have.size!==dataUrlBytes(images.get(id)));
+  };
+  for(const x of out.photos)if(await useFile(x.id))x.data=images.get(x.id);
+  for(const d of out.documents)if(d.damagePhoto&&await useFile(d.id))d.damagePhoto=images.get(d.id);
+  return out;
+}
 async function importBackup(file){
   if(!file)return;
   const box=$("importText"),before=box.textContent;
@@ -157,17 +214,18 @@ async function importBackup(file){
     try{
       for await(const x of readPlants(file)){
         if(!x||typeof x.id!=="string"||typeof x.name!=="string")throw new Error("Entry is not a plant");
-        ids.set(x.id,ID_OK.test(x.id)?x.id:uid());
+        ids.set(x.id,goodId(x.id)?x.id:uid());
         n++;photos+=(x.photos||[]).length;
         box.textContent=`Läser växt ${n}`;
       }
     }catch(e){n=0}
     if(!n){toast("Filen ser inte ut som en hel Monstera-backup");return}
-    if(!(await ask({title:"Återställa backup?",text:`${plural(n,"växt","växter")} med ${plural(photos,"bild","bilder")}. Växter med samma id skrivs över, övriga behålls.`,ok:"Återställ"})))return;
+    if(!(await ask({title:"Återställa backup?",text:`${plural(n,"växt","växter")} med ${plural(photos,"bild","bilder")}. Inget du har i appen tas bort. Finns en växt redan slås den ihop med den i filen.`,ok:"Återställ"})))return;
+    const head=await file.slice(0,2000).text(),made=(/"exportedAt":\s*"([^"]{10,30})"/.exec(head)||[])[1];
     /* The same image ID in two different plants would mix up their images */
-    const owner=new Map();
-    [...plants,...trash].forEach(p=>{if(!ids.has(p.id))imageIds(p).forEach(k=>owner.set(k,p.id))});
-    let k=0;
+    const owner=new Map(),have=new Map([...plants,...trash].map(p=>[p.id,p]));
+    have.forEach(p=>imageIds(p).forEach(k=>owner.set(k,p.id)));
+    let k=0,added=0;
     for await(const x of readPlants(file)){
       box.textContent=`Återställer ${++k} av ${n}`;
       x.id=ids.get(x.id);
@@ -177,17 +235,20 @@ async function importBackup(file){
         if(owner.has(q.id)&&owner.get(q.id)!==p.id)q.id=uid();
         owner.set(q.id,p.id);
       });
-      await put(p);
+      const local=have.get(p.id),before=local?local.photos.length:0;
+      const merged=local?await mergePlant(local,p,made):p;
+      added+=merged.photos.length-before;
+      await put(merged,true);
     }
     await sweepImages();
     await loadPlants();
-    /* The file is itself a backup, so use its date as the date of the latest backup */
-    const made=(/"exportedAt":"([^"]{10,30})"/.exec(await file.slice(0,2000).text())||[])[1],prev=getLastBackup();
-    if(made&&!isNaN(new Date(made))&&(!prev||prev<made))setLastBackup(made);
+    /* A complete file is itself a backup, so use its date as the date of the latest backup */
+    const prev=getLastBackup();
+    if(made&&!isNaN(new Date(made))&&!/"scope":\s*"plant"/.test(head)&&(!prev||prev<made))setLastBackup(made);
     protectStorage();
     $("backupDialog").close();
     render();
-    toast(`${plural(n,"växt","växter")} återställdes`);
+    toast(`${plural(n,"växt","växter")} återställdes, ${plural(added,"ny bild","nya bilder")}`);
   }catch(e){
     if(!e||!e.shown)toast("Kunde inte läsa backupfilen");
   }finally{

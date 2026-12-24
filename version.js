@@ -1,2 +1,2 @@
 /* Bump this number for every release, otherwise installed clients never receive the update */
-self.APP_VERSION="2.4.5";
+self.APP_VERSION="2.5.0";

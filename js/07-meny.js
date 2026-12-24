@@ -28,26 +28,33 @@ function renderMenu(){
   const m=$("plantMenu");
   const cp=currentPlant();
   if(!cp){m.innerHTML="";return}
-  const saleItems=isSold(cp)
-    ? `<button class="menu-item" onclick="closeMenu();unsell(view)">Till salu igen</button>`
-    : isForSale(cp)
-      ? `<button class="menu-item" onclick="closeMenu();markSold(view)">Markera som såld</button>
-    <button class="menu-item" onclick="closeMenu();openSaleDialog(view)">Ändra försäljning</button>`
-      : `<button class="menu-item" onclick="closeMenu();openSaleDialog(view)">Sätt till salu</button>`;
-  m.innerHTML=`<button class="menu-item" onclick="closeMenu();openDocumentationDialog(view)">Dokumentera</button>
-    ${waterAllowed(cp)?`<button class="menu-item" onclick="closeMenu();openWaterDialog(view)">Vattning</button>`:""}
-    <button class="menu-item" onclick="closeMenu();openPhotoDialog(view,true)">Lägg till rotbild</button>
-    <button class="menu-item" onclick="closeMenu();openInfoDialog(view)">Växtkort</button>
-    <button class="menu-item" onclick="closeMenu();openFeedDialog(view)">Näring</button>
-    ${mainPhotos(cp).length>1?`<button class="menu-item" onclick="closeMenu();openFilmDialog(view)">Gör film av tidslinjen</button>`:""}
-    <button class="menu-item" onclick="closeMenu();openSplitDialog(view)">Nya sticklingar härifrån</button>
-    <button class="menu-item" onclick="closeMenu();openCuttingDialog(view)">Stickling och släkt</button>
-    ${saleItems}
-    <button class="menu-item" onclick="closeMenu();$('profile').scrollIntoView({behavior:'smooth'})">Växtprofil</button>
-    <button class="menu-item" onclick="closeMenu();toggleRemind(view)">${cp.remind===false?"Slå på påminnelse":"Stäng av påminnelse"}</button>
-    <button class="menu-item" onclick="closeMenu();movePlant(view)">Flytta till ${GROUPS[groupOf(cp)==="other"?"monstera":"other"].name}</button>
-    <button class="menu-item" onclick="closeMenu();renamePlant(view)">Byt namn</button>
-    <button class="menu-item menu-danger" onclick="closeMenu();deletePlant(view)">Ta bort växt</button>`;
+  const item=(label,action,cls="")=>`<button class="menu-item${cls}" onclick="closeMenu();${action}">${label}</button>`;
+  const sale=isSold(cp)?[item("Till salu igen","unsell(view)")]
+    :isForSale(cp)?[item("Markera som såld","markSold(view)"),item("Ändra försäljning","openSaleDialog(view)")]
+    :[item("Sätt till salu","openSaleDialog(view)")];
+  const other=GROUPS[groupOf(cp)==="other"?"monstera":"other"].name;
+  const groups=[
+    ["Skötsel",[
+      item("Dokumentera","openDocumentationDialog(view)"),
+      waterAllowed(cp)?item("Vattning","openWaterDialog(view)"):"",
+      item("Näring","openFeedDialog(view)"),
+      item("Ny rotbild","openPhotoDialog(view,true)")]],
+    ["Sticklingar",[
+      item("Nya sticklingar","openSplitDialog(view)"),
+      item("Stickling och släkt","openCuttingDialog(view)")]],
+    ["Dela och sälj",[
+      ...sale,
+      mainPhotos(cp).length>1?item("Gör film","openFilmDialog(view)"):"",
+      `<button class="menu-item" onclick="exportPlant(view)">Spara som fil</button>`]],
+    ["Växten",[
+      item("Växtkort","openInfoDialog(view)"),
+      item("Växtprofil","$('profile').scrollIntoView({behavior:'smooth'})"),
+      item(cp.remind===false?"Slå på påminnelse":"Stäng av påminnelse","toggleRemind(view)"),
+      item(`Flytta till ${other}`,"movePlant(view)"),
+      item("Byt namn","renamePlant(view)"),
+      item("Ta bort växt","deletePlant(view)"," menu-danger")]]
+  ];
+  m.innerHTML=groups.map(([title,items])=>`<section><h3>${title}</h3><div class="menu-grid">${items.join("")}</div></section>`).join("");
 }
 function toggleMenu(e){
   if(e)e.stopPropagation();

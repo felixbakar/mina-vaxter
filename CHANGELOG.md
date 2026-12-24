@@ -2,6 +2,27 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 2.5.0 – 2026-12-24
+
+### Safer backups
+
+- Restoring a backup no longer overwrites existing plants. The file is merged with what is already in the app: photos, documentation, waterings and root counts from both sides are kept, and single values such as the name come from the most recently changed version. `js/11-backup.js`
+- Images that are missing on the device are recovered from the file, and identical images are not written again.
+- **Save a single plant to a file** ("Spara som fil" in the "Mer" menu). It can be imported like a backup. `js/11-backup.js`
+
+### Fixed
+
+- Every record read from the database or a file is now coerced to the expected types. Random testing with corrupt data went from 162 distinct problems to none. `js/01-databas.js`
+- Backup export and cleanup use validated records as well, so a corrupt entry can no longer make the backup fail.
+- Long words without spaces made the page wider than the screen. `css/plus.css`
+- The leaf count in the overview covers the last 12 months instead of the calendar year, so it does not drop to zero at New Year. `js/15-oversikt.js`
+- Negative measurements and a humidity above 100 % are rejected.
+
+### Changed
+
+- The plant menu is grouped in two columns so that every choice fits on the screen. `js/07-meny.js`
+- New tests: random corrupt data, long words and merging. `tester/kor.js`, `tester/fuzz.js`
+
 ## 2.4.5 – 2026-12-23
 
 - All code comments, developer log messages, test descriptions and documentation are now in English. No functional changes.

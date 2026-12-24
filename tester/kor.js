@@ -194,7 +194,7 @@ test("overview figures are correct",async p=>{
 });
 /* ── Cuttings and ads ── */
 test("new cuttings from a plant",async p=>{
-  await load(p);await p.evaluate(()=>go("albo1"));await p.click("#dkMore");await p.click("text=Nya sticklingar härifrån");
+  await load(p);await p.evaluate(()=>go("albo1"));await p.click("#dkMore");await p.click(".menu-item >> text=Nya sticklingar");
   await p.fill("#splitCount","3");await p.selectOption("#splitMedium","Sphagnum");
   ok((await text(p,"#splitNames")).includes("Albo #1 stickling 1 till 3"),await text(p,"#splitNames"));
   if(SHOTS)await p.screenshot({path:path.join(SHOTS,"dialog-stickling.png")});
@@ -267,6 +267,45 @@ test("backup export and import preserves data and images",async p=>{
   eq(await dump(p),before);
   ok(await p.evaluate(()=>!!getLastBackup()),"backup date was not set");
 });
+const importText=async(p,obj)=>{
+  await p.evaluate(()=>{$("toast").textContent="";openBackupDialog()});
+  await p.setInputFiles("#importFile",{name:"b.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(obj))});
+  await p.click("#askOk");await p.waitForFunction(()=>/återställdes/.test($("toast").textContent));
+};
+test("restoring an old backup keeps newer photos and changes",async p=>{
+  await load(p);const f=JSON.parse(fs.readFileSync(await exportFile(p),"utf8"));
+  await p.evaluate(async()=>{
+    const a=plants.find(x=>x.id==="albo1");a.name="Nytt namn";a.photos.push({id:"ny1",date:today(),data:a.photos[0].data||BLANK,note:"ny"});a.documents.push(Object.assign(emptyDoc(today()),{id:"nyd",height:"99"}));await put(a);
+    const h=plants.find(x=>x.id==="hoya");h.water.log.push(today());await put(h);
+    const q=plants.find(x=>x.id==="del");q.trashedAt=today();await put(q);await loadPlants();
+  });
+  await importText(p,f);
+  const r=await p.evaluate(async()=>{const a=plants.find(x=>x.id==="albo1");return [a.name,a.photos.length,a.documents.length,!!await imageBlob("ny1"),plants.find(x=>x.id==="hoya").water.log.length,!!plants.find(x=>x.id==="del"),plants.length]});
+  eq(r,["Nytt namn",8,5,true,2,true,6]);
+});
+test("a newer file wins for single values, and photos from both sides are kept",async p=>{
+  await load(p);const f=JSON.parse(fs.readFileSync(await exportFile(p),"utf8"));
+  const a=f.plants.find(x=>x.id==="albo1");a.name="Från filen";a.updatedAt="2099-01-01T00:00:00.000Z";a.photos=a.photos.filter(x=>x.id!=="a1");
+  a.photos.push({id:"fil1",date:iso(-1),data:a.photos[0].data,newLeaf:false});a.photos.find(x=>x.id==="a2").note="ändrad i filen";
+  await importText(p,f);
+  eq(await p.evaluate(async()=>{const a=plants.find(x=>x.id==="albo1");return [a.name,a.photos.length,a.photos.find(x=>x.id==="a2").note,!!await imageBlob("fil1"),!!await imageBlob("a1")]}),["Från filen",8,"ändrad i filen",true,true]);
+});
+test("restoring identical data writes no images, and missing images are recovered",async p=>{
+  await load(p);const f=JSON.parse(fs.readFileSync(await exportFile(p),"utf8"));
+  await p.evaluate(async()=>{await dropImage("a2");window._n=[];const o=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(...a){if(this.name===FULL)_n.push(a[1]);return o.apply(this,a)}});
+  await importText(p,f);
+  eq(await p.evaluate(async()=>[_n,!!await imageBlob("a2"),withTx&&plants.length]),[["a2"],true,6]);
+});
+test("a single plant can be saved to a file and imported",async p=>{
+  await load(p);await p.evaluate(()=>{navigator.canShare=undefined;go("del")});await p.click("#dkMore");
+  const [d]=await Promise.all([p.waitForEvent("download"),p.click(".menu-item >> text=Spara som fil")]);
+  ok(/^Deliciosa-\d{4}/.test(d.suggestedFilename()),d.suggestedFilename());
+  const f=path.join(os.tmpdir(),"vaxt-test-one.json");await d.saveAs(f);const j=JSON.parse(fs.readFileSync(f,"utf8"));
+  eq([j.scope,j.plants.length,j.plants[0].photos.length],["plant",1,3]);
+  eq(await p.evaluate(()=>getLastBackup()),null);
+  await wipe(p);await importText(p,j);
+  eq(await p.evaluate(async()=>[plants.length,!!await imageBlob("e1"),getLastBackup()]),[1,true,null]);
+});
 test("backups from the original app and bare arrays can be imported",async p=>{
   for(const c of [JSON.stringify(seed()),JSON.stringify(seed(),null,2),JSON.stringify(seed().plants)]){
     await wipe(p);
@@ -322,6 +361,31 @@ test("corrupt data does not stop the app",async p=>{
   await p.evaluate(()=>openTree());await p.evaluate(()=>$("treeDialog").close());
   await p.evaluate(()=>go("b2"));await p.click(".ql-btn >> text=Beskuren");await p.waitForSelector(".ql-btn.on");
   eq(await p.evaluate(async()=>(await getAll()).find(x=>x.id==="b2").photos[0].data),"data:image/png;base64,%%%","corrupt image must be left untouched");
+});
+test("random corrupt values never reach the screen",async p=>{
+  const make=require("./fuzz.js")();
+  for(let r=0;r<12;r++){
+    const batch=make(6);
+    await p.evaluate(async ps=>{await withTx(STORE,"readwrite",t=>{t.objectStore(STORE).clear();ps.forEach(x=>t.objectStore(STORE).put(x))});await loadPlants()},batch);
+    const bad=await p.evaluate(async()=>{
+      const out=[],look=w=>{const m=$("app").innerText.match(/.{0,30}(NaN|undefined|Infinity|\[object).{0,30}/i);if(m)out.push(w+": "+m[0])};
+      for(const g of ["monstera","other"]){activeGroup=g;for(const v of ["home","sale","stats"]){view=v;render();look(v)}}
+      for(const q of plants){activeGroup=groupOf(q);view=q.id;render();look("plant");[openInfoDialog,openCuttingDialog,openSaleDialog,openDocumentationDialog,openSplitDialog,adText.bind(null,q)].forEach(f=>f(q.id));document.querySelectorAll("dialog[open]").forEach(d=>d.close())}
+      let n=0;for await(const x of readPlants((await buildBackup(()=>{})).blob))n++;
+      if(n!==(await getAll()).length)out.push("backup is incomplete");
+      return out;
+    });
+    eq(bad,[],"round "+r);
+  }
+});
+test("long words wrap instead of widening the page",async p=>{
+  const s=seed(),L="x".repeat(200);
+  for(const q of s.plants){q.name=L.slice(0,60);q.info={sort:L.slice(0,60),plats:L.slice(0,40),jord:L.slice(0,80),not:L};for(const x of [...q.photos,...q.documents])x.note=L;if(q.sale)q.sale.note=L}
+  await load(p,s);await p.setViewportSize({width:320,height:800});
+  for(const v of ["home","sale","stats","albo1","thai","del","sold"]){
+    await p.evaluate(v=>{go(v);document.querySelectorAll("#app details").forEach(d=>d.open=true)},v);
+    eq(await p.evaluate(()=>document.documentElement.scrollWidth),320,v);
+  }
 });
 test("full storage is reported and the screen shows what is stored",async p=>{
   await load(p);await p.evaluate(()=>go("albo1"));

@@ -3,6 +3,14 @@
 /* Plants without a photo: light leaf on a dark background (was dark on dark and invisible) */
 .fallback .leafmark{color:var(--lime)}
 
+/* Long words without spaces wrap instead of making the page wider than the screen.
+   Buttons keep their labels intact, except the inline links that show plant names. */
+#app,dialog{overflow-wrap:anywhere}
+button,.badge,.count{overflow-wrap:normal}
+.lnk{overflow-wrap:anywhere;text-align:inherit}
+.root-grid button{overflow-wrap:anywhere}
+.rg-scale span,.rg-labels span,.mbars span,.badge{white-space:nowrap}
+
 /* Three tabs */
 .tabs{gap:4px}
 .tab{gap:6px;padding:0 6px;font-size:15px;white-space:nowrap}
@@ -46,6 +54,13 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .bulk-list .check-row{margin:0}
 .bulk-head{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
 .bulk-head label{margin:0}
+
+/* Plant menu: grouped in two columns so that every choice fits on the screen */
+.plant-menu h3{margin:0;padding:10px 12px 2px;font-size:13px;font-weight:700;color:var(--muted)}
+.plant-menu section+section h3{margin-top:2px;border-top:1.5px solid var(--line)}
+.plant-menu{max-height:calc(100dvh - 130px - env(safe-area-inset-top,0px))}
+.menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.menu-item{padding:7px 12px;min-height:44px;font-size:15px;line-height:1.2}
 
 /* Documentation */
 .log-btns{display:flex;gap:18px}
