@@ -248,6 +248,20 @@ test("recent events are grouped per day",async p=>{
   const t=await p.evaluate(()=>[...document.querySelectorAll("#app .sec")].find(x=>x.innerText.startsWith("Senaste")).innerText.replace(/\s+/g," "));
   ok(/Idag Vattnad 2 växter/.test(t),t.slice(0,160));
 });
+test("year in review: season, figures and shareable image",async p=>{
+  eq(await p.evaluate(()=>["2026-12-09","2026-12-10","2026-12-31","2027-01-01","2027-01-31","2027-02-01"].map(d=>reviewYear(d))),[null,2026,2026,2026,2026,null]);
+  const y=+iso(0).slice(0,4),s=seed();
+  for(const q of s.plants)for(const x of q.photos)x.date=y+x.date.slice(4);
+  await load(p,s);
+  const r=await p.evaluate(y=>{const s=yearStats(y);return [s.champion.p.id,s.champion.leaves,s.leaves,s.photos,yearStats(y-5).photos]},y);
+  eq(r,["albo1",4,6,11,0]);
+  await p.evaluate(y=>{go("stats");document.querySelector("#yearReview")?.remove();$("app").insertAdjacentHTML("beforeend",yearReviewHtml(y));navigator.canShare=undefined},y);
+  const [d]=await Promise.all([p.waitForEvent("download"),p.click("#yearShare")]);eq(d.suggestedFilename(),`vaxtaret-${y}.jpg`);
+  const f=SHOTS?path.join(SHOTS,"vaxtaret.jpg"):path.join(os.tmpdir(),"vaxtaret.jpg");await d.saveAs(f);
+  ok(fs.statSync(f).size>30000,"image is too small");
+  await shot(p,"vaxtaret-sida");
+  eq(await p.evaluate(()=>{setGroup("other");return yearReviewHtml(2001)}),"");
+});
 /* ── Cuttings and ads ── */
 test("new cuttings from a plant",async p=>{
   await load(p);await p.evaluate(()=>go("albo1"));await p.click("#dkMore");await p.click(".menu-item >> text=Nya sticklingar");

@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 2.9.0 – 2026-12-24
+
+- **Year in review** ("Växtåret 2026"): new leaves, photos, new plants, rooted cuttings and waterings, with the plant of the year shown before and after. Visible in the overview from 10 December to the end of January, and can be shared as an image. `js/21-vaxtaret.js`
+
 ## 2.8.0 – 2026-12-24
 
 - **Photo round** ("Fotorunda"): photograph every plant with an overdue photo without leaving the camera. Each plant shows its own ghost image, shots are saved immediately, and the summary is where new leaves are marked and bad shots are removed. `js/20-fotorunda.js`
