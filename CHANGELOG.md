@@ -23,6 +23,7 @@ The forms, the image viewer and the first page get the look of version 3.
 **Other**
 
 - The first page of an empty collection opens with a large leaf that draws itself.
+- Messages at the bottom of the screen use its full width, so most of them fit on one or two lines.
 - The film preview no longer has green bars on both sides.
 - Reopening a photo form immediately after closing it could clear the new form. `js/02-bilder.js`
 - All form styles have moved to `css/forms.css`.
