@@ -227,6 +227,28 @@
   </div>
 </dialog>
 
+<dialog id="issueDialog">
+  <div class="modal">
+    <h2 id="issueTitle">Problem</h2>
+    <p>Följ ett problem tills det är löst. Appen påminner om nästa behandling, räknat från den senaste.</p>
+    <label for="issueType">Problem</label>
+    <select id="issueType"></select>
+    <div class="info-grid">
+      <div><label for="issueSince">Upptäckt</label><input id="issueSince" type="date"></div>
+      <div><label for="issueEvery">Dagar mellan</label><input id="issueEvery" type="number" min="1" max="60" step="1" inputmode="numeric" placeholder="Ingen"></div>
+    </div>
+    <p class="field-hint">Medlets anvisning säger hur ofta behandlingen ska upprepas. Lämna tomt om du inte vill ha påminnelser.</p>
+    <label for="issueNote">Anteckning (valfritt)</label>
+    <input id="issueNote" type="text" maxlength="300" autocomplete="off" placeholder="T.ex. bruna märken på två blad">
+    <div class="modal-actions">
+      <button class="secondary danger" id="issueDelete">Ta bort</button>
+      <button class="secondary" id="issueReopen">Aktivt igen</button>
+      <button class="secondary" id="issueCancel">Avbryt</button>
+      <button class="primary" id="issueSave">Spara</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="roundDialog">
   <div class="modal">
     <h2 id="roundTitle">Nya bilder</h2>
@@ -499,6 +521,7 @@
 <script src="js/19-platser.js"></script>
 <script src="js/20-fotorunda.js"></script>
 <script src="js/21-vaxtaret.js"></script>
+<script src="js/22-halsa.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

@@ -29,6 +29,7 @@ function eventsOf(p){
     (p.cutting.logs||[]).forEach(l=>ev.push({date:l.date,k:"cut",type:"Rötter",note:plural(l.roots,"rot","rötter")}));
     if(p.cutting.pottedDate)ev.push({date:p.cutting.pottedDate,k:"cut",type:"Planterad",note:"Flyttad till kruka"});
   }
+  ev.push(...issueEvents(p));
   ev.push({date:p.createdAt||today(),k:"",type:"Växt skapad",note:p.name});
   ev.sort((a,b)=>b.date.localeCompare(a.date));
   return ev;
@@ -100,7 +101,7 @@ function renderPlant(root,p){
   const ri=reminderInfo(p);
   const rd=rootDue(p);
   const fd=feedDue(p);
-  const dueRowsHtml=(rd?rootDueRow(p,rd):"")+(fd?feedDueRow(p,fd):"")+(ri?dueRow(p,ri):"");
+  const dueRowsHtml=issuesDue(p).map(i=>issueDueRow(p,i)).join("")+(rd?rootDueRow(p,rd):"")+(fd?feedDueRow(p,fd):"")+(ri?dueRow(p,ri):"");
   const dueBanner=dueRowsHtml?`<section class="due" aria-label="Påminnelse">${dueRowsHtml}</section>`:"";
 
   const marks=photos.map((x,i)=>{
@@ -212,8 +213,10 @@ function renderPlant(root,p){
     ${hero}
     ${rootGuideHtml(p)}
     ${cmp}
+    ${activeIssues(p).length?healthHtml(p):""}
     ${growthHtml(p)}
     ${careHtml(p)}
+    ${activeIssues(p).length?"":healthHtml(p)}
     ${rootSec}
     ${docSec}
     ${profile}`;

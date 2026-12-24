@@ -60,3 +60,6 @@ html[data-theme=dark] .wd-btn{background:rgba(23,35,28,.94)}
 html[data-theme=dark] .wd-bg{fill:rgba(233,241,232,.16)}
 html[data-theme=dark] .unset .wd-bg{fill:rgba(233,241,232,.08)}
 html[data-theme=dark] #cameraDialog{background:#000}
+html[data-theme=dark] :is(.issue-card,.due-row.issue){background:#43211A}
+html[data-theme=dark] .issue-card h3{color:#FFC2B4}
+html[data-theme=dark] :is(.ev.issue .dot,.ag-day li.issue i){background:#E5765F}

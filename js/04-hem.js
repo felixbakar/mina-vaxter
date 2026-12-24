@@ -46,7 +46,7 @@ function tileHtml(p){
   const leafN=photos.filter(x=>x.newLeaf).length;
   const pend=activePending(p);
   const ci=cuttingInfo(p);
-  const chips=[];
+  const chips=activeIssues(p).slice(0,2).map(i=>`<span class="chip issue">${escapeHtml(i.type)}</span>`);
   if(isForSale(p))chips.push(`<span class="chip sale">Till salu${p.sale.price!=null?" · "+kr(p.sale.price):""}</span>`);
   if(pend)chips.push('<span class="chip glow">Blad på väg</span>');
   if(leafN)chips.push(`<span class="chip lime">${plural(leafN,"nytt blad","nya blad")}</span>`);
@@ -84,7 +84,8 @@ function renderHome(root){
   const rdue=mine.map(p=>({p,i:rootDue(p)})).filter(x=>x.i).sort((a,b)=>b.i.days-a.i.days);
   const wdue=mine.map(p=>({p,i:waterDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
   const fdue=mine.map(p=>({p,i:feedDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
-  const dueRows=[...wdue.map(x=>waterDueRow(x.p,x.i)),...rdue.map(x=>rootDueRow(x.p,x.i)),...fdue.map(x=>feedDueRow(x.p,x.i)),...(due.length>1?[photoDueRow(due)]:[]),...(due.length<2||ui.open.photoDue?due.map(x=>dueRow(x.p,x.i)):[])];
+  const idue=mine.flatMap(p=>issuesDue(p).map(i=>({p,i})));
+  const dueRows=[...idue.map(x=>issueDueRow(x.p,x.i)),...wdue.map(x=>waterDueRow(x.p,x.i)),...rdue.map(x=>rootDueRow(x.p,x.i)),...fdue.map(x=>feedDueRow(x.p,x.i)),...(due.length>1?[photoDueRow(due)]:[]),...(due.length<2||ui.open.photoDue?due.map(x=>dueRow(x.p,x.i)):[])];
   const backupRow=backupRowHtml();
   if(backupRow)dueRows.push(backupRow);
   /* Collapse long reminder lists so that the collection is not pushed far down. A single extra row is shown instead of hidden. */
@@ -111,11 +112,12 @@ const SORTS=[["egen","Min ordning"],["bild","Senaste bild"],["namn","Namn A till
 function savedSort(){
   try{const v=localStorage.getItem(SORT_KEY);return SORTS.some(s=>s[0]===v)?v:"egen"}catch(e){return "egen"}
 }
-function needsCare(p){return !!(waterDue(p)||rootDue(p)||feedDue(p)||reminderInfo(p))}
+function needsCare(p){return !!(issuesDue(p).length||waterDue(p)||rootDue(p)||feedDue(p)||reminderInfo(p))}
 /* Filters are derived from the data: locations from the plant cards, and states that at least one plant is in */
 function filterOptions(mine){
   const out=[["","Alla"]];
   if(mine.some(needsCare))out.push(["care","Behöver något"]);
+  if(mine.some(p=>activeIssues(p).length))out.push(["issue","Har problem"]);
   if(mine.some(p=>{const c=cuttingInfo(p);return c&&!c.potted}))out.push(["cut","Rotar sig"]);
   if(mine.some(isForSale))out.push(["sale","Till salu"]);
   [...new Set(mine.map(p=>p.info&&p.info.plats).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"sv")).forEach(x=>out.push(["plats:"+x,x]));
@@ -128,6 +130,7 @@ function visiblePlants(mine){
     if(f==="care")return needsCare(p);
     if(f==="cut"){const c=cuttingInfo(p);return !!(c&&!c.potted)}
     if(f==="sale")return isForSale(p);
+    if(f==="issue")return activeIssues(p).length>0;
     if(f.startsWith("plats:"))return !!(p.info&&p.info.plats===f.slice(6));
     return true;
   });

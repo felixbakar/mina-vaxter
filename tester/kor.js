@@ -168,6 +168,33 @@ test("long documentation lists collapse",async p=>{
   await load(p,s);await p.evaluate(()=>go("albo1"));eq(await p.$$eval(".log-item",e=>e.length),8);
   await p.click("#docs >> text=Visa alla 24");eq(await p.$$eval(".log-item",e=>e.length),24);
 });
+/* ── Health ── */
+test("problem: reminder, treatment, undo and solved",async p=>{
+  const s=seed();s.plants[0].info={plats:"Skåpet"};s.plants[1].info={plats:"Skåpet"};await load(p,s);await p.evaluate(()=>go("albo1"));
+  await p.click("#dkMore");await p.click(".menu-item >> text=Problem");
+  await p.fill("#issueSince",iso(-3));await p.fill("#issueNote","Prickar <b>");if(SHOTS)await p.screenshot({path:path.join(SHOTS,"dialog-problem.png")});
+  await p.click("#issueSave");await p.waitForSelector(".issue-card");
+  const t=await text(p,".issue-card");ok(t.includes("Trips")&&t.includes("Inte behandlad ännu")&&t.includes("På samma plats står Thai Constellation"),t);
+  ok(await text(p,".due-row.issue"),"reminder missing");await shot(p,"halsa");
+  await p.click(".issue-card >> text=Behandlad idag");await p.waitForFunction(()=>!document.querySelector(".due-row.issue"));
+  ok((await text(p,".issue-card")).includes("Behandlad 1 gång"),"treatment missing");
+  eq(await p.evaluate(()=>issueInfo(currentPlant().issues[0]).due),iso(7));
+  await p.click("#toast button");await p.waitForSelector(".due-row.issue");
+  await p.click(".due-row.issue >> text=Senare");await p.waitForFunction(()=>!document.querySelector(".due-row.issue"));
+  await p.evaluate(()=>go("home"));ok((await p.$$eval(".chip.issue",e=>e.length))===1,"chip missing");
+  await p.click(".filters >> text=Har problem");eq(await p.$$eval(".tile-name",e=>e.map(x=>x.textContent)),["Albo #1"]);
+  await p.evaluate(()=>go("stats"));ok((await text(p,".agenda")).includes("Behandla mot trips"),"agenda");
+  await p.evaluate(()=>go("albo1"));await p.click(".issue-card >> text=Löst");await p.waitForFunction(()=>!document.querySelector(".issue-card"));
+  ok(/Trips\s+löst/.test(await text(p,"#health")),await text(p,"#health"));
+  ok((await text(p,"#profile")).includes("Trips löst"),"event missing");
+});
+test("treatments from both sides survive a merge",async p=>{
+  const s=seed();s.plants[0].issues=[{id:"i1",type:"Trips",since:iso(-20),every:7,treatments:[iso(-14)],solved:null}];
+  await load(p,s);const f=JSON.parse(fs.readFileSync(await exportFile(p),"utf8"));
+  f.plants.find(x=>x.id==="albo1").issues[0].treatments=[iso(-14),iso(-10)];
+  await p.evaluate(()=>treatIssue("albo1","i1"));await importText(p,f);
+  eq(await p.evaluate(()=>plants.find(x=>x.id==="albo1").issues[0].treatments),[iso(-14),iso(-10),iso(0)]);
+});
 /* ── Growth ── */
 test("chart, readout and forecast",async p=>{
   await load(p);await p.evaluate(()=>go("albo1"));
@@ -655,6 +682,7 @@ test("all buttons and fields have accessible names",async p=>{
     const ids=[...document.querySelectorAll("[id]")].map(e=>e.id);bad.push(...ids.filter((x,i)=>ids.indexOf(x)!==i).map(x=>"duplicate id "+x));
     return bad;
   });
+  await p.evaluate(async()=>{const a=plants.find(x=>x.id==="albo1");a.issues=[normalizeIssue({type:"Trips",every:7},today())];await put(a)});
   for(const v of ["home","sale","stats","albo1","thai"]){await p.evaluate(v=>go(v),v);eq(await check(),[],v)}
   await p.evaluate(()=>{setGroup("other");go("hoya")});eq(await check(),[],"hoya");
 });
@@ -667,7 +695,7 @@ test("theme is remembered, applied before first paint and can follow the system"
   await p.emulateMedia({colorScheme:"dark"});await p.waitForFunction(()=>document.documentElement.dataset.theme==="dark");
 });
 test("text meets a 4.5:1 contrast in both themes",async p=>{
-  await load(p);
+  const s=seed();s.plants[0].issues=[{id:"i1",type:"Trips",since:iso(-9),every:7,treatments:[],solved:null}];await load(p,s);
   for(const t of ["light","dark"])for(const v of ["home","stats","albo1","thai","sale"]){
     await p.evaluate(([t,v])=>{setTheme(t);go(v)},[t,v]);await p.waitForTimeout(350);
     eq(await p.evaluate(()=>{

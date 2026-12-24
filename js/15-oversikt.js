@@ -20,6 +20,7 @@ function agendaItems(){
       const base=ds.length?ds[ds.length-1]:p.createdAt;
       if(base)add(p,plusDays(base,REMIND_DAYS),"Ta ny bild","photo");
     }
+    activeIssues(p).forEach(i=>{const d=issueInfo(i).due;if(d)add(p,snoozed(i.snooze,d),`Behandla mot ${lowerType(i)}`,"issue")});
     const l=leafForecast(p);
     if(l&&l.daysLeft>=0)add(p,l.date,"Nytt blad väntas","leaf");
   });
@@ -38,8 +39,8 @@ function agendaRows(list){
   const types=new Map();
   list.forEach(i=>{if(!types.has(i.type))types.set(i.type,[]);types.get(i.type).push(i)});
   return [...types.values()].map(g=>g.length<4
-    ?g.map(i=>`<li class="${i.cls}"><i></i><span>${i.type}</span>${plantLink(i.p)}</li>`).join("")
-    :`<li class="${g[0].cls} many"><details><summary><i></i><span>${g[0].type}</span><b>${g.length} växter</b></summary><p>${g.map(i=>plantLink(i.p)).join(", ")}</p></details></li>`).join("");
+    ?g.map(i=>`<li class="${i.cls}"><i></i><span>${escapeHtml(i.type)}</span>${plantLink(i.p)}</li>`).join("")
+    :`<li class="${g[0].cls} many"><details><summary><i></i><span>${escapeHtml(g[0].type)}</span><b>${g.length} växter</b></summary><p>${g.map(i=>plantLink(i.p)).join(", ")}</p></details></li>`).join("");
 }
 function agendaHtml(){
   const items=agendaItems();

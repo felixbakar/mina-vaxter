@@ -38,6 +38,7 @@ function renderMenu(){
       item("Dokumentera","openDocumentationDialog(view)"),
       waterAllowed(cp)?item("Vattning","openWaterDialog(view)"):"",
       item("Näring","openFeedDialog(view)"),
+      item("Problem","openIssueDialog(view)"),
       item("Ny rotbild","openPhotoDialog(view,true)")]],
     ["Sticklingar",[
       item("Nya sticklingar","openSplitDialog(view)"),

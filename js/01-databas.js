@@ -301,6 +301,17 @@ function normalizeInfo(v){
   }
   return Object.keys(v).length?v:null;
 }
+function normalizeIssue(i,since){
+  i.type=textOf(i.type).trim().slice(0,60)||"Annat problem";
+  if(!goodId(i.id))i.id=uid();
+  if(!goodDate(i.since))i.since=since;
+  i.every=Math.round(num(i.every));
+  if(!(i.every>=0&&i.every<=60))i.every=0;
+  i.treatments=[...new Set((Array.isArray(i.treatments)?i.treatments:[]).filter(goodDate))].sort();
+  coerce(i,["solved","snooze"],dateOrNull);
+  coerce(i,["note"],textOf);
+  return i;
+}
 function normalizePlant(p){
   p.name=textOf(p.name).trim()||"Namnlös";
   p.photos=objectsOf(p.photos);
@@ -319,6 +330,10 @@ function normalizePlant(p){
   });
   if(p.trashedAt&&!goodDate(p.trashedAt))p.trashedAt=today();
   if(p.parentId&&(!goodId(p.parentId)||p.parentId===p.id))p.parentId=null;
+  if("issues" in p){
+    p.issues=objectsOf(p.issues).map(i=>normalizeIssue(i,p.createdAt));
+    if(!p.issues.length)delete p.issues;
+  }
   if("remind" in p&&typeof p.remind!=="boolean")delete p.remind;
   if("updatedAt" in p&&(typeof p.updatedAt!=="string"||isNaN(new Date(p.updatedAt))))delete p.updatedAt;
   const parts={

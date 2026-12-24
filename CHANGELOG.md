@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 2.11.0 – 2026-12-24
+
+- **Health** ("Problem" in the "Mer" menu): track pests and other problems from discovery to solved, with a reminder for repeated treatments, undo, and the plants at the same location that may be affected. `js/22-halsa.js`
+- Active problems appear as labels in the collection, as a filter, in the agenda and in the event list.
+- Treatments from both versions are kept when a backup is merged. `js/11-backup.js`
+
 ## 2.10.0 – 2026-12-24
 
 - **Undo** ("Ångra") for eight seconds after a photo, a documentation entry or a plant is deleted, and after bulk logging or moving plants. Images are restored as well. `js/03-navigering.js`, `js/07-meny.js`, `js/13-skotsel.js`

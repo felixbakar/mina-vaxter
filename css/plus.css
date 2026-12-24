@@ -146,6 +146,18 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .cmp-key.on i{box-shadow:none}
 .cmp-key span{flex:1;min-width:0;overflow-wrap:anywhere}
 
+/* Health */
+.chip.issue{background:#A03423;color:#fff}
+.due-row.issue{background:#F7DDD6}
+.issues{display:grid;gap:12px}
+.issue-card{padding:20px 20px 18px;border-radius:28px 6px 28px 6px;background:#F7DDD6}
+.issue-card h3{margin:0;font-size:22px;line-height:1.2;color:#8F2D1D}
+.issue-card p{margin:6px 0 0;font-size:15px}
+.issue-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.issue-btns .due-btn{min-height:44px;padding:0 16px}
+.ev.issue .dot,.ag-day li.issue i{background:#A03423}
+.modal .field-hint{margin:8px 0 0;font-size:14px}
+
 /* Messages with an undo button */
 .toast.action{display:flex;align-items:center;gap:14px;pointer-events:auto;padding:8px 8px 8px 20px;width:max-content}
 .toast button{min-height:44px;padding:0 18px;border-radius:14px 4px 14px 4px;background:var(--lime);color:#0F3D2C;font-weight:750}

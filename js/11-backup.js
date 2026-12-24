@@ -191,6 +191,13 @@ async function mergePlant(local,file,fileTime){
   });
   if(out.water&&other.water)out.water=Object.assign({},out.water,{log:[...new Set([...out.water.log,...other.water.log])].sort()});
   if(out.cutting&&other.cutting)out.cutting=Object.assign({},out.cutting,{logs:unionById(out.cutting.logs,other.cutting.logs)});
+  if(local.issues||file.issues){
+    /* The newer version decides, except that no treatment is lost */
+    out.issues=unionById(main.issues||[],other.issues||[]).map(i=>{
+      const twin=(other.issues||[]).find(x=>x.id===i.id);
+      return Object.assign({},i,{treatments:[...new Set([...i.treatments,...(twin?twin.treatments:[])])].sort()});
+    });
+  }
   if(!(local.trashedAt&&file.trashedAt))delete out.trashedAt;
   const time=[local.updatedAt,file.updatedAt].filter(Boolean).sort().pop();
   if(time)out.updatedAt=time;
