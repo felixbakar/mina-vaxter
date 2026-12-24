@@ -171,7 +171,7 @@ test("chart, readout and forecast",async p=>{
   await p.locator("#growthSvg").scrollIntoViewIfNeeded();
   const c=await p.locator("#growthSvg").boundingBox();
   await p.mouse.click(c.x+c.width-20,c.y+80);
-  ok((await text(p,"#gcTipBox")).includes("82 cm"),"tooltip");
+  ok((await text(p,"#growth .gc-tip")).includes("82 cm"),"tooltip");
   await p.click(".metric-row >> text=PPFD");ok((await text(p,".gc-sum")).includes("260"),"ppfd");
   const f=await p.evaluate(()=>leafForecast(currentPlant()));
   eq([f.n,f.avg],[3,43]);ok(/ och \d+ \w+\. Räknat på dina 3/.test(await text(p,".next-leaf")),await text(p,".next-leaf"));eq(f.date,iso(-40+43));
@@ -191,6 +191,57 @@ test("overview figures are correct",async p=>{
   const a=await text(p,".agenda");
   for(const t of ["Idag","Titta efter rötter","Ta ny bild","Nytt blad väntas"])ok(a.includes(t),t+" missing");
   ok((await text(p,"#app")).includes("280"),"economy");
+});
+/* Two locations and height readings on three plants */
+const placed=()=>{
+  const s=seed(),by=id=>s.plants.find(x=>x.id===id);
+  by("albo1").info={plats:"Växtskåpet"};by("thai").info={plats:"Växtskåpet"};by("del").info={plats:"Fönstret \"söder\""};
+  by("thai").documents=[{id:"t1d",date:iso(-18),height:"10",humidity:"80"},{id:"t2d",date:iso(-2),height:"16",humidity:"85",temperature:"24"}];
+  by("del").documents=[{id:"e1d",date:iso(-80),height:"30"},{id:"e2d",date:iso(-10),height:"52"}];
+  return s;
+};
+test("places show the latest readings and filter the collection",async p=>{
+  await load(p,placed());await p.evaluate(()=>go("stats"));
+  const t=(await p.$$eval(".place",e=>e.map(x=>x.innerText.replace(/\s+/g," "))));
+  eq(t.length,2);ok(/Växtskåpet 2 växter/.test(t[1])&&t[1].includes("85 % luftfuktighet")&&t[1].includes("24 °C")&&t[1].includes("260 PPFD ("),t[1]);
+  eq(new Set(t[1].match(/\(\d+ \w+\)/g)).size,2,"each reading needs its own date");
+  await p.click(".place >> nth=0 >> text=Visa");
+  eq(await p.$$eval(".tile-name",e=>e.map(x=>x.textContent)),["Deliciosa"]);
+});
+test("one reading is logged on every plant at a place",async p=>{
+  await load(p,placed());await p.evaluate(()=>go("stats"));await p.click(".place >> nth=1 >> text=Logga");
+  eq(await text(p,"#bulkSave"),"Logga 2 växter");
+  await p.fill("#bulkHumidity","120");await p.click("#bulkSave");ok((await toastText(p)).includes("högst 100"),"impossible humidity accepted");
+  await p.fill("#bulkHumidity","72");await p.fill("#bulkTemperature","23.5");
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"dialog-platser.png")});
+  await p.click("#bulkSave");await p.waitForFunction(()=>!$("bulkDialog").open);
+  eq(await p.evaluate(()=>["albo1","thai","del"].map(id=>metricPoints(plants.find(x=>x.id===id),"humidity").pop()?.v??null)),[72,72,null]);
+  ok(/72 % luftfuktighet \(.+?\), 23,5 °C/.test(await text(p,"#places")),await text(p,"#places"));
+});
+test("several plants can be moved to a new place without logging care",async p=>{
+  await load(p);await p.evaluate(()=>go("stats"));await p.click("text=Ange plats för flera");
+  const n=await p.evaluate(()=>plants.reduce((s,x)=>s+x.documents.length,0));
+  await p.click("#bulkAll");await p.fill("#bulkPlace","Växtskåpet");await p.click("#bulkSave");await p.waitForFunction(()=>!$("bulkDialog").open);
+  eq(await p.evaluate(()=>[placesOf(scope()).map(x=>[x.name,x.list.length]),plants.reduce((s,x)=>s+x.documents.length,0)]),[[["Växtskåpet",3]],n]);
+});
+test("growth comparison: selection, colours and readout",async p=>{
+  const s=placed();for(let i=0;i<3;i++)s.plants.push({id:"g"+i,name:"G"+i,createdAt:iso(-50),group:"monstera",photos:[],documents:[{id:"g"+i+"a",date:iso(-40),height:"5"},{id:"g"+i+"b",date:iso(-5),height:String(9+i)}]});
+  await load(p,s);await p.evaluate(()=>go("stats"));
+  eq(await p.$$eval("#compareGrowth .gc-line",e=>e.length),4);
+  const color=()=>p.evaluate(()=>[...document.querySelectorAll(".cmp-key.on")].map(b=>[b.querySelector("span").textContent,b.querySelector("i").style.background]));
+  const before=await color();
+  await p.click(".cmp-key:not(.on) >> nth=0");ok((await toastText(p)).includes("Högst fyra"),"a fifth plant was accepted");
+  await p.click(".cmp-key.on >> nth=1");eq((await color()).length,3);
+  const after=await color();for(const [n,c] of after)eq(c,before.find(x=>x[0]===n)[1],"colour of "+n);
+  await p.locator("#compareGrowth svg").scrollIntoViewIfNeeded();
+  const b=await p.locator("#compareGrowth svg").boundingBox();await p.mouse.click(b.x+b.width-16,b.y+30);
+  ok((await text(p,"#compareGrowth .gc-tip")).includes("82 cm"),await text(p,"#compareGrowth .gc-tip"));
+  await shot(p,"jamfor");
+});
+test("recent events are grouped per day",async p=>{
+  await load(p);await p.evaluate(async()=>{for(const id of ["albo1","thai"])await quickLog(id,"watered");go("stats")});
+  const t=await p.evaluate(()=>[...document.querySelectorAll("#app .sec")].find(x=>x.innerText.startsWith("Senaste")).innerText.replace(/\s+/g," "));
+  ok(/Idag Vattnad 2 växter/.test(t),t.slice(0,160));
 });
 /* ── Cuttings and ads ── */
 test("new cuttings from a plant",async p=>{

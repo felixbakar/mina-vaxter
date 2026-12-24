@@ -172,9 +172,18 @@ function openInfoDialog(id){
   const v=p.info||{};
   $("infoTitle").textContent=p.name;
   INFO_KEYS.forEach(k=>$("info_"+k).value=v[k]===undefined||v[k]===null?"":v[k]);
-  const places=[...new Set(plants.map(x=>x.info&&x.info.plats).filter(Boolean))].sort();
-  $("placeList").innerHTML=places.map(x=>`<option value="${escapeHtml(x)}"></option>`).join("");
+  fillPlaceList();
   $("infoDialog").showModal();
+}
+/* Suggestions for the location fields, taken from both collections */
+function fillPlaceList(){
+  $("placeList").innerHTML=placesOf(plants).map(x=>`<option value="${escapeHtml(x.name)}"></option>`).join("");
+}
+/* Returns a message if a measured value is impossible, otherwise null */
+function readingProblem(v){
+  if(DOC_NUMBERS.some(k=>k!=="temperature"&&num(v[k])<0))return "Bara temperaturen kan vara negativ";
+  if(num(v.humidity)>100)return "Luftfuktigheten kan vara högst 100 %";
+  return null;
 }
 async function saveInfo(){
   const p=plants.find(x=>x.id===infoTarget);
@@ -230,16 +239,22 @@ function lightHtml(p){
 }
 
 /* Log care for several plants at once */
-let bulkSel=new Set();
-function openBulkDialog(){
+let bulkSel=new Set(),bulkPlants=[];
+const BULK_READINGS={ppfd:"bulkPpfd",humidity:"bulkHumidity",temperature:"bulkTemperature"};
+function openBulkDialog(place=null){
   const list=scope().filter(p=>!isSold(p));
   if(!list.length)return;
   bulkSel=new Set();
+  bulkPlants=list;
   $("bulkDate").value=today();
   $("bulkDate").max=today();
   $("bulkNote").value="";
   CARE.forEach(c=>$("bulk_"+c.key).checked=false);
   $("bulkList").innerHTML=list.map(p=>`<label class="check-row"><input type="checkbox" value="${p.id}"> ${escapeHtml(p.name)}</label>`).join("");
+  for(const k in BULK_READINGS)$(BULK_READINGS[k]).value="";
+  $("bulkPlace").value="";
+  fillPlaceList();
+  if(place)bulkPick(place,true);
   paintBulk();
   $("bulkDialog").showModal();
 }
@@ -247,7 +262,22 @@ function paintBulk(){
   const n=bulkSel.size,all=$("bulkList").querySelectorAll("input").length;
   $("bulkSave").textContent=n?`Logga ${plural(n,"växt","växter")}`:"Logga";
   $("bulkAll").textContent=n===all?"Avmarkera alla":"Markera alla";
+  /* One chip per location. It is active when every plant at the location is selected. */
+  $("bulkPlaces").innerHTML=placesOf(bulkPlants).map(x=>{
+    const on=x.list.every(p=>bulkSel.has(p.id));
+    return `<button type="button" class="preset${on?" on":""}" aria-pressed="${on}" data-place="${escapeHtml(x.name)}">${escapeHtml(x.name)}</button>`;
+  }).join("");
 }
+function bulkPick(place,on){
+  bulkPlants.filter(p=>p.info&&p.info.plats===place).forEach(p=>{if(on)bulkSel.add(p.id);else bulkSel.delete(p.id)});
+  $("bulkList").querySelectorAll("input").forEach(b=>{b.checked=bulkSel.has(b.value)});
+}
+$("bulkPlaces").addEventListener("click",e=>{
+  const b=e.target.closest(".preset");
+  if(!b)return;
+  bulkPick(b.dataset.place,!b.classList.contains("on"));
+  paintBulk();
+});
 $("bulkList").addEventListener("change",e=>{
   if(e.target.checked)bulkSel.add(e.target.value);else bulkSel.delete(e.target.value);
   paintBulk();
@@ -261,7 +291,12 @@ $("bulkAll").onclick=()=>{
 async function saveBulk(){
   const acts=CARE.filter(c=>$("bulk_"+c.key).checked);
   const note=$("bulkNote").value.trim();
-  if(!acts.length&&!note){toast("Välj vad du har gjort");return}
+  const place=$("bulkPlace").value.trim(),read={};
+  for(const k in BULK_READINGS){const t=$(BULK_READINGS[k]).value.trim();if(num(t)!==null)read[k]=t}
+  const problem=readingProblem(read);
+  if(problem){toast(problem);return}
+  const log=acts.length||note||Object.keys(read).length;
+  if(!log&&!place){toast("Välj vad du vill logga");return}
   if(!bulkSel.size){toast("Välj minst en växt");return}
   let date=$("bulkDate").value||today();
   if(date>today())date=today();
@@ -269,17 +304,19 @@ async function saveBulk(){
   for(const id of bulkSel){
     const p=plants.find(x=>x.id===id);
     if(!p)continue;
-    const d=emptyDoc(date);
-    acts.forEach(a=>d[a.key]=true);
-    d.note=note;
-    (p.documents=p.documents||[]).push(d);
-    if(d.watered&&p.water)p.water.snooze=null;
-    if(d.fertilized&&p.feed)p.feed.snooze=null;
+    if(place)p.info=Object.assign({},p.info,{plats:place});
+    if(log){
+      const d=Object.assign(emptyDoc(date),read,{note});
+      acts.forEach(a=>d[a.key]=true);
+      p.documents.push(d);
+      if(d.watered&&p.water)p.water.snooze=null;
+      if(d.fertilized&&p.feed)p.feed.snooze=null;
+    }
     await put(p);
   }
   $("bulkDialog").close();
   render();
-  toast(`${plural(n,"växt","växter")} loggades`);
+  toast(`${plural(n,"växt","växter")} ${log?"loggades":"fick ny plats"}`);
 }
 $("bulkSave").onclick=saveBulk;
 $("bulkCancel").onclick=()=>$("bulkDialog").close();

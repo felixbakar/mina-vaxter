@@ -24,7 +24,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `css/app.css` | Original design |
 | `css/plus.css` | All styles added in version 2 |
 | `js/01` to `js/12` | The original app, one file per area |
-| `js/13` to `js/18` | Features added in version 2 |
+| `js/13` to `js/19` | Features added in version 2 |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

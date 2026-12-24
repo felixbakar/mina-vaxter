@@ -21,8 +21,13 @@ function niceTicks(lo,hi){
   for(let v=a;v<hi+step*0.999&&out.length<7;v+=step)out.push(Math.round(v*1000)/1000);
   return out;
 }
+function chartWidth(){return Math.max(280,Math.min(600,window.innerWidth-40))}
+/* Crosshair shown by readChart, shared by all charts */
+function chartMarker(top,bottom){
+  return `<g class="gc-mark" style="display:none"><line class="gc-cross" y1="${top}" y2="${bottom}"/><circle class="gc-hit" r="6"/></g>`;
+}
 function growthChart(p,mt,pts){
-  const W=Math.max(280,Math.min(600,window.innerWidth-40)),H=212,L=38,R=16,T=26,B=40;
+  const W=chartWidth(),H=212,L=38,R=16,T=26,B=40;
   const x0=dayNum(pts[0].date),x1=dayNum(pts[pts.length-1].date);
   const vs=pts.map(q=>q.v),tk=niceTicks(Math.min(...vs),Math.max(...vs));
   const y0=tk[0],y1=tk[tk.length-1];
@@ -33,15 +38,15 @@ function growthChart(p,mt,pts){
     .map(x=>`<circle class="gc-leaf" cx="${X(dayNum(x.date))}" cy="${H-B+8}" r="4"/>`).join("");
   const last=P[P.length-1];
   const many=P.length>14;
-  return `<div class="gc"><svg id="growthSvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mt.label} från ${escapeHtml(formatDate(pts[0].date))} till ${escapeHtml(formatDate(last.date))}: från ${dec(pts[0].v)} till ${dec(last.v)} ${mt.unit}" data-pts='${JSON.stringify(P.map(q=>[+q.x.toFixed(1),+q.y.toFixed(1),q.v,q.date]))}' data-unit="${mt.unit}">
+  return `<div class="gc"><svg id="growthSvg" class="gc-read" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mt.label} från ${escapeHtml(formatDate(pts[0].date))} till ${escapeHtml(formatDate(last.date))}: från ${dec(pts[0].v)} till ${dec(last.v)} ${mt.unit}" data-pts="${escapeHtml(JSON.stringify(P.map(q=>[+q.x.toFixed(1),+q.y.toFixed(1),`${dec(q.v)} ${mt.unit}`,shortDate(q.date)])))}">
     <g class="gc-grid">${grid}</g>
     <polyline class="gc-line" points="${P.map(q=>q.x.toFixed(1)+","+q.y.toFixed(1)).join(" ")}"/>
     ${many?"":P.map(q=>`<circle class="gc-dot" cx="${q.x}" cy="${q.y}" r="4"/>`).join("")}
     ${leaves}
     <text class="gc-x" x="${L}" y="${H-6}">${escapeHtml(shortDate(pts[0].date))}</text>
     <text class="gc-x" x="${W-R}" y="${H-6}" text-anchor="end">${escapeHtml(shortDate(last.date))}</text>
-    <g id="gcTip" style="display:none"><line class="gc-cross" y1="${T}" y2="${H-B}"/><circle class="gc-hit" r="6"/></g>
-  </svg><div class="gc-tip" id="gcTipBox" hidden></div></div>
+    ${chartMarker(T,H-B)}
+  </svg><div class="gc-tip" hidden></div></div>
   ${leaves?'<div class="rg-legend"><span class="roots"><i></i>Nytt blad</span></div>':""}`;
 }
 function growthSummary(mt,pts){
@@ -98,25 +103,26 @@ function repaintGrowth(){
   if(p&&el)el.outerHTML=growthHtml(p);
 }
 /* Tap or drag in the chart to read a value */
-function growthPoint(e){
-  const svg=e.target.closest&&e.target.closest("#growthSvg");
+function readChart(e){
+  const svg=e.target.closest&&e.target.closest("svg.gc-read");
   if(!svg)return;
-  const pts=JSON.parse(svg.dataset.pts),r=svg.getBoundingClientRect();
-  const x=(e.clientX-r.left)*(svg.viewBox.baseVal.width/r.width);
-  const q=pts.reduce((a,b)=>Math.abs(b[0]-x)<Math.abs(a[0]-x)?b:a);
-  const g=$("gcTip"),box=$("gcTipBox");
+  const pts=JSON.parse(svg.dataset.pts),r=svg.getBoundingClientRect(),k=svg.viewBox.baseVal.width/r.width;
+  const x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;
+  /* Closest in time first; the height only decides between lines at the same point in time */
+  const far=q=>Math.abs(q[0]-x)+Math.abs(q[1]-y)*.15;
+  const q=pts.reduce((a,b)=>far(b)<far(a)?b:a);
+  const g=svg.querySelector(".gc-mark"),box=svg.parentElement.querySelector(".gc-tip");
   g.style.display="";
   g.querySelector("line").setAttribute("x1",q[0]);g.querySelector("line").setAttribute("x2",q[0]);
   g.querySelector("circle").setAttribute("cx",q[0]);g.querySelector("circle").setAttribute("cy",q[1]);
   box.hidden=false;
-  box.innerHTML=`<b>${dec(q[2])} ${svg.dataset.unit}</b> ${escapeHtml(shortDate(q[3]))}`;
-  const w=box.offsetWidth;
-  box.style.left=Math.max(0,Math.min(r.width-w,q[0]*(r.width/svg.viewBox.baseVal.width)-w/2))+"px";
+  box.innerHTML=`<b>${escapeHtml(q[2])}</b> ${escapeHtml(q[3])}`;
+  box.style.left=Math.max(0,Math.min(r.width-box.offsetWidth,q[0]/k-box.offsetWidth/2))+"px";
 }
-document.addEventListener("pointerdown",growthPoint);
-document.addEventListener("pointermove",growthPoint);
+document.addEventListener("pointerdown",readChart);
+document.addEventListener("pointermove",readChart);
 let growthW=window.innerWidth;
-window.addEventListener("resize",()=>{if(window.innerWidth!==growthW){growthW=window.innerWidth;repaintGrowth()}});
+window.addEventListener("resize",()=>{if(window.innerWidth!==growthW){growthW=window.innerWidth;repaintGrowth();repaintCompare()}});
 
 /* An upcoming leaf only counts until the next new leaf has been recorded */
 function activePending(p){

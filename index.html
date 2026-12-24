@@ -371,7 +371,7 @@
 <dialog id="bulkDialog">
   <div class="modal">
     <h2>Logga flera</h2>
-    <p>Logga samma skötsel på flera växter samtidigt.</p>
+    <p>Logga samma skötsel eller mätning på flera växter samtidigt.</p>
     <label for="bulkDate">Datum</label>
     <input id="bulkDate" type="date">
     <label>Skötsel</label>
@@ -381,10 +381,18 @@
       <label class="check-row"><input id="bulk_repotted" type="checkbox"> 🪴 Omplanterad</label>
       <label class="check-row"><input id="bulk_pruned" type="checkbox"> ✂️ Beskuren</label>
     </div>
+    <div class="reading-grid">
+      <div><label for="bulkPpfd">PPFD</label><input id="bulkPpfd" type="number" min="0" step="1" inputmode="decimal"></div>
+      <div><label for="bulkHumidity">Fukt (%)</label><input id="bulkHumidity" type="number" min="0" max="100" step="1" inputmode="decimal"></div>
+      <div><label for="bulkTemperature">Temp (°C)</label><input id="bulkTemperature" type="number" step="0.1" inputmode="decimal"></div>
+    </div>
     <label for="bulkNote">Anteckning (valfritt)</label>
     <input id="bulkNote" type="text" maxlength="300" autocomplete="off">
     <div class="bulk-head"><label>Växter</label><button type="button" class="link-btn" id="bulkAll">Markera alla</button></div>
+    <div class="water-presets" id="bulkPlaces" aria-label="Välj alla på en plats"></div>
     <div class="bulk-list" id="bulkList"></div>
+    <label for="bulkPlace">Flytta de valda till plats (valfritt)</label>
+    <input id="bulkPlace" type="text" maxlength="40" autocomplete="off" list="placeList" placeholder="T.ex. Växtskåpet">
     <div class="modal-actions">
       <button class="secondary" id="bulkCancel">Avbryt</button>
       <button class="primary" id="bulkSave">Logga</button>
@@ -471,6 +479,7 @@
 <script src="js/16-film.js"></script>
 <script src="js/17-papperskorg.js"></script>
 <script src="js/18-app.js"></script>
+<script src="js/19-platser.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

@@ -28,6 +28,7 @@ function dayLabel(n){
   const t=dayNum(today());
   if(n===t)return "Idag";
   if(n===t+1)return "Imorgon";
+  if(n===t-1)return "Igår";
   const iso=numIso(n);
   return `${cap(WEEKDAYS[new Date(n*864e5).getUTCDay()])} ${dm(iso)}`;
 }
@@ -116,8 +117,11 @@ function renderStats(root){
   ${tabsHtml("stats")}
   <div class="kpis">${kpi.map(k=>`<div><strong class="display">${k[0]}</strong><span>${k[1]}</span></div>`).join("")}</div>
   <section class="sec"><div class="sec-head"><h2 class="display">Kommande</h2><span class="count">två veckor</span></div>${agendaHtml()}</section>
+  ${placesHtml()}
   <section class="sec"><div class="sec-head"><h2 class="display">Nya blad</h2><span class="count">per månad</span></div>${monthBarsHtml()}</section>
+  ${compareGrowthHtml()}
   ${rankingHtml()}
   ${rootingHtml()}
-  ${economyHtml()}`;
+  ${economyHtml()}
+  ${recentHtml()}`;
 }

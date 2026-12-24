@@ -2,6 +2,14 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 2.6.0 – 2026-12-24
+
+- **Places** ("Platser" in the overview): every location with its latest PPFD, humidity and temperature. "Logga" records a reading on every plant there, "Visa" filters the collection. `js/19-platser.js`
+- **Bulk logging** also takes PPFD, humidity and temperature, selects all plants at a location with one tap, and can move the selected plants to a new location. `js/13-skotsel.js`
+- **Compare growth** ("Jämför tillväxt"): height, leaf count or largest leaf for up to four plants, aligned by days since the first measurement. `js/19-platser.js`
+- **Recent events** ("Senaste") across the collection, grouped per day. `js/19-platser.js`
+- All charts share the same readout, which also picks the correct line when several lines are close together. `js/14-tillvaxt.js`
+
 ## 2.5.0 – 2026-12-24
 
 ### Safer backups

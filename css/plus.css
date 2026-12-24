@@ -115,6 +115,26 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .mbars i{display:block;width:100%;max-width:30px;border-radius:9px 3px 0 0;background:var(--leaf2)}
 .mbars i.zero{border-radius:0;background:var(--line)}
 
+/* Places and growth comparison */
+.places{display:grid;gap:12px}
+.place{display:grid;gap:14px;padding:18px 20px;border-radius:28px 6px 28px 6px;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line)}
+.place h3{margin:0;font-size:20px;line-height:1.2}
+.place p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.place .due-btns{flex-direction:row}
+.place .due-btn{flex:1}
+.ag-day li>b{flex:1;text-align:right}
+.reading-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
+.reading-grid label{white-space:nowrap}
+#bulkPlaces{margin:10px 0}
+#bulkPlaces:empty{display:none}
+#bulkPlaces .preset{max-width:100%;overflow-wrap:anywhere}
+.cmp-keys{display:grid;gap:8px;margin-top:14px}
+.cmp-key{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:8px 16px;border-radius:18px 5px 18px 5px;text-align:left;color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}
+.cmp-key.on{background:var(--paper);color:var(--ink)}
+.cmp-key i{flex:none;width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line)}
+.cmp-key.on i{box-shadow:none}
+.cmp-key span{flex:1;min-width:0;overflow-wrap:anywhere}
+
 /* Image viewer: pinch and double tap */
 .lightbox{overflow:hidden;touch-action:none}
 .lightbox img{touch-action:none;user-select:none;-webkit-user-select:none}
