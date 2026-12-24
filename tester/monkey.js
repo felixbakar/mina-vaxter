@@ -47,7 +47,8 @@ async function walk(b,seed){
     }catch(e){}
     if(rnd(25)===0)await p.goBack().catch(()=>{});
     if(!p.url().startsWith("http"))await p.goto(URL0);
-    if(rnd(60)===0)await p.reload();
+    /* WebKit reports a reload as failed if a file from the previous tap is being saved at that moment */
+    if(rnd(60)===0)await p.reload().catch(e=>{if(!/Download is starting/.test(e.message))throw e;return p.waitForTimeout(300).then(()=>p.goto(URL0))});
     await ready(p).catch(()=>errs.push("the page is blank"));
     await noShare().catch(()=>{});
     await p.waitForTimeout(15);
