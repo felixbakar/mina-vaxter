@@ -65,7 +65,7 @@ test("no name is declared twice, since all scripts share one scope",async()=>{
 });
 test("all views render without errors or horizontal scrolling",async p=>{
   await load(p);
-  for(const w of [320,390,768])for(const v of ["home","sale","stats","albo1","albo1/skotsel","albo1/om","thai","del","sold","hoya","ros"].map(x=>x.split("/"))){
+  for(const w of [320,390,768,1280])for(const v of ["home","sale","stats","albo1","albo1/skotsel","albo1/om","thai","del","sold","hoya","ros"].map(x=>x.split("/"))){
     await p.setViewportSize({width:w,height:844});await p.evaluate(t=>{ui.tab=t},v[1]);
     await p.evaluate(x=>{const q=plants.find(y=>y.id===x);if(q&&groupOf(q)!==activeGroup)setGroup(groupOf(q));if(!q&&activeGroup!=="monstera")setGroup("monstera");go(x)},v[0]);
     await p.waitForTimeout(40);
@@ -862,7 +862,7 @@ test("photo round: shoot, skip, mark a new leaf and remove a bad shot",async p=>
   eq(await p.$$eval(".round-row b",e=>e.map(x=>x.textContent)),["Thai Constellation","Albo #1"]);
   await p.waitForFunction(()=>[...document.querySelectorAll(".round-row img")].every(i=>i.naturalWidth>50));
   if(SHOTS)await p.screenshot({path:path.join(SHOTS,"runda-klar.png")});
-  await p.check(".round-row >> nth=1 >> input");await p.click(".round-row >> nth=0 >> text=Ta bort bilden");await p.waitForFunction(()=>$("roundList").children.length===1);
+  await p.check(".round-row >> nth=1 >> input");await p.click(".round-row >> nth=0 >> .round-drop");await p.waitForFunction(()=>$("roundList").children.length===1);
   await p.click("#roundDone");await p.waitForFunction(()=>plants.find(x=>x.id==="albo1").photos.some(x=>x.newLeaf&&x.date===today()));
   eq(await p.evaluate(async()=>{await saveChain;const a=await getAll(),by=id=>a.find(x=>x.id===id);return [by("thai").photos.length,by("albo1").photos.length,by("del").photos.length,camStream]}),[0,8,3,null]);
 },{camera:true});

@@ -17,20 +17,18 @@ function saleChipHtml(p){
     return `<div class="head-sale"><span class="chip sold">Såld ${escapeHtml(shortDate(p.sale.soldDate))}${p.sale.soldPrice!=null?" · "+kr(p.sale.soldPrice):""}</span><button class="link-btn" onclick="unsell('${p.id}')">Ångra</button></div>`;
   return "";
 }
+/* A card that could be the ad itself: the photo with the name and the price on it, then the note */
 function saleCard(p){
   const s=p.sale,photos=mainPhotos(p),latest=photos[photos.length-1];
   const pic=latest
-    ? `<img src="${imgSrc(latest)}" data-pid="${latest.id}" alt="Senaste bilden av ${escapeHtml(p.name)}" loading="lazy">`
-    : `<div class="fallback">${leafmark()}</div>`;
+    ? `<img src="${imgSrc(latest)}" data-pid="${latest.id}" alt="" loading="lazy">`
+    : `<div class="fallback">${groupOf(p)==="other"?sproutmark():leafmark()}</div>`;
   const days=s.since?daysBetween(s.since,today()):0;
   const meta=days<=0?"Utlagd idag":`${plural(days,"dag","dagar")} till salu`;
-  const price=s.price!=null?`<span class="sale-price">${kr(s.price)}</span>`:`<span class="sale-price none">Pris ej satt</span>`;
-  const href=`#/p/${encodeURIComponent(p.id)}`;
   return `<article class="sale-card">
-    <a class="sale-photo" href="${href}" onclick="go('${p.id}');return false" aria-label="Öppna ${escapeHtml(p.name)}">${pic}</a>
+    <a class="sale-photo" href="#/p/${encodeURIComponent(p.id)}" onclick="go('${p.id}');return false">${pic}
+      <span class="sale-over"><h2 class="display sale-name">${escapeHtml(p.name)}</h2><span class="display sale-price${s.price!=null?"":" none"}">${s.price!=null?kr(s.price):"Pris ej satt"}</span></span></a>
     <div class="sale-body">
-      <a class="sale-name-link" href="${href}" onclick="go('${p.id}');return false"><h2 class="display sale-name">${escapeHtml(p.name)}</h2></a>
-      ${price}
       ${s.note?`<p class="sale-note">${escapeHtml(s.note)}</p>`:""}
       <p class="sale-meta">${meta}, ${plural(photos.length,"bild","bilder")}</p>
       <div class="sale-actions">
@@ -52,7 +50,7 @@ function renderSale(root){
   let soldSec="";
   if(sold.length){
     const got=sold.filter(p=>p.sale.soldPrice!=null).reduce((n,p)=>n+p.sale.soldPrice,0);
-    const rows=sold.map(p=>`<li class="sold-row"><div>${plantLink(p)}<span>Såld ${escapeHtml(shortDate(p.sale.soldDate))}${p.sale.soldPrice!=null?" · "+kr(p.sale.soldPrice):""}</span></div><button class="link-btn" onclick="unsell('${p.id}')">Ångra</button></li>`).join("");
+    const rows=sold.map(p=>`<li class="sold-row">${plantRow(p,`Såld ${shortDate(p.sale.soldDate)}${p.sale.soldPrice!=null?`, ${kr(p.sale.soldPrice)}`:""}`)}<button class="link-btn" onclick="unsell('${p.id}')">Ångra</button></li>`).join("");
     soldSec=`<details class="fold sec" ${ui.open.sold?"open":""} ontoggle="ui.open.sold=this.open">
       <summary><h2 class="display">Sålda</h2><span class="sum-right"><span class="count">${sold.length}</span>${ICONS.chev}</span></summary>
       <div class="fold-body">${got?`<p class="sec-sub" style="margin-top:0">Sålt för ${kr(got)}</p>`:""}<ul class="sold-list">${rows}</ul></div>

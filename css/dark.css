@@ -18,7 +18,7 @@ html[data-theme=dark]{
   --water-deep:#8CC8F0;
   --cmp1:#1F8659;--cmp2:#F0559F;--cmp3:#4A9FE0;--cmp4:#D98A1E;
 }
-html[data-theme=dark] :is(.leafmark,.back,.lnk,.link-btn,.compare-btn,.sale-price,.sale-btn,.due-btn.ghost,.rg-labels .rg-zone,.rg-verdict strong,.gswitch,.tool,.gc-sum strong,.chip.sold){color:var(--leaf-text)}
+html[data-theme=dark] :is(.leafmark,.back,.lnk,.link-btn,.compare-btn,.sale-btn,.due-btn.ghost,.rg-labels .rg-zone,.rg-verdict strong,.gswitch,.tool,.gc-sum strong,.chip.sold){color:var(--leaf-text)}
 html[data-theme=dark] :is(.link-btn.danger,.menu-danger){color:var(--danger)}
 html[data-theme=dark] .fold summary .chev{stroke:var(--leaf-text)}
 html[data-theme=dark] :is(.fallback,.hero.empty,.next-leaf,.no-pic) .leafmark{color:var(--lime)}
@@ -42,7 +42,7 @@ html[data-theme=dark] :is(.gc-tip,.update,.toast){background:#33463B;color:#fff}
 html[data-theme=dark] .dock{background:#16382A}
 html[data-theme=dark] dialog{box-shadow:0 -20px 60px rgba(0,0,0,.6),inset 0 1.5px 0 var(--line)}
 html[data-theme=dark] dialog::backdrop{background:rgba(3,8,5,.72)}
-html[data-theme=dark] .plant-menu{box-shadow:0 18px 46px rgba(0,0,0,.6),inset 0 0 0 1.5px var(--line)}
+html[data-theme=dark] .plant-menu{box-shadow:0 0 0 200vmax rgba(3,8,5,.6),inset 0 0 0 1.5px var(--line)}
 
 /* Scales, markers and the watering drop */
 html[data-theme=dark] .rg-track .rg-zone.slow{background:#2C3A31}

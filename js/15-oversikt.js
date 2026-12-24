@@ -148,7 +148,7 @@ function renderStats(root){
   <section class="leaf-year"><h2><strong class="display">${leafYear}</strong> ${leafYear===1?"nytt":"nya"} blad på ett år</h2>
     ${monthBarsHtml()}
     <dl class="kpis">${facts.map(k=>`<div><dt>${k[1]}</dt><dd class="display">${k[0]}</dd></div>`).join("")}</dl></section>
-  <section class="sec"><div class="sec-head"><h2 class="display">Kommande</h2><span class="count">två veckor</span></div>${agendaHtml()}</section>
+  <div class="cols"><section class="sec"><div class="sec-head"><h2 class="display">Kommande</h2><span class="count">två veckor</span></div>${agendaHtml()}</section>
   ${placesHtml()}
   ${yearReviewHtml()}
   ${compareGrowthHtml()}
@@ -156,6 +156,6 @@ function renderStats(root){
   ${rootingHtml()}
   ${wishesHtml()}
   ${economyHtml()}
-  ${recentHtml()}`;
+  ${recentHtml()}</div>`;
   paintShortcuts(root);
 }

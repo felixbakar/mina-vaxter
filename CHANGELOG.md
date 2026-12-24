@@ -2,6 +2,16 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.3.0 – 2026-12-24
+
+The sale view, tablets and computers.
+
+- Plants for sale are shown on cards that look like an ad: a large photo with the name and the price on it, then the note. `js/05-salu.js`, `css/layout.css`
+- "Sålda" and "Papperskorg" show the photo of each plant.
+- After a photo round, "Nytt blad" is a tile to tap and a bad photo is removed with the bin next to it. `js/20-fotorunda.js`
+- The page behind the "Mer" menu is dimmed.
+- Wide screens use their width. The plant photo and the timeline stay in place on the left while the content scrolls on the right, the collection has four columns and the overview two, and forms open in the middle of the screen.
+
 ## 3.2.0 – 2026-12-24
 
 The plant page opens with the photo.

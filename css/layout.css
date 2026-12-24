@@ -197,8 +197,37 @@ select.sort.on{background-color:var(--lime);border-color:var(--lime)}
 .issue-card>:is(p,.issue-btns){margin-left:4px}
 .issue-head h3{flex:1}
 
+/* ── For sale ── */
+.sale-list{display:grid;gap:18px}
+@media(min-width:560px){.sale-list{grid-template-columns:1fr 1fr}}
+.sale-card{display:flex;flex-direction:column;overflow:hidden;border-radius:36px 7px 36px 7px;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line)}
+.sale-photo{position:relative;display:block;aspect-ratio:5/4;overflow:hidden;text-decoration:none}
+.sale-photo img{width:100%;height:100%;object-fit:cover}
+.sale-photo .fallback{display:grid;place-items:center;height:78%;color:var(--lime);--slit:var(--leaf)}
+.sale-photo .fallback svg{width:30%;height:auto}
+.sale-over{position:absolute;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:70px 20px 16px;background:linear-gradient(transparent,rgba(8,30,21,.3) 38%,rgba(8,30,21,.76));color:#fff;text-shadow:0 1px 16px rgba(8,30,21,.5)}
+.sale-name{min-width:0;font-size:36px;overflow-wrap:anywhere}
+.sale-price{flex:none;font-size:36px;color:var(--lime)}
+.sale-price.none{font:650 15px/1.3 var(--font);color:#fff}
+.sale-body{padding:16px 20px 18px}
+.sale-body p{margin:0;overflow-wrap:anywhere}
+.sale-note{font-size:17px;font-weight:600}
+.sale-body .sale-meta{margin-top:3px;font-size:15px;color:var(--muted)}
+.sale-actions{display:flex;gap:8px;margin-top:14px}
+.sale-btn{padding:0 10px}
+.sold-row{display:flex;align-items:center;gap:14px;padding:8px 0;border-top:1.5px solid var(--line)}
+.sold-row .prow{flex:1;min-width:0;padding:4px 0;border:0}
+.sold-row>div{flex:1;min-width:0}
+.sold-row div>b{display:block;overflow-wrap:anywhere}
+.sold-row div>span{display:block;font-size:14px;line-height:1.35;color:var(--muted)}
+.round-row>div{flex:1;min-width:0}
+.round-row b{display:block;margin-bottom:9px;font-size:18px;line-height:1.2}
+.round-do{display:flex;align-items:center;gap:8px}
+.round-do .tick{flex:1}
+.round-drop{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;color:var(--danger)}
+
 /* ── Menu ── */
-.plant-menu{width:min(420px,calc(100% - 24px))}
+.plant-menu{width:min(420px,calc(100% - 24px));box-shadow:0 0 0 200vmax rgba(9,32,22,.5)}   /* dims the page behind */
 .menu-item{display:flex;align-items:center;gap:11px;padding:6px 10px;min-height:46px}
 .menu-item.menu-danger .ic{color:inherit}
 
@@ -212,3 +241,22 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .dock{view-transition-name:dock}
 ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.3s}
 ::view-transition-group(plant){animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+
+/* ── Tablets and computers: more columns, and the plant photo stays beside the content ── */
+@media(min-width:680px){
+  dialog:not(#cameraDialog){inset-block:0;height:fit-content;margin:auto;border-radius:44px 8px 44px 8px}
+}
+@media(min-width:900px){
+  #app{max-width:1120px;padding-left:36px;padding-right:36px}
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 20px}
+  .tile:nth-child(n){transform:none}
+  .tile:nth-child(even){transform:translateY(30px)}
+  .sale-list{grid-template-columns:repeat(3,1fr)}
+  #app:has(.plant-side){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start;gap:0 48px}
+  .plant-side{position:sticky;top:18px;max-height:calc(100vh - 36px);overflow-y:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px 120px}
+  .plant-side .hero{height:min(60vh,620px)}
+  .plant-main .ptabs{margin-top:0}
+  .cols{columns:2;column-gap:48px;margin-top:40px}
+  .cols>*{break-inside:avoid}
+  .cols>.sec:first-child{margin-top:0}
+}

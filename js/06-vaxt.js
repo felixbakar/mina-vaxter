@@ -216,15 +216,15 @@ function renderPlant(root,p){
     skotsel:()=>(sick?healthHtml(p):"")+careHtml(p)+docSec+(sick?"":healthHtml(p)),
     om:()=>profile
   }[tab]();
-  root.innerHTML=`${hero}
+  root.innerHTML=`<div class="plant-side">${hero}
     <div class="plant-facts">
       <div class="lineage">${counts.length?`<span>${counts.join(", ")}</span>`:""}${lineageHtml(p)}</div>
       ${saleChipHtml(p)}
     </div>
     ${dueBanner}
-    ${waterCardHtml(p)}
-    <nav class="tabs ptabs" id="plantTabs" role="tablist" aria-label="Om ${escapeHtml(p.name)}">${PLANT_TABS.map(([id,label])=>`<button class="tab${id===tab?" on":""}" role="tab" aria-selected="${id===tab}" onclick="showTab('${id}')">${label}${id==="skotsel"&&sick?'<i class="dot" aria-label="har ett problem"></i>':""}</button>`).join("")}</nav>
-    <div class="tab-body" role="tabpanel">${body}</div>`;
+    ${waterCardHtml(p)}</div>
+    <div class="plant-main"><nav class="tabs ptabs" id="plantTabs" role="tablist" aria-label="Om ${escapeHtml(p.name)}">${PLANT_TABS.map(([id,label])=>`<button class="tab${id===tab?" on":""}" role="tab" aria-selected="${id===tab}" onclick="showTab('${id}')">${label}${id==="skotsel"&&sick?'<i class="dot" aria-label="har ett problem"></i>':""}</button>`).join("")}</nav>
+    <div class="tab-body" role="tabpanel">${body}</div></div>`;
 
   if(n)showFrame(sel,{smooth:false});
   if(n>=2&&$("cmpBox")){

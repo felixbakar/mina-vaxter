@@ -6,7 +6,7 @@
 .tab:not(.on) i{color:#3F5546}
 .water-card .wc-txt span{color:#435A49}
 .water-card.empty strong{color:#A03423}
-.fold summary,.sold-row .link-btn{min-height:44px}
+.fold summary{min-height:44px}
 .preset{min-height:42px}
 html[data-theme=dark] .tab:not(.on) i{color:var(--ink)}
 html[data-theme=dark] .water-card .wc-txt span{color:var(--muted)}
@@ -163,14 +163,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .round-list{list-style:none;margin:16px 0 0;padding:0}
 .round-row{display:flex;gap:16px;align-items:center;padding:12px 0;border-top:1.5px solid var(--line)}
 .round-row img{flex:none;width:76px;height:95px;object-fit:cover;border-radius:18px 5px 18px 5px;background:var(--leaf)}
-.round-row div{flex:1;min-width:0}
-.round-row b{display:block;font-size:17px}
-.round-row label{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;font-weight:600}
 
-/* For sale: three buttons */
-.sale-actions{gap:6px;flex-wrap:wrap}
-.sale-btn{padding:0 10px}
-.sale-btn.solid{flex-basis:100%}
 
 /* Film, trash and updates */
 .update{position:fixed;z-index:30;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;align-items:center;width:min(420px,calc(100% - 24px));padding:10px 10px 10px 20px;border-radius:26px 6px 26px 6px;background:var(--ink);color:#fff;font-weight:650;box-shadow:0 14px 34px rgba(8,30,21,.35)}

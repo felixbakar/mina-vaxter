@@ -53,8 +53,8 @@ async function finishRound(){
   $("roundList").innerHTML=saved.map(t=>{
     const p=plants.find(x=>x.id===t.plantId);
     return `<li class="round-row" data-plant="${t.plantId}" data-photo="${t.photoId}"><img data-pid="${t.photoId}" src="${imgSrc({id:t.photoId})}" alt="">
-      <div><b>${escapeHtml(p.name)}</b><label><input type="checkbox"> Nytt blad syns</label>
-      <button type="button" class="link-btn danger" onclick="dropRoundPhoto(this)">Ta bort bilden</button></div></li>`;
+      <div><b>${escapeHtml(p.name)}</b><div class="round-do"><label class="tick"><input type="checkbox">${ic("leaf")}<span>Nytt blad</span></label>
+      <button type="button" class="round-drop" aria-label="Ta bort bilden på ${escapeHtml(p.name)}" onclick="dropRoundPhoto(this)">${ic("trash")}</button></div></div></li>`;
   }).join("");
   $("roundTitle").textContent=`${plural(saved.length,"ny bild","nya bilder")}`;
   $("roundDialog").showModal();

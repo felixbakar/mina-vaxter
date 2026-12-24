@@ -225,27 +225,11 @@ body,button,input,select,textarea{font-family:var(--font)}
 .chip.sold{background:#DFE8D0;color:var(--leaf)}
 .head-sale{display:flex;align-items:center;gap:12px;margin-top:10px}
 .head-sale .link-btn{margin:-4px 0}
-.sale-list{display:grid;gap:16px;padding-bottom:36px}
-.sale-card{display:grid;grid-template-columns:128px minmax(0,1fr);gap:16px;padding:12px;background:var(--paper);border-radius:30px 6px 30px 6px;box-shadow:0 0 0 1.5px var(--line)}
-.sale-photo{display:block;align-self:start;aspect-ratio:4/5;border-radius:22px 4px 22px 4px;overflow:hidden;background:var(--leaf)}
-.sale-photo img{width:100%;height:100%;object-fit:cover}
-.sale-photo .fallback{display:grid;place-items:center;height:100%;color:var(--lime);--slit:var(--leaf)}
-.sale-photo .fallback svg{width:46%;height:auto}
-.sale-body{min-width:0;display:flex;flex-direction:column;padding:2px 4px 0 0}
-.sale-name-link{display:inline-block;margin:-9px 0;padding:9px 0;text-decoration:none}
-.sale-name{font-size:28px;overflow-wrap:anywhere}
-.sale-price{margin-top:8px;font-size:22px;font-weight:800;color:var(--leaf)}
-.sale-price.none{font-size:15px;font-weight:600;color:var(--muted)}
-.sale-body .sale-note{margin:6px 0 0;font-size:14px;overflow-wrap:anywhere}
-.sale-body .sale-meta{margin:6px 0 0;font-size:13px;color:var(--muted)}
-.sale-actions{display:flex;margin-top:auto;padding-top:12px}
 .sale-btn{flex:1;min-height:44px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--leaf);font-weight:700;font-size:15px}
 .sale-btn.solid{background:var(--leaf);border-color:var(--leaf);color:#fff}
 .sale-empty{padding:24px 22px;border-radius:30px 6px 30px 6px;background:#E3EBD5;color:var(--muted)}
 .sale-empty strong{display:block;margin-bottom:6px;font-size:20px;color:var(--ink)}
 .sold-list{margin:0;padding:0;list-style:none}
-.sold-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1.5px solid var(--line)}
-.sold-row span{display:block;font-size:14px;color:var(--muted)}
 .plant-menu{overflow-y:auto;overscroll-behavior:contain}
 
 /* Rooting guide */
