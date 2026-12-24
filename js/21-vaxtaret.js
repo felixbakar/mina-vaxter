@@ -40,42 +40,16 @@ function yearReviewHtml(year=reviewYear()){
 }
 
 /* ── Shareable image, 1080 × 1350 ── */
-const YEAR_LEAF="M50 95C18 80 5 50 17 26 27 8 45 8 50 21 55 8 73 8 83 26 95 50 82 80 50 95Z";
-const YEAR_VEINS="M50 92V32M15 40l22 8M13 57l24 3M22 75l18-7M85 40L63 48M87 57L63 60M78 75L60 68";
-function leafBox(ctx,x,y,w,h){
-  const big=70,small=14;
-  ctx.beginPath();
-  ctx.moveTo(x+big,y);
-  ctx.arcTo(x+w,y,x+w,y+h,small);ctx.arcTo(x+w,y+h,x,y+h,big);
-  ctx.arcTo(x,y+h,x,y,small);ctx.arcTo(x,y,x+w,y,big);
-  ctx.closePath();
-}
-function loadImage(url){
-  return new Promise((resolve,reject)=>{
-    const i=new Image();
-    i.onload=()=>resolve(i);
-    i.onerror=()=>reject(new Error("Image could not be loaded"));
-    i.src=url;
-  });
-}
-function fitText(ctx,text,max){
-  if(ctx.measureText(text).width<=max)return text;
-  let t=text;
-  while(t.length>1&&ctx.measureText(t+"…").width>max)t=t.slice(0,-1);
-  return t.trimEnd()+"…";
-}
 async function yearImage(year){
   const s=yearStats(year),W=1080,H=1350,cv=document.createElement("canvas"),ctx=cv.getContext("2d");
-  const family=getComputedStyle(document.body).fontFamily,font=(w,px)=>{ctx.font=`${w} ${px}px ${family}`};
+  const font=(w,px,narrow)=>canvasFont(ctx,w,px,narrow);
   cv.width=W;cv.height=H;
   if(document.fonts&&document.fonts.ready)await document.fonts.ready;
   ctx.fillStyle="#0F3D2C";ctx.fillRect(0,0,W,H);
-  ctx.save();ctx.translate(W-230,54);ctx.scale(1.55,1.55);
-  ctx.fillStyle="#CDEB4B";ctx.fill(new Path2D(YEAR_LEAF));
-  ctx.strokeStyle="#0F3D2C";ctx.lineWidth=4.5;ctx.lineCap="round";ctx.stroke(new Path2D(YEAR_VEINS));ctx.restore();
+  canvasLeaf(ctx,W-230,54,1.55);
   ctx.textBaseline="alphabetic";ctx.fillStyle="#FFFFFF";
-  font(800,104);ctx.fillText("Växtåret",64,158);
-  ctx.fillStyle="#CDEB4B";ctx.fillText(String(year),64,264);
+  font(800,128,true);ctx.fillText("Växtåret",60,160);
+  ctx.fillStyle="#CDEB4B";ctx.fillText(String(year),60,272);
   let y=330;
   if(s.champion){
     const c=s.champion,w=(W-128-32)/2,h=560;
@@ -97,7 +71,7 @@ async function yearImage(year){
   const f=yearFigures(s),cols=2,cw=(W-128)/cols,rows=Math.ceil(f.length/cols),rowH=Math.min(190,(H-64-y)/Math.max(1,rows));
   f.forEach((q,i)=>{
     const x=64+(i%cols)*cw,b=y+Math.floor(i/cols)*rowH+100;
-    ctx.fillStyle="#CDEB4B";font(800,100);ctx.fillText(String(q[0]),x,b);
+    ctx.fillStyle="#CDEB4B";font(800,104,true);ctx.fillText(String(q[0]),x,b);
     ctx.fillStyle="#D5E5D6";font(600,34);ctx.fillText(q[1],x,b+44);
   });
   return new Promise((resolve,reject)=>cv.toBlob(b=>b?resolve(b):reject(new Error("Image could not be encoded")),"image/jpeg",.9));

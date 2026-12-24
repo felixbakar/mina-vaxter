@@ -169,7 +169,7 @@ function renderPlant(root,p){
           <div><label for="cmpSelA">Bild A</label><select id="cmpSelA" onchange="setCompare('a',this.value)">${opts(a.id)}</select></div>
           <div><label for="cmpSelB">Bild B</label><select id="cmpSelB" onchange="setCompare('b',this.value)">${opts(b.id)}</select></div>
         </div>
-        <div class="cmp-actions"><button class="compare-btn" onclick="automaticCompare()">Första mot senaste</button> <button class="compare-btn" onclick="openFilmDialog(view)">${ic("film")}Gör film</button></div>
+        <div class="cmp-actions"><button class="compare-btn" onclick="automaticCompare()">Första mot senaste</button> <button class="compare-btn" onclick="sharePair(this)">${ic("share")}Dela som bild</button> <button class="compare-btn" onclick="openFilmDialog(view)">${ic("film")}Gör film</button></div>
       </div>
     </details>`;
   }

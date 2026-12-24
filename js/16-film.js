@@ -45,12 +45,18 @@ function filmDraw(ctx,a,b,k,p,photo,day){
   const g=ctx.createLinearGradient(0,FILM_H-280,0,FILM_H);
   g.addColorStop(0,"rgba(8,30,21,0)");g.addColorStop(1,"rgba(8,30,21,.82)");
   ctx.fillStyle=g;ctx.fillRect(0,FILM_H-280,FILM_W,280);
+  /* The same lines as on the photo in the plant view: the name, then the day */
   ctx.fillStyle="#fff";
   ctx.textBaseline="alphabetic";
-  ctx.font=`800 92px ${getComputedStyle(document.body).fontFamily}`;
-  ctx.fillText(day===0?"Start":"Dag "+day,40,FILM_H-86);
-  ctx.font=`600 32px ${getComputedStyle(document.body).fontFamily}`;
-  ctx.fillText(`${p.name}  ·  ${shortDate(photo.date)}`,42,FILM_H-36,FILM_W-84);
+  canvasFont(ctx,800,92,true);
+  ctx.fillText(fitText(ctx,p.name,FILM_W-76),38,FILM_H-104);
+  ctx.fillStyle="#CDEB4B";
+  canvasFont(ctx,800,60,true);
+  ctx.fillText(day===0?"Start":"Dag "+day,38,FILM_H-38);
+  ctx.fillStyle="#fff";
+  canvasFont(ctx,600,30);
+  const date=shortDate(photo.date);
+  ctx.fillText(date,FILM_W-40-ctx.measureText(date).width,FILM_H-42);
 }
 async function makeFilm(){
   const p=film&&plants.find(x=>x.id===film.id);

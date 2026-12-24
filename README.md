@@ -32,6 +32,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/13` to `js/23` | Features added in version 2 |
 | `js/24-bildvisare.js` | Image viewer |
 | `js/25-ark.js` | Sheets: closing by tapping outside or pulling down |
+| `js/26-delbilder.js` | Pictures to share, drawn on a canvas |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

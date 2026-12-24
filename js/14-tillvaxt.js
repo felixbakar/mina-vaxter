@@ -26,8 +26,9 @@ function chartWidth(){return Math.max(280,Math.min(600,window.innerWidth-40))}
 function chartMarker(top,bottom){
   return `<g class="gc-mark" style="display:none"><line class="gc-cross" y1="${top}" y2="${bottom}"/><circle class="gc-hit" r="6"/></g>`;
 }
+const LEAF_PATH="M0 0C-8-4-7-12 0-17C7-12 8-4 0 0Z";   /* 17 px tall, placed between the axis and the dates */
 function growthChart(mt,pts,{leafDates=[],W=chartWidth()}={}){
-  const H=212,L=38,R=16,T=26,B=40;
+  const H=218,L=38,R=16,T=26,B=46;
   const x0=dayNum(pts[0].date),x1=dayNum(pts[pts.length-1].date);
   const vs=pts.map(q=>q.v),tk=niceTicks(Math.min(...vs),Math.max(...vs));
   const y0=tk[0],y1=tk[tk.length-1];
@@ -35,7 +36,7 @@ function growthChart(mt,pts,{leafDates=[],W=chartWidth()}={}){
   const P=pts.map(q=>({x:X(dayNum(q.date)),y:Y(q.v),v:q.v,date:q.date}));
   const grid=tk.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${dec(v,2)}</text>`).join("");
   const leaves=leafDates.filter(d=>dayNum(d)>=x0&&dayNum(d)<=x1)
-    .map(d=>`<circle class="gc-leaf" cx="${X(dayNum(d))}" cy="${H-B+8}" r="4"/>`).join("");
+    .map(d=>`<path class="gc-leaf" transform="translate(${X(dayNum(d)).toFixed(1)} ${H-B+21})" d="${LEAF_PATH}"/>`).join("");
   const last=P[P.length-1];
   const many=P.length>14;
   return `<div class="gc"><svg class="gc-read" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mt.label} från ${escapeHtml(formatDate(pts[0].date))} till ${escapeHtml(formatDate(last.date))}: från ${dec(pts[0].v)} till ${dec(last.v)} ${mt.unit}" data-pts="${escapeHtml(JSON.stringify(P.map(q=>[+q.x.toFixed(1),+q.y.toFixed(1),`${dec(q.v)} ${mt.unit}`,shortDate(q.date)])))}">
@@ -47,7 +48,7 @@ function growthChart(mt,pts,{leafDates=[],W=chartWidth()}={}){
     <text class="gc-x" x="${W-R}" y="${H-6}" text-anchor="end">${escapeHtml(shortDate(last.date))}</text>
     ${chartMarker(T,H-B)}
   </svg><div class="gc-tip" hidden></div></div>
-  ${leaves?'<div class="rg-legend"><span class="roots"><i></i>Nytt blad</span></div>':""}`;
+  ${leaves?`<div class="rg-legend"><span><svg class="gc-key" viewBox="-7 -18 14 19" aria-hidden="true"><path class="gc-leaf" d="${LEAF_PATH}"/></svg>Nytt blad</span></div>`:""}`;
 }
 function growthSummary(mt,pts){
   const a=pts[0],b=pts[pts.length-1],days=daysBetween(a.date,b.date);

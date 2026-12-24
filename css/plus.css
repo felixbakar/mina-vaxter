@@ -79,7 +79,8 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .gc-grid line{stroke:var(--line);stroke-width:1}
 .gc-line{fill:none;stroke:var(--leaf2);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .gc-dot{fill:var(--leaf2);stroke:var(--ground);stroke-width:2}
-.gc-leaf{fill:var(--lime);stroke:var(--leaf);stroke-width:2}
+.gc-leaf{fill:var(--lime);stroke:var(--leaf);stroke-width:1.6;stroke-linejoin:round}
+.gc-key{width:14px;height:19px}
 .gc-cross{stroke:var(--glow);stroke-width:1.5}
 .gc-hit{fill:var(--glow);stroke:var(--ground);stroke-width:2.5}
 .gc-tip{position:absolute;top:-10px;padding:6px 12px;border-radius:14px 4px 14px 4px;background:var(--ink);color:#fff;font-size:13px;white-space:nowrap;pointer-events:none}

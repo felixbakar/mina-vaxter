@@ -2,6 +2,15 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.5.0 – 2026-12-24
+
+Pictures to share.
+
+- "Jämför" has a new button, "Dela som bild". It puts the two chosen photos beside each other with the days, the dates, the name and the number of new leaves. `js/26-delbilder.js`
+- The film shows the name and the day in the same way as the photo in the plant view. `js/16-film.js`
+- Shared pictures use the condensed headings of the app.
+- New leaves are drawn as leaves under the growth curve. `js/14-tillvaxt.js`
+
 ## 3.4.0 – 2026-12-24
 
 Forms behave like sheets on a phone.

@@ -428,6 +428,13 @@ test("year in review: season, figures and shareable image",async p=>{
   await shot(p,"vaxtaret-sida");
   eq(await p.evaluate(()=>{setGroup("other");return yearReviewHtml(2001)}),"");
 });
+test("two photos can be shared as one picture",async p=>{
+  await load(p);await p.evaluate(()=>{navigator.canShare=undefined;go("albo1");$("cmpFold").open=true});
+  const [d]=await Promise.all([p.waitForEvent("download"),p.click("#cmpFold >> text=Dela som bild")]);eq(d.suggestedFilename(),"Albo 1-fore-och-efter.jpg");
+  const f=path.join(SHOTS||os.tmpdir(),"fore-och-efter.jpg");await d.saveAs(f);ok(fs.statSync(f).size>20000,"image is too small");
+  await p.evaluate(()=>{const m=mainPhotos(currentPlant());setCompare("a",m[1].id);setCompare("b",m[1].id)});await p.click("#cmpFold >> text=Dela som bild");
+  ok((await text(p,"#toast")).includes("två olika"),"the same photo twice");
+});
 test("deleted photo, documentation and plant can be undone",async p=>{
   await load(p);const s=seed().plants[0].photos[0].data;
   await p.evaluate(async d=>{const a=plants.find(x=>x.id==="albo1");a.documents.find(x=>x.id==="d4").damagePhoto=d;await put(a);ui.tab="skotsel";go("albo1")},s);
