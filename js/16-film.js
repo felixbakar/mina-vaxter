@@ -48,8 +48,7 @@ function filmDraw(ctx,a,b,k,p,photo,day){
   /* The same lines as on the photo in the plant view: the name, then the day */
   ctx.fillStyle="#fff";
   ctx.textBaseline="alphabetic";
-  canvasFont(ctx,800,92,true);
-  ctx.fillText(fitText(ctx,p.name,FILM_W-76),38,FILM_H-104);
+  ctx.fillText(shrinkText(ctx,p.name,FILM_W-76,92,44),38,FILM_H-104);
   ctx.fillStyle="#CDEB4B";
   canvasFont(ctx,800,60,true);
   ctx.fillText(day===0?"Start":"Dag "+day,38,FILM_H-38);

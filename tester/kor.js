@@ -439,6 +439,16 @@ test("year in review: season, figures and shareable image",async p=>{
   await shot(p,"vaxtaret-sida");
   eq(await p.evaluate(()=>{setGroup("other");return yearReviewHtml(2001)}),"");
 });
+test("a long name never covers the plant on the photo",async p=>{
+  await load(p);
+  for(const name of ["Monstera deliciosa Albo Variegata half moon nummer 12 köket","M".repeat(60),"Porslinsblomma","Thai Constellation"])for(const w of [320,390,1280]){
+    await p.setViewportSize({width:w,height:760});
+    const r=await p.evaluate(n=>{const q=plants.find(x=>x.id==="albo1");q.name=n;q.sale={price:12500,note:"",since:today()};go("albo1");render();
+      const part=(a,b)=>document.querySelector(a).getBoundingClientRect().height/document.querySelector(b).getBoundingClientRect().height,hero=part(".hero h1",".hero");
+      go("sale");return [hero,part(".sale-over h2",".sale-photo")]},name);
+    ok(r[0]<.4&&r[1]<.5,`${name} at ${w} px covers ${r.map(x=>Math.round(x*100)+" %")}`);
+  }
+});
 test("two photos can be shared as one picture",async p=>{
   await load(p);await p.evaluate(()=>{navigator.canShare=undefined;go("albo1");$("cmpFold").open=true});
   const [d]=await Promise.all([p.waitForEvent("download"),p.click("#cmpFold >> text=Dela som bild")]);eq(d.suggestedFilename(),"Albo 1-fore-och-efter.jpg");

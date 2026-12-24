@@ -16,11 +16,13 @@ const SEASON_NAMES=["vinter","vinter","vår","vår","vår","sommar","sommar","so
 const WATER_LOG_MAX=400;   /* more than a year, even for a plant that is watered every day */
 let waterTarget=null;
 let dropSeq=0;
-/* Long words (for example "Porslinsblomma") get a smaller heading so that they fit on one line */
+/* The name on the photo. A long word (for example "Porslinsblomma") gets a size that fits on one line,
+   and a long name a size that fits on three, so that the name never covers the plant. */
 function longNameStyle(name){
-  const len=Math.max(0,...String(name||"").split(/\s+/).map(w=>w.length));
-  if(len<=9)return "";
-  return ` style="font-size:clamp(30px,min(15vw,calc((100vw - 48px) / ${(len*0.56).toFixed(2)})),80px)"`;
+  const text=String(name||""),word=Math.max(0,...text.split(/\s+/).map(w=>w.length)),sizes=[];
+  if(word>9)sizes.push(`max(26px,min(15vw,calc((100vw - 48px) / ${(word*0.56).toFixed(2)})))`);
+  if(text.length>18)sizes.push(Math.max(27,Math.min(46,Math.round(1700/text.length)))+"px");
+  return sizes.length?` style="font-size:min(${[...sizes,"80px"].join(",")})"`:"";
 }
 /* The watering drop is only available for the "other" collection, not for monsteras */
 function waterAllowed(p){return groupOf(p)==="other"&&!isSold(p)}

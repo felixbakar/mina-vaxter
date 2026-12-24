@@ -4,6 +4,7 @@ Newest version first. The app's user interface is in Swedish, so Swedish UI labe
 
 ## 3.6.0 – 2026-12-24
 
+- Long names get a smaller size on the photo, on the sale card, in the film and in shared pictures. A name of 60 characters used to cover the whole plant. `longNameStyle` in `js/09-vattning.js`
 - The plant page ends with a shelf of the other plants, those standing in the same place first. `shelfHtml` in `js/06-vaxt.js`
 - A chosen filter or measurement is scrolled into view, for example when a place is opened from the overview. `revealChosen` in `js/04-hem.js`
 

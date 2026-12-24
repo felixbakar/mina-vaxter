@@ -27,7 +27,7 @@ function saleCard(p){
   const meta=days<=0?"Utlagd idag":`${plural(days,"dag","dagar")} till salu`;
   return `<article class="sale-card">
     <a class="sale-photo" href="#/p/${encodeURIComponent(p.id)}" onclick="go('${p.id}');return false">${pic}
-      <span class="sale-over"><h2 class="display sale-name">${escapeHtml(p.name)}</h2><span class="display sale-price${s.price!=null?"":" none"}">${s.price!=null?kr(s.price):"Pris ej satt"}</span></span></a>
+      <span class="sale-over"><h2 class="display sale-name${p.name.length>18?" long":""}">${escapeHtml(p.name)}</h2><span class="display sale-price${s.price!=null?"":" none"}">${s.price!=null?kr(s.price):"Pris ej satt"}</span></span></a>
     <div class="sale-body">
       ${s.note?`<p class="sale-note">${escapeHtml(s.note)}</p>`:""}
       <p class="sale-meta">${meta}, ${plural(photos.length,"bild","bilder")}</p>

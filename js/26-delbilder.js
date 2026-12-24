@@ -32,6 +32,13 @@ function loadImage(url){
     i.src=url;
   });
 }
+/* Uses the largest size between from and to that fits, and shortens the text only if the smallest does not */
+function shrinkText(ctx,text,max,from,to){
+  let px=from;
+  for(;px>to;px-=4){canvasFont(ctx,800,px,true);if(ctx.measureText(text).width<=max)break}
+  canvasFont(ctx,800,px,true);
+  return fitText(ctx,text,max);
+}
 function fitText(ctx,text,max){
   if(ctx.measureText(text).width<=max)return text;
   let t=text;
@@ -58,8 +65,8 @@ async function pairImage(p,first,last){
     ctx.restore();
   }
   const leaves=mainPhotos(p).filter(x=>x.newLeaf&&x.date>first.date&&x.date<=last.date).length,days=plural(daysBetween(first.date,last.date),"dag","dagar");
-  ctx.fillStyle="#FFFFFF";canvasFont(ctx,800,124,true);
-  ctx.fillText(fitText(ctx,p.name,W-270),42,photoH+156);
+  ctx.fillStyle="#FFFFFF";
+  ctx.fillText(shrinkText(ctx,p.name,W-270,124,60),42,photoH+156);
   ctx.fillStyle="#D5E5D6";canvasFont(ctx,600,38);
   ctx.fillText(leaves?`${plural(leaves,"nytt blad","nya blad")} på ${days}`:`${days} mellan bilderna`,44,photoH+226);
   canvasLeaf(ctx,W-196,photoH+82,1.4);
