@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 2.13.0 – 2026-12-24
+
+- **Search in notes**: the search field also finds text in photo notes, documentation, plant cards and problems, and shows the matching note. `js/04-hem.js`
+- **Export measurements to Excel** in the backup and settings dialog: a CSV file with all documentation, formatted for Swedish Excel. Notes can never run as formulas. `js/11-backup.js`
+- New random tap test that runs in both engines on GitHub. `tester/monkey.js`, `tester/server.js`
+
 ## 2.12.1 – 2026-12-24
 
 - The test suite now also runs in WebKit, the engine behind Safari and every browser on iPhone. All tests pass there, including the database, backups, camera and photo round. `.github/workflows/tester.yml`, `tester/kor.js`

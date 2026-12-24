@@ -111,6 +111,29 @@ async function exportPlant(id){
   }catch(e){plantReady=null;toast("Kunde inte spara växten")}
 }
 
+/* ── Measurements as CSV ──
+   Semicolons, decimal commas and a byte order mark, so that a Swedish Excel opens the file correctly. */
+function csvCell(v){
+  let t=String(v===null||v===undefined?"":v);
+  if(/^[=+@\t]/.test(t)||/^-(?!\d)/.test(t))t="'"+t;   /* never let a note run as a formula */
+  return /[";\n\r]/.test(t)?`"${t.replace(/"/g,'""')}"`:t;
+}
+function measurementsCsv(){
+  const rows=[["Växt","Samling","Plats","Datum",...METRICS.map(m=>m.unit===m.label||m.key==="leaves"?m.label:`${m.label} (${m.unit})`),...CARE.map(c=>c.label),"Anteckning"]];
+  plants.slice().sort((a,b)=>a.name.localeCompare(b.name,"sv",{numeric:true})).forEach(p=>{
+    p.documents.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(d=>{
+      rows.push([p.name,GROUPS[groupOf(p)].name,p.info&&p.info.plats,d.date,...METRICS.map(m=>{const v=num(d[m.key]);return v===null?"":String(v).replace(".",",")}),...CARE.map(c=>d[c.key]?"Ja":""),d.note]);
+    });
+  });
+  return {text:"\ufeff"+rows.map(r=>r.map(csvCell).join(";")).join("\r\n"),n:rows.length-1};
+}
+async function exportCsv(){
+  const r=measurementsCsv();
+  if(!r.n){toast("Det finns ingen dokumentation att exportera ännu");return}
+  if(await shareOrSave(new Blob([r.text],{type:"text/csv"}),`vaxter-matvarden-${today()}.csv`,`${plural(r.n,"rad","rader")} exporterades`)==="tap")toast("Tryck en gång till för att spara filen");
+}
+$("exportCsv").onclick=()=>exportCsv().catch(()=>toast("Kunde inte exportera"));
+
 /* Shares the file through the system share sheet, or downloads it if sharing is not available.
    Resolves to true (saved), false (cancelled) or "tap" (the user has to tap again). */
 async function shareOrSave(blob,name,ok){

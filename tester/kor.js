@@ -87,6 +87,11 @@ test("search, filter and sort",async p=>{
   await p.evaluate(async()=>{plants[0].info={plats:"Kök \"norr\""};await put(plants[0]);render()});
   await p.click(".filters >> text=Kök");eq((await names()).length,1);
 });
+test("search also finds notes and shows them",async p=>{
+  await load(p);await p.fill("#plantSearch","FENESTRERING");
+  eq(await p.$$eval(".tile-name",e=>e.map(x=>x.textContent)),["Albo #1"]);ok((await text(p,".tile-sub")).includes("Första fenestreringen"),await text(p,".tile-sub"));
+  await p.fill("#plantSearch","albo");ok((await text(p,".tile-sub")).includes("6 bilder"),"a name match must keep the normal text");
+});
 test("long reminder lists collapse",async p=>{
   const s=seed();for(let i=0;i<8;i++)s.plants.push({id:"x"+i,name:"Extra "+i,createdAt:iso(-30),group:"monstera",photos:[],documents:[],remind:false,feed:{every:10,since:iso(-30)}});
   await load(p,s);
@@ -494,6 +499,14 @@ test("corrupt backup files are rejected",async p=>{
     await p.waitForFunction(()=>$("toast").textContent!=="");
   }
   eq(await p.evaluate(()=>plants.length),6);
+});
+test("measurements are exported for Swedish Excel",async p=>{
+  const s=seed();s.plants[0].documents[0].note='=SUM(1;2) "citat"\nny rad';s.plants[0].info={plats:"Skåpet"};
+  await load(p,s);await p.evaluate(()=>{navigator.canShare=undefined;openBackupDialog()});
+  const [d]=await Promise.all([p.waitForEvent("download"),p.click("#exportCsv")]),f=path.join(os.tmpdir(),"vaxt.csv");await d.saveAs(f);
+  const t=fs.readFileSync(f,"utf8"),l=t.split("\r\n");
+  eq([t.charCodeAt(0),l.length,l[0].slice(1,42)],[65279,5,"Växt;Samling;Plats;Datum;Höjd (cm);Antal "]);
+  ok(l[1].startsWith("Albo #1;Monsteror;Skåpet;")&&l[1].endsWith(`"'=SUM(1;2) ""citat""\nny rad"`),l[1]);ok(l[4].includes(";21,5;Ja;"),l[4]);
 });
 /* ── Storage ── */
 test("version 1 database is migrated",async p=>{

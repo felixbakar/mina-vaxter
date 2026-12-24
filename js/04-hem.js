@@ -46,6 +46,7 @@ function tileHtml(p){
   const leafN=photos.filter(x=>x.newLeaf).length;
   const pend=activePending(p);
   const ci=cuttingInfo(p);
+  const q=(ui.q||"").trim().toLowerCase(),hit=q&&searchHit(p,q),note=hit&&hit.note?snippet(hit.note,q):"";
   const chips=activeIssues(p).slice(0,2).map(i=>`<span class="chip issue">${escapeHtml(i.type)}</span>`);
   if(isForSale(p))chips.push(`<span class="chip sale">Till salu${p.sale.price!=null?" · "+kr(p.sale.price):""}</span>`);
   if(pend)chips.push('<span class="chip glow">Blad på väg</span>');
@@ -58,7 +59,7 @@ function tileHtml(p){
   return `<a class="tile" href="#/p/${encodeURIComponent(p.id)}" onclick="go('${p.id}');return false">
     <div class="tile-photo">${pic}<div class="tile-chips">${chips.join("")}</div>${waterChipHtml(p,"")}</div>
     <h2 class="tile-name display">${escapeHtml(p.name)}</h2>
-    <p class="tile-sub">${sub}</p>
+    <p class="tile-sub">${note?`”${escapeHtml(note)}”`:sub}</p>
   </a>`;
 }
 
@@ -123,10 +124,25 @@ function filterOptions(mine){
   [...new Set(mine.map(p=>p.info&&p.info.plats).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"sv")).forEach(x=>out.push(["plats:"+x,x]));
   return out;
 }
+/* The text that matches the search. The name, variety and location need no explanation, but for a
+   match in a note the note is returned so that the tile can show it. */
+function searchHit(p,q){
+  if(!q)return {note:""};
+  const has=x=>!!x&&String(x).toLowerCase().includes(q);
+  if([p.name,p.info&&p.info.sort,p.info&&p.info.plats].some(has))return {note:""};
+  const notes=[p.info&&p.info.not,...(p.issues||[]).flatMap(i=>[i.type,i.note]),
+    ...[...p.documents,...p.photos].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>x.note)];
+  const note=notes.find(has);
+  return note?{note:String(note)}:null;
+}
+function snippet(note,q){
+  const at=Math.max(0,note.toLowerCase().indexOf(q)-18),cut=note.slice(at,at+70);
+  return (at?"…":"")+cut+(at+70<note.length?"…":"");
+}
 function visiblePlants(mine){
   const q=(ui.q||"").trim().toLowerCase(),f=ui.filter||"";
   let list=mine.filter(p=>{
-    if(q&&![p.name,p.info&&p.info.sort,p.info&&p.info.plats,p.info&&p.info.not].some(x=>x&&String(x).toLowerCase().includes(q)))return false;
+    if(!searchHit(p,q))return false;
     if(f==="care")return needsCare(p);
     if(f==="cut"){const c=cuttingInfo(p);return !!(c&&!c.potted)}
     if(f==="sale")return isForSale(p);
@@ -151,7 +167,7 @@ function toolsHtml(mine){
   if(!opts.some(o=>o[0]===(ui.filter||"")))ui.filter="";
   const cur=savedSort();
   return `<div class="tools">
-    <input type="search" id="plantSearch" placeholder="Sök namn, sort eller plats" aria-label="Sök bland växterna" autocomplete="off" value="${escapeHtml(ui.q||"")}" oninput="setSearch(this.value)">
+    <input type="search" id="plantSearch" placeholder="Sök växt, plats eller anteckning" aria-label="Sök bland växterna" autocomplete="off" value="${escapeHtml(ui.q||"")}" oninput="setSearch(this.value)">
     <div class="tools-row"><select aria-label="Sortera" onchange="setSort(this.value)">${SORTS.map(s=>`<option value="${s[0]}"${s[0]===cur?" selected":""}>${s[1]}</option>`).join("")}</select>
     <button class="compare-btn" onclick="openBulkDialog()">Logga flera</button></div>
     ${opts.length>1?`<div class="filters" role="group" aria-label="Filter">${opts.map(o=>`<button class="preset${o[0]===(ui.filter||"")?" on":""}" aria-pressed="${o[0]===(ui.filter||"")}" data-f="${escapeHtml(o[0])}" onclick="setFilter(this.dataset.f)">${escapeHtml(o[1])}</button>`).join("")}</div>`:""}
