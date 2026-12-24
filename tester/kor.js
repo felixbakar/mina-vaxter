@@ -64,7 +64,7 @@ test("no name is declared twice, since all scripts share one scope",async()=>{
   eq(twice,[]);ok(seen.size>300,"found only "+seen.size);
 });
 test("all views render without errors or horizontal scrolling",async p=>{
-  await load(p);
+  await load(p);await p.evaluate(()=>saveWishes([{id:"w1",name:"Monstera deliciosa Albo Variegata half moon",price:12500,link:"https://example.com/x",note:"En lång anteckning om var den ska stå",group:"monstera"}]));
   for(const w of [320,390,768,1280])for(const v of ["home","sale","stats","albo1","albo1/skotsel","albo1/om","thai","del","sold","hoya","ros"].map(x=>x.split("/"))){
     await p.setViewportSize({width:w,height:844});await p.evaluate(t=>{ui.tab=t},v[1]);
     await p.evaluate(x=>{const q=plants.find(y=>y.id===x);if(q&&groupOf(q)!==activeGroup)setGroup(groupOf(q));if(!q&&activeGroup!=="monstera")setGroup("monstera");go(x)},v[0]);

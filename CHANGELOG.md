@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.9.1 – 2026-12-24
+
+- A wish with a link made the overview wider than the screen on the smallest phones (320 px). `css/plus.css`
+
 ## 3.9.0 – 2026-12-24
 
 - Forms are lifted above the keyboard, so that "Spara" and the field being filled in are visible while typing. Safari lays the keyboard over the page, which hid the buttons at the bottom. Tested with a simulated keyboard only. `liftSheets` in `js/25-ark.js`
