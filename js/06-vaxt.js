@@ -224,7 +224,7 @@ function renderPlant(root,p){
     ${dueBanner}
     ${waterCardHtml(p)}</div>
     <div class="plant-main"><nav class="tabs ptabs" id="plantTabs" role="tablist" aria-label="Om ${escapeHtml(p.name)}">${PLANT_TABS.map(([id,label])=>`<button class="tab${id===tab?" on":""}" role="tab" aria-selected="${id===tab}" onclick="showTab('${id}')">${label}${id==="skotsel"&&sick?'<i class="dot" aria-label="har ett problem"></i>':""}</button>`).join("")}</nav>
-    <div class="tab-body" role="tabpanel">${body}</div></div>`;
+    <div class="tab-body" role="tabpanel">${body}</div>${shelfHtml(p)}</div>`;
 
   if(n)showFrame(sel,{smooth:false});
   if(n>=2&&$("cmpBox")){
@@ -335,6 +335,16 @@ function lightboxEdit(){
   const pid=lightboxPlantId,ph=lightboxPhotoId;
   closeLightbox();
   if(pid&&ph)editPhoto(pid,ph);
+}
+
+/* The other plants at the end of the page, those standing in the same place first */
+const SHELF_MAX=12;
+function shelfHtml(p){
+  const place=q=>(q.info&&q.info.plats||"").trim().toLowerCase(),here=place(p);
+  const list=scope().filter(q=>q!==p&&!isSold(q)).sort((a,b)=>(here?(place(b)===here)-(place(a)===here):0)||a.name.localeCompare(b.name,"sv")).slice(0,SHELF_MAX);
+  if(!list.length)return "";
+  return `<section class="sec"><div class="sec-head"><h2 class="display">Fler växter</h2></div>
+    <div class="shelf">${list.map(q=>`<button onclick="openPlant('${q.id}')"><span class="prow-pic">${plantPic(q)}</span><b>${escapeHtml(q.name)}</b></button>`).join("")}</div></section>`;
 }
 
 /* ───────── Compare ───────── */

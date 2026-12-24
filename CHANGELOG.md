@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.6.0 – 2026-12-24
+
+- The plant page ends with a shelf of the other plants, those standing in the same place first. `shelfHtml` in `js/06-vaxt.js`
+- A chosen filter or measurement is scrolled into view, for example when a place is opened from the overview. `revealChosen` in `js/04-hem.js`
+
 ## 3.5.0 – 2026-12-24
 
 Pictures to share.

@@ -409,6 +409,17 @@ test("growth comparison: selection, colours and readout",async p=>{
   ok((await text(p,"#compareGrowth .gc-tip")).includes("82 cm"),await text(p,"#compareGrowth .gc-tip"));
   await shot(p,"jamfor");
 });
+test("a place opened from the overview shows its filter as chosen",async p=>{
+  const s=seed();["Arbetsrummet","Balkongen","Växtskåpet"].forEach((x,i)=>{s.plants[i].info={plats:x}});
+  await load(p,s);await p.evaluate(()=>go("stats"));await p.evaluate(()=>[...document.querySelectorAll("#app button")].filter(b=>b.textContent.trim()==="Visa").pop().click());
+  const r=await p.evaluate(()=>{const o=document.querySelector(".filters .preset.on"),a=o.getBoundingClientRect(),b=o.parentElement.getBoundingClientRect();return [view,ui.filter.startsWith("plats:"),a.left>=b.left&&a.right<=b.right]});eq(r,["home",true,true]);
+});
+test("the other plants are at the end of the plant page, neighbours first",async p=>{
+  await load(p);await p.evaluate(()=>go("albo1"));
+  const names=await p.$$eval(".shelf b",e=>e.map(x=>x.textContent)),here=await p.evaluate(()=>plants.filter(q=>q.id!=="albo1"&&!isSold(q)&&groupOf(q)==="monstera"&&q.info&&q.info.plats===plants.find(x=>x.id==="albo1").info.plats).map(q=>q.name));
+  ok(names.length>1&&!names.includes("Albo #1"),names.join());ok(here.every(n=>names.indexOf(n)<here.length),`${names} / ${here}`);
+  await p.click(".shelf button >> nth=0");eq(await text(p,"#app h1"),names[0]);eq(await p.evaluate(()=>scrollY),0,"the next plant must start at the top");
+});
 test("recent events are grouped per day",async p=>{
   await load(p);await p.evaluate(async()=>{for(const id of ["albo1","thai"])await quickLog(id,"watered");go("stats")});
   const t=await p.evaluate(()=>[...document.querySelectorAll("#app .sec")].find(x=>x.innerText.startsWith("Senaste")).innerText.replace(/\s+/g," "));

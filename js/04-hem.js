@@ -1,4 +1,13 @@
 /* ───────── Rendering ───────── */
+/* A chosen filter or measurement is never hidden outside its row, for example when a place is opened from the overview */
+function revealChosen(){
+  document.querySelectorAll(".filters,.metric-row").forEach(row=>{
+    const on=row.querySelector(".preset.on");
+    if(!on)return;
+    const r=row.getBoundingClientRect(),o=on.getBoundingClientRect();
+    if(o.left<r.left||o.right>r.right-24)row.scrollLeft+=o.left-r.left-(r.width-o.width)/2;
+  });
+}
 function render(){
   const root=$("app");
   stopPlay();
@@ -13,6 +22,7 @@ function render(){
   renderMenu();
   if(lastView===view)window.scrollTo(0,keep);
   rows.forEach((s,i)=>{const el=document.querySelector(s);if(el&&sideways[i])el.scrollLeft=sideways[i]});
+  revealChosen();
   lastView=view;
 }
 

@@ -196,6 +196,14 @@ select.sort.on{background-color:var(--lime);border-color:var(--lime)}
 .issue-card>:is(p,.issue-btns){margin-left:4px}
 .issue-head h3{flex:1}
 
+/* ── The other plants, at the end of the plant page ── */
+.shelf{display:flex;align-items:flex-start;gap:12px;margin:0 -20px;padding:0 20px;overflow-x:auto;scrollbar-width:none;scroll-padding:0 20px}
+.shelf::-webkit-scrollbar{display:none}
+.shelf button{flex:none;width:96px;text-align:left}
+.shelf .prow-pic{width:96px;height:120px}
+.shelf .prow-pic :is(img,.no-pic){width:96px;border-radius:26px 6px 26px 6px}
+.shelf b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:8px;font-size:14px;line-height:1.2}
+
 /* ── For sale ── */
 .sale-list{display:grid;gap:18px}
 @media(min-width:560px){.sale-list{grid-template-columns:1fr 1fr}}
