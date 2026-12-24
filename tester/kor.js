@@ -942,6 +942,11 @@ test("a sheet closes when its handle is pulled down, and unsaved changes can be 
   await p.click("#toast button");await p.click("#infoSave");await p.waitForFunction(()=>plants.find(x=>x.id==="albo1").info.sort==="Halvskriven"&&!$("infoDialog").open);
   await p.evaluate(()=>openInfoDialog("albo1"));await p.fill("#info_sort","Ångrad");await p.click("#infoCancel");ok(!(await text(p,"#toast")).includes("utan att spara"),"the cancel button is a clear choice");
 });
+test("a question that opens right after another one stays open",async p=>{
+  await load(p);
+  const r=await p.evaluate(async()=>{const a=ask({title:"Ett"});$("askCancel").click();await a;const b=ask({title:"Två"});await new Promise(r=>setTimeout(r,200));const open=$("askDialog").open;$("askOk").click();return [open,await b]});
+  eq(r,[true,true]);
+});
 test("a new photo is not thrown away by a tap outside the form",async p=>{
   await load(p);await p.evaluate(()=>{go("albo1");openPhotoDialog("albo1")});await p.setInputFiles("#photoFile",{name:"a.png",mimeType:"image/png",buffer:fs.readFileSync(path.join(ROOT,"ikoner/ikon-192.png"))});await p.waitForFunction(()=>!$("photoBox").hidden);
   const state=()=>p.evaluate(()=>[$("photoDialog").open,$("askDialog").open,!!selectedFile]);

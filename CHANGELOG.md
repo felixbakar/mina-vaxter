@@ -11,6 +11,7 @@ Newest version first. The app's user interface is in Swedish, so Swedish UI labe
 
 - "Önskelista" and "Platser" are drawn as matching cards. A wish shows its price in large figures, and a place shows photos of the plants that stand there. `js/23-onskelista.js`, `js/19-platser.js`
 - Closing "Ny bild" with an unsaved photo by pulling down, tapping outside or pressing Escape now asks first. A photo taken with the camera in the app exists nowhere else until it is saved. `js/25-ark.js`
+- A question that opened right after another one could close by itself. `ask` in `js/03-navigering.js`
 - The dots over Ä and Ö in the headings of forms were partly covered by the handle.
 
 ## 3.6.1 – 2026-12-24

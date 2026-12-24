@@ -254,7 +254,7 @@ function ask(o){
     ok.onclick=()=>finish(hasInput?inp.value:true);
     cancel.onclick=()=>finish(hasInput?null:false);
     inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();finish(inp.value)}};
-    d.onclose=()=>finish(hasInput?null:false);
+    d.onclose=()=>{if(!d.open)finish(hasInput?null:false)};   /* the event from the previous question can arrive after this one has opened */
     d.showModal();
     if(hasInput)setTimeout(()=>{inp.focus();inp.select()},50);
   });
