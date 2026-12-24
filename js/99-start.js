@@ -15,6 +15,11 @@ document.querySelectorAll("dialog").forEach(d=>{
   if(!h){d.setAttribute("aria-label","Kamera");return}
   if(!h.id)h.id=d.id+"Title";
   d.setAttribute("aria-labelledby",h.id);
+  /* Focus the heading instead of the first field, which would open the keyboard on a phone.
+     Dialogs that ask for a name keep their focus in the text field. */
+  if(["plantDialog","askDialog"].includes(d.id))return;
+  h.tabIndex=-1;
+  h.setAttribute("autofocus","");
 });
 
 (async()=>{

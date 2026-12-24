@@ -713,6 +713,11 @@ test("iPhone users get home screen advice that can be dismissed",async p=>{
   await load(p);ok((await text(p,".install")).includes("eget minne"),"advice missing when plants exist");
   await p.click(".install >> text=Dölj");eq(await text(p,".install"),null);
 },IPHONE);
+test("dialogs focus their heading, except where a name is asked for",async p=>{
+  await load(p);const focus=js=>p.evaluate(js=>{eval(js);const e=document.activeElement,d=e.closest("dialog");const r=e.tagName+(e.id?"#"+e.id:"");d&&d.close();return r},js);
+  for(const js of ["openBulkDialog()","openFeedDialog('albo1')","openBackupDialog()","openInfoDialog('albo1')","openPhotoDialog('albo1')","openWishDialog()"])ok((await focus(js)).startsWith("H2"),js+" focused "+await focus(js));
+  eq(await focus("openPlantDialog()"),"INPUT#plantName");
+});
 test("all buttons and fields have accessible names",async p=>{
   await load(p);
   const check=()=>p.evaluate(()=>{

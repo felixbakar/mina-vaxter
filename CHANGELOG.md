@@ -2,6 +2,14 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 2.12.1 – 2026-12-24
+
+- The test suite now also runs in WebKit, the engine behind Safari and every browser on iPhone. All tests pass there, including the database, backups, camera and photo round. `.github/workflows/tester.yml`, `tester/kor.js`
+- Screenshots from both engines are attached to every test run on GitHub.
+- Fixed in WebKit: select menus were drawn with a grey system background. `css/plus.css`
+- Dialogs focus their heading instead of the first field, so that the keyboard does not open unexpectedly on a phone. `js/99-start.js`
+- Long problem names no longer widen the overview.
+
 ## 2.12.0 – 2026-12-24
 
 - **Fertilizer mix** ("Blandning" in the feeding dialog): enter the dose from the bottle, the amount of water and full, half or quarter strength. The result is remembered and shown in the feeding reminder. `js/23-onskelista.js`
