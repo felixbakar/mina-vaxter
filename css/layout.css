@@ -9,8 +9,7 @@
 .check-row .ic,.ql-btn .ic,.menu-item .ic{color:var(--leaf2)}
 .cam-sec{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 
-/* Photos fade in when they arrive. Until then the placeholder is a calm tone of the page colour. */
-img[data-pid]:not([data-full]){transition:opacity .25s}   /* large photos appear at once */
+/* Until a photo arrives, its place has a calm tone of the page colour. No fade: a photo must never depend on an animation to be seen. */
 img[data-pid][src^="data:image/gif"]{opacity:0}
 .no-pic{display:grid;place-items:center;background:var(--leaf);--slit:var(--leaf)}
 .no-pic .leafmark{width:58%;height:auto;color:var(--lime)}
