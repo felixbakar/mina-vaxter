@@ -2,7 +2,7 @@
    Usage: node tester/monkey.js [steps] [seeds, comma separated]   BROWSER=webkit is supported. */
 let pw;try{pw=require("playwright")}catch(e){pw=require("/opt/node22/lib/node_modules/playwright")}
 const fs=require("fs"),path=require("path"),PORT=8124,URL0=`http://localhost:${PORT}/mina-vaxter/`,server=require("./server.js")(PORT);
-const STEPS=+process.argv[2]||200,SEEDS=(process.argv[3]||"1,2,3").split(",").map(Number),BROWSER=process.env.BROWSER||"chromium";
+const STEPS=+process.argv[2]||200,SEEDS=(process.argv[3]||"1,2,3,4").split(",").map(Number),BROWSER=process.env.BROWSER||"chromium";
 const IMAGE={name:"a.png",mimeType:"image/png",buffer:fs.readFileSync(path.join(__dirname,"../ikoner/ikon-192.png"))};
 const NUMBERS=["","0","-3","7","999999","2.5"],DATES=["","2026-02-28","1999-01-01","2030-12-31","2026-11-30"],TEXTS=["","a","\"'<b>x</b>","Åäö 🌿","x".repeat(200)];
 const ready=p=>p.waitForFunction(()=>document.getElementById("app")&&document.getElementById("app").innerHTML!=="",null,{timeout:8000});
@@ -19,7 +19,8 @@ async function walk(b,seed){
   p.on("dialog",d=>d.dismiss());
   const noShare=()=>p.evaluate(()=>{navigator.canShare=undefined;navigator.share=undefined});
   await p.goto(URL0);await ready(p);await noShare();
-  await p.evaluate(async s=>{for(const x of s.plants)await put(x);await loadPlants();go("home")},require("./testvaxter.js")());
+  /* Every fourth seed starts with an empty app, like a new user */
+  if(seed%4)await p.evaluate(async s=>{for(const x of s.plants)await put(x);await loadPlants();go("home")},require("./testvaxter.js")());
   for(let i=0;i<STEPS;i++){
     /* Only the topmost dialog or the image viewer can be tapped, as for a real user */
     const h=await p.evaluate(k=>{
