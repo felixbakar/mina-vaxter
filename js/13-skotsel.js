@@ -300,15 +300,18 @@ async function saveBulk(){
   if(!bulkSel.size){toast("Välj minst en växt");return}
   let date=$("bulkDate").value||today();
   if(date>today())date=today();
-  const n=bulkSel.size;
+  const n=bulkSel.size,done=[];
   for(const id of bulkSel){
     const p=plants.find(x=>x.id===id);
     if(!p)continue;
+    const step={id,docId:null,place:p.info&&p.info.plats||null};
+    done.push(step);
     if(place)p.info=Object.assign({},p.info,{plats:place});
     if(log){
       const d=Object.assign(emptyDoc(date),read,{note});
       acts.forEach(a=>d[a.key]=true);
       p.documents.push(d);
+      step.docId=d.id;
       if(d.watered&&p.water)p.water.snooze=null;
       if(d.fertilized&&p.feed)p.feed.snooze=null;
     }
@@ -316,7 +319,22 @@ async function saveBulk(){
   }
   $("bulkDialog").close();
   render();
-  toast(`${plural(n,"växt","växter")} ${log?"loggades":"fick ny plats"}`);
+  toast(`${plural(n,"växt","växter")} ${log?"loggades":"fick ny plats"}`,{label:"Ångra",run:()=>undoBulk(done,!!place)});
+}
+async function undoBulk(steps,moved){
+  for(const s of steps){
+    const p=plants.find(x=>x.id===s.id);
+    if(!p)continue;
+    p.documents=p.documents.filter(d=>d.id!==s.docId);
+    if(moved){
+      p.info=Object.assign({},p.info,{plats:s.place});
+      if(!s.place)delete p.info.plats;
+      if(!Object.keys(p.info).length)delete p.info;
+    }
+    await put(p);
+  }
+  render();
+  toast("Loggningen är ångrad");
 }
 $("bulkSave").onclick=saveBulk;
 $("bulkCancel").onclick=()=>$("bulkDialog").close();

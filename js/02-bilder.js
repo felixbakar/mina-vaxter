@@ -388,10 +388,11 @@ async function deletePhotoFromDialog(plantId,photoId){
   }
   const plant=plants.find(p=>p.id===plantId);
   if(!plant)return;
-  plant.photos=(plant.photos||[]).filter(x=>x.id!==photoId);
+  const photo=plant.photos.find(x=>x.id===photoId),image=await imageBlob(photoId);
+  plant.photos=plant.photos.filter(x=>x.id!==photoId);
   await put(plant);
   await dropImage(photoId);
   closePhotoDialog();
   render();
-  toast("Bilden togs bort");
+  toast("Bilden togs bort",photo&&image?{label:"Ångra",run:()=>undoOn(plantId,p=>{p.photos.push(Object.assign({},photo,{data:image}))},"Bilden är tillbaka")}:null);
 }

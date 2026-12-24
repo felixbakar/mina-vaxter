@@ -67,6 +67,7 @@ function recentHtml(){
 
 /* ── Growth comparison: up to four plants, aligned by days since their first measurement ── */
 const CMP_COLORS=[1,2,3,4].map(i=>`var(--cmp${i})`);   /* defined per theme and validated for colour vision deficiency */
+const CMP_ROWS=8;
 const CMP_METRICS=["height","leaves","largestLeaf"];
 function compareCandidates(key){
   return scope().filter(p=>!isSold(p)).map(p=>({p,pts:metricPoints(p,key)})).filter(x=>x.pts.length>1);
@@ -88,10 +89,13 @@ function compareGrowthHtml(){
   const cur=avail.find(x=>x.m.key===ui.cmpMetric)||avail[0],slots=compareSlots(cur.m.key,cur.list);
   const shown=slots.map((id,i)=>{const x=cur.list.find(q=>q.p.id===id);return x&&{...x,color:CMP_COLORS[i]}}).filter(Boolean);
   const tabs=avail.length>1?`<div class="metric-row" role="group" aria-label="Välj mätvärde">${avail.map(x=>`<button class="preset${x===cur?" on":""}" aria-pressed="${x===cur}" onclick="setCompareMetric('${x.m.key}')">${x.m.label}</button>`).join("")}</div>`:"";
-  const legend=cur.list.map(x=>{
+  /* Selected plants first. The rest are hidden behind a button when there are many. */
+  const order=cur.list.slice().sort((a,b)=>slots.includes(b.p.id)-slots.includes(a.p.id));
+  const visible=ui.open.cmpAll?order:order.slice(0,CMP_ROWS);
+  const legend=visible.map(x=>{
     const i=slots.indexOf(x.p.id),last=x.pts[x.pts.length-1];
     return `<button class="cmp-key${i<0?"":" on"}" aria-pressed="${i>=0}" onclick="toggleCompare('${cur.m.key}','${x.p.id}')"><i style="${i<0?"":`background:${CMP_COLORS[i]}`}"></i><span>${escapeHtml(x.p.name)}</span><b>${dec(last.v)} ${cur.m.unit}</b></button>`;
-  }).join("");
+  }).join("")+(order.length>CMP_ROWS?`<button class="link-btn" onclick="ui.open.cmpAll=!ui.open.cmpAll;repaintCompare()">${ui.open.cmpAll?"Visa färre":`Visa alla ${order.length}`}</button>`:"");
   return `<section class="sec" id="compareGrowth"><div class="sec-head"><h2 class="display">Jämför tillväxt</h2></div>
     <p class="sec-sub">Dagar sedan varje växts första mätning</p>
     ${tabs}${shown.length?compareChart(cur.m,shown):'<p class="rg-note">Välj en växt nedan.</p>'}

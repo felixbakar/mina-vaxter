@@ -146,6 +146,18 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .cmp-key.on i{box-shadow:none}
 .cmp-key span{flex:1;min-width:0;overflow-wrap:anywhere}
 
+/* Messages with an undo button */
+.toast.action{display:flex;align-items:center;gap:14px;pointer-events:auto;padding:8px 8px 8px 20px;width:max-content}
+.toast button{min-height:44px;padding:0 18px;border-radius:14px 4px 14px 4px;background:var(--lime);color:#0F3D2C;font-weight:750}
+
+/* Agenda rows that cover many plants */
+.ag-day li.many{display:block}
+.ag-day li.many summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;min-height:26px}
+.ag-day li.many summary::-webkit-details-marker{display:none}
+.ag-day li.many b{flex:1;text-align:right;text-decoration:underline;text-underline-offset:3px}
+.ag-day li.many p{margin:10px 0 4px 22px;line-height:1.9}
+.ag-day li.many .lnk{flex:none}
+
 /* Year in review */
 .yr{display:grid;gap:18px;margin-top:28px;padding:26px 22px 24px;border-radius:36px 8px 36px 8px;background:var(--leaf);color:#fff}
 .yr h2{margin:0;font-size:46px}

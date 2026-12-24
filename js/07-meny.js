@@ -91,19 +91,19 @@ async function deletePlant(id){
   plants=plants.filter(p=>p.id!==id);
   trash.push(plant);
   if(view===id)go("home");else render();
-  toast("Växten ligger i papperskorgen");
+  toast("Växten ligger i papperskorgen",{label:"Ångra",run:()=>trashRestore(id)});
 }
 async function deleteDocumentation(plantId,docId){
   const plant=plants.find(p=>p.id===plantId);
   if(!plant)return;
   const doc=(plant.documents||[]).find(x=>x.id===docId);
-  const yes=await ask({title:"Ta bort dokumentationen?",text:doc&&doc.damagePhoto?"Posten och bilden av det skadade bladet försvinner från växtens logg.":"Posten försvinner från växtens logg.",ok:"Ta bort",danger:true});
-  if(!yes)return;
-  plant.documents=(plant.documents||[]).filter(x=>x.id!==docId);
+  if(!doc)return;
+  const image=doc.damagePhoto?await imageBlob(docId):null;
+  plant.documents=plant.documents.filter(x=>x.id!==docId);
   await put(plant);
-  if(doc&&doc.damagePhoto)await dropImage(docId);
+  if(image)await dropImage(docId);
   render();
-  toast("Dokumentationen togs bort");
+  toast("Dokumentationen togs bort",{label:"Ångra",run:()=>undoOn(plantId,p=>{p.documents.push(image?Object.assign(doc,{damagePhoto:image}):doc)},"Dokumentationen är tillbaka")});
 }
 
 /* ───────── Damaged leaf: a photo that belongs to a documentation entry only ───────── */

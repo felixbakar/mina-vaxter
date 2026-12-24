@@ -2,6 +2,13 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 2.10.0 – 2026-12-24
+
+- **Undo** ("Ångra") for eight seconds after a photo, a documentation entry or a plant is deleted, and after bulk logging or moving plants. Images are restored as well. `js/03-navigering.js`, `js/07-meny.js`, `js/13-skotsel.js`
+- Deleting a documentation entry no longer asks for confirmation, because it can be undone.
+- The overview stays short for large collections: agenda rows that cover more than three plants are grouped, and the ranking and comparison lists show eight rows with a button for the rest. `js/15-oversikt.js`, `js/19-platser.js`
+- Measured with 200 plants, 12,000 photo records and 24,000 log entries: startup 0.6 s, every view under 0.2 s (Chrome on a server).
+
 ## 2.9.0 – 2026-12-24
 
 - **Year in review** ("Växtåret 2026"): new leaves, photos, new plants, rooted cuttings and waterings, with the plant of the year shown before and after. Visible in the overview from 10 December to the end of January, and can be shared as an image. `js/21-vaxtaret.js`

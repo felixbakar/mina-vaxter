@@ -262,6 +262,37 @@ test("year in review: season, figures and shareable image",async p=>{
   await shot(p,"vaxtaret-sida");
   eq(await p.evaluate(()=>{setGroup("other");return yearReviewHtml(2001)}),"");
 });
+test("deleted photo, documentation and plant can be undone",async p=>{
+  await load(p);const s=seed().plants[0].photos[0].data;
+  await p.evaluate(async d=>{const a=plants.find(x=>x.id==="albo1");a.documents.find(x=>x.id==="d4").damagePhoto=d;await put(a);go("albo1")},s);
+  const before=await dump(p);
+  const undo=async()=>{await p.click("#toast button");await p.waitForFunction(()=>!$("toast").classList.contains("action"));await p.evaluate(()=>saveChain)};
+  await p.click(".log-item >> nth=0 >> text=Ta bort");await p.waitForFunction(()=>currentPlant().documents.length===3);await undo();
+  await p.waitForFunction(()=>currentPlant().documents.length===4);
+  await p.evaluate(()=>editPhoto("albo1","a3"));await p.click("#deletePhotoBtn");await p.click("#deletePhotoBtn");await p.waitForFunction(()=>currentPlant().photos.length===6);
+  eq(await p.evaluate(async()=>await imageBlob("a3")),null);await undo();
+  await p.waitForFunction(()=>currentPlant().photos.length===7);
+  ok(await p.evaluate(async()=>!!await imageBlob("a3")&&!!await imageBlob("d4")),"image was not restored");
+  await p.click("#dkMore");await p.click(".menu-danger");await p.click("#askOk");await p.waitForFunction(()=>plants.length===5);await undo();
+  await p.waitForFunction(()=>plants.length===6);
+  const ids=x=>JSON.parse(x).map(q=>[q.x.id,Object.entries(q.im).sort()]);
+  eq(ids(await dump(p)),ids(before));
+});
+test("bulk logging and moving can be undone",async p=>{
+  const s=seed();s.plants[0].info={plats:"Fönstret",sort:"Albo"};await load(p,s);
+  await p.click("text=Logga flera");await p.click("#bulkAll");await p.check("#bulk_watered");await p.fill("#bulkPlace","Skåpet");await p.click("#bulkSave");
+  await p.waitForFunction(()=>placesOf(scope())[0]?.name==="Skåpet");await p.click("#toast button");await p.waitForFunction(()=>/ångrad/.test($("toast").textContent));
+  eq(await p.evaluate(()=>[(({sort,plats})=>({sort,plats}))(plants.find(x=>x.id==="albo1").info),plants.find(x=>x.id==="thai").info??null,plants.map(x=>x.documents.length).join()]),[{sort:"Albo",plats:"Fönstret"},null,await p.evaluate(()=>plants.map(x=>x.id==="albo1"?4:0).join())]);
+});
+test("large collections get short lists in the overview",async p=>{
+  const s=seed();for(let i=0;i<20;i++)s.plants.push({id:"m"+i,name:"M"+i,createdAt:iso(-90),group:"monstera",photos:[-80,-50,-20].map((d,k)=>({id:`m${i}f${k}`,date:iso(d),newLeaf:true})),documents:[-40,-5].map((d,k)=>({id:`m${i}d${k}`,date:iso(d),height:String(10+k)}))});
+  await load(p,s);await p.evaluate(()=>go("stats"));
+  eq(await p.evaluate(()=>[document.querySelectorAll(".cmp-key").length,document.querySelectorAll(".sec .fam-row").length]),[8,8]);
+  ok((await text(p,".ag-day li.many summary")).includes("22 växter"),await text(p,".ag-day li.many summary"));
+  await p.click(".ag-day li.many summary");ok(await p.isVisible(".ag-day li.many p .lnk"),"list did not open");
+  await p.click("text=Visa alla 22");eq(await p.evaluate(()=>document.querySelectorAll(".sec .fam-row").length),22);
+  await shot(p,"stor");
+});
 /* ── Cuttings and ads ── */
 test("new cuttings from a plant",async p=>{
   await load(p);await p.evaluate(()=>go("albo1"));await p.click("#dkMore");await p.click(".menu-item >> text=Nya sticklingar");
@@ -532,7 +563,7 @@ test("damaged leaf photo is saved, shown and deleted",async p=>{
   await p.setInputFiles("#docFileInput",{name:"b.jpg",mimeType:"image/jpeg",buffer:await jpegWithDate(p)});
   await p.click("#saveDocumentation");await p.waitForSelector(".dmg-thumb");
   await p.click(".dmg-thumb");await p.waitForFunction(()=>$("lightboxImg").naturalWidth===300);await p.click(".lightbox-close");
-  await p.click(".log-item .danger");await p.click("#askOk");await p.waitForFunction(()=>!document.querySelector(".dmg-thumb"));
+  await p.click(".log-item .danger");await p.waitForFunction(()=>!document.querySelector(".dmg-thumb"));
   eq(await p.evaluate(()=>withTx(FULL,"readonly",t=>t.objectStore(FULL).count())),15);
 });
 test("image viewer: browse, zoom and close",async p=>{

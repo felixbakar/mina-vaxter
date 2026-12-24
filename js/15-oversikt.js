@@ -1,5 +1,6 @@
 /* ───────── Overview: key figures, two-week agenda, leaves per month, growth rate and economy ───────── */
-const AGENDA_DAYS=14;
+const AGENDA_DAYS=14,RANK_ROWS=8;
+function toggleOpen(key){ui.open[key]=!ui.open[key];render()}
 function agendaItems(){
   const t=dayNum(today()),out=[];
   const add=(p,iso,type,cls)=>{
@@ -32,12 +33,20 @@ function dayLabel(n){
   const iso=numIso(n);
   return `${cap(WEEKDAYS[new Date(n*864e5).getUTCDay()])} ${dm(iso)}`;
 }
+/* More than three plants with the same task on the same day become one row that can be opened */
+function agendaRows(list){
+  const types=new Map();
+  list.forEach(i=>{if(!types.has(i.type))types.set(i.type,[]);types.get(i.type).push(i)});
+  return [...types.values()].map(g=>g.length<4
+    ?g.map(i=>`<li class="${i.cls}"><i></i><span>${i.type}</span>${plantLink(i.p)}</li>`).join("")
+    :`<li class="${g[0].cls} many"><details><summary><i></i><span>${g[0].type}</span><b>${g.length} växter</b></summary><p>${g.map(i=>plantLink(i.p)).join(", ")}</p></details></li>`).join("");
+}
 function agendaHtml(){
   const items=agendaItems();
   if(!items.length)return `<p class="muted" style="margin:0">Inget planerat de närmaste två veckorna.</p>`;
   const days=new Map();
   items.forEach(i=>{if(!days.has(i.n))days.set(i.n,[]);days.get(i.n).push(i)});
-  return `<div class="agenda">${[...days].map(([n,list])=>`<div class="ag-day"><h3>${dayLabel(n)}</h3><ul>${list.map(i=>`<li class="${i.cls}"><i></i><span>${i.type}</span>${plantLink(i.p)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+  return `<div class="agenda">${[...days].map(([n,list])=>`<div class="ag-day"><h3>${dayLabel(n)}</h3><ul>${agendaRows(list)}</ul></div>`).join("")}</div>`;
 }
 function leafMonths(){
   const now=new Date(),out=[];
@@ -65,7 +74,8 @@ function rankingHtml(){
   if(!list.length)return "";
   return `<section class="sec"><div class="sec-head"><h2 class="display">Snabbast</h2></div>
     <p class="sec-sub">Dagar mellan nya blad, i snitt per växt</p>
-    ${list.map(x=>`<div class="fam-row">${plantLink(x.p)}<b>${plural(x.avg,"dag","dagar")}</b></div>`).join("")}</section>`;
+    ${(ui.open.rank?list:list.slice(0,RANK_ROWS)).map(x=>`<div class="fam-row">${plantLink(x.p)}<b>${plural(x.avg,"dag","dagar")}</b></div>`).join("")}
+    ${list.length>RANK_ROWS?`<button class="link-btn" onclick="toggleOpen('rank')">${ui.open.rank?"Visa färre":`Visa alla ${list.length}`}</button>`:""}</section>`;
 }
 /* How quickly cuttings root in different media */
 function rootingHtml(){

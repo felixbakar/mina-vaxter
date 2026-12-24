@@ -208,15 +208,36 @@ function ask(o){
   });
 }
 let toastTimer=null;
-function toast(msg){
+/* action is optional: {label, run}. Such a message stays longer, so that there is time to undo. */
+function toast(msg,action=null){
   const t=$("toast");
   t.textContent=msg;
+  t.classList.toggle("action",!!action);
+  if(action){
+    const b=document.createElement("button");
+    b.type="button";
+    b.textContent=action.label;
+    b.onclick=()=>{hideToast();Promise.resolve(action.run()).catch(e=>{if(!e||!e.shown)toast("Kunde inte ångra")})};
+    t.append(b);
+  }
   try{if(t.showPopover&&!t.matches(":popover-open"))t.showPopover()}catch(e){}
   t.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>{
-    t.classList.remove("show");
-    try{if(t.hidePopover&&t.matches(":popover-open"))t.hidePopover()}catch(e){}
-  },2400);
+  toastTimer=setTimeout(hideToast,action?8000:2400);
+}
+function hideToast(){
+  const t=$("toast");
+  clearTimeout(toastTimer);
+  t.classList.remove("show","action");
+  try{if(t.hidePopover&&t.matches(":popover-open"))t.hidePopover()}catch(e){}
+}
+/* Runs change on the current version of the plant, which may have been reloaded since the action */
+async function undoOn(plantId,change,msg){
+  const p=plants.find(x=>x.id===plantId);
+  if(!p)return;
+  change(p);
+  await put(p);
+  render();
+  toast(msg);
 }
 
