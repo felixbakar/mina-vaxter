@@ -117,7 +117,8 @@ function paintShortcuts(root){
   heads.forEach(h=>{
     const b=document.createElement("button");
     b.type="button";b.className="preset";b.textContent=h.textContent;
-    b.onclick=()=>h.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+    /* Look the heading up again, because a section may have been redrawn since */
+    b.onclick=()=>[...root.querySelectorAll(".sec h2")].find(x=>x.textContent===b.textContent).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
     nav.append(b);
   });
   root.querySelector(".kpis").after(nav);

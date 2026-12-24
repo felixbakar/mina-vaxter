@@ -345,6 +345,7 @@ function normalizePlant(p){
     normalizeEntry(d,p.createdAt);
     coerce(d,DOC_NUMBERS,numberTextOf);
     coerce(d,DOC_FLAGS,v=>!!v);
+    coerce(d,["place"],textOf);
     if(d.damagePhoto!==true&&typeof d.damagePhoto!=="string"&&!(d.damagePhoto instanceof Blob))delete d.damagePhoto;
   });
   if(p.trashedAt&&!goodDate(p.trashedAt))p.trashedAt=today();

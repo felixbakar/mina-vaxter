@@ -258,9 +258,9 @@ test("wishes and mix are part of the backup",async p=>{
 test("chart, readout and forecast",async p=>{
   await load(p);await p.evaluate(()=>go("albo1"));
   ok((await text(p,".gc-sum")).includes("+40 cm"),await text(p,".gc-sum"));
-  const b=await p.locator("#growthSvg").boundingBox();
-  await p.locator("#growthSvg").scrollIntoViewIfNeeded();
-  const c=await p.locator("#growthSvg").boundingBox();
+  const b=await p.locator("#growth .gc-read").boundingBox();
+  await p.locator("#growth .gc-read").scrollIntoViewIfNeeded();
+  const c=await p.locator("#growth .gc-read").boundingBox();
   await p.mouse.click(c.x+c.width-20,c.y+80);
   ok((await text(p,"#growth .gc-tip")).includes("82 cm"),"tooltip");
   await p.click(".metric-row >> text=PPFD");ok((await text(p,".gc-sum")).includes("260"),"ppfd");
@@ -298,6 +298,31 @@ test("places show the latest readings and filter the collection",async p=>{
   eq(new Set(t[1].match(/\(\d+ \w+\)/g)).size,2,"each reading needs its own date");
   await p.click(".place >> nth=0 >> text=Visa");
   eq(await p.$$eval(".tile-name",e=>e.map(x=>x.textContent)),["Deliciosa"]);
+});
+test("readings stay with the place and are drawn as a curve",async p=>{
+  const s=placed(),at=s.plants.filter(x=>x.info&&x.info.plats==="Växtskåpet"),d=(id,n,h,place)=>({id,date:iso(n),humidity:h,...(place?{place}:{})});
+  at[0].documents=[d("k1",-20,"50"),d("k2",-10,"70"),d("k3",-2,"99","Köket")];at[1].documents=[d("k4",-10,"80"),d("k5",-1,"90")];
+  await load(p,s);await p.evaluate(()=>go("stats"));
+  eq(await p.evaluate(()=>placePoints("Växtskåpet","humidity").map(x=>x.v)),[50,75,90]);
+  await p.click(".place >> nth=1 >> text=Kurva");ok((await text(p,".place-chart")).includes("Lägst 50, högst 90 och i snitt 71,7 %"),await text(p,".place-chart"));
+  await shot(p,"plats-kurva");
+  /* Moving a plant must not move its earlier readings */
+  await p.evaluate(async()=>{const q=scope().find(x=>x.info&&x.info.plats==="Växtskåpet");openDocumentationDialog(q.id)});
+  await p.fill("#docHumidity","60");await p.click("#saveDocumentation");await p.waitForFunction(()=>!$("documentationDialog").open);
+  await p.evaluate(async()=>{const q=scope().find(x=>x.documents.some(d=>d.humidity==="60"));q.info={plats:"Hallen"};await put(q);render()});
+  eq(await p.evaluate(()=>[placePoints("Växtskåpet","humidity").pop().v,placePoints("Hallen","humidity").some(x=>x.v===60)]),[60,false]);
+  await p.click(".place >> text=Dölj");eq(await p.$$eval(".place-chart",e=>e.length),0);
+});
+test("overview shortcuts still work after a section has been redrawn",async p=>{
+  const s=seed();s.plants[2].documents=[{id:"z1",date:iso(-60),height:"20"},{id:"z2",date:iso(-10),height:"30"}];
+  await load(p,s);await p.evaluate(()=>go("stats"));await p.evaluate(()=>{repaintCompare();window.scrollTo(0,0)});
+  await p.click(".shortcuts >> text=Jämför tillväxt");
+  await p.waitForFunction(()=>{const y=document.querySelector("#compareGrowth h2").getBoundingClientRect().top;return y>=-5&&y<300});
+});
+test("a photo can be shared from the viewer",async p=>{
+  await load(p);await p.evaluate(()=>{navigator.canShare=undefined;go("albo1");openPhotoById("albo1","a3")});await shot(p,"bildvisare");
+  const [d]=await Promise.all([p.waitForEvent("download"),p.click(".lb-share")]);ok(d.suggestedFilename().startsWith("Albo 1-"+iso(-128)),d.suggestedFilename());
+  ok(await p.evaluate(()=>$("lightbox").classList.contains("show")),"viewer closed");
 });
 test("one reading is logged on every plant at a place",async p=>{
   await load(p,placed());await p.evaluate(()=>go("stats"));await p.click(".place >> nth=1 >> text=Logga");

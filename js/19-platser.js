@@ -10,12 +10,41 @@ function placesOf(pool){
   });
   return [...map].map(([name,list])=>({name,list})).sort((a,b)=>a.name.localeCompare(b.name,"sv"));
 }
-/* The most recent value of each reading, taken from any plant at the location */
-function placeReadings(list){
+/* A reading remembers where it was taken, so that it stays with the location when the plant is moved */
+function stampPlace(p,doc){
+  const name=p.info&&p.info.plats;
+  if(name&&PLACE_KEYS.some(k=>num(doc[k])!==null))doc.place=name;
+}
+/* One value per day: the average of everything measured at the location that day. Entries without
+   a stored location were made before locations were recorded, and count where the plant is now. */
+function placePoints(name,key){
+  const days=new Map();
+  scope().forEach(p=>p.documents.forEach(d=>{
+    const v=num(d[key]);
+    if(v===null||(d.place||(p.info&&p.info.plats))!==name)return;
+    days.set(d.date,[...(days.get(d.date)||[]),v]);
+  }));
+  return [...days].map(([date,v])=>({date,v:v.reduce((a,b)=>a+b,0)/v.length})).sort((a,b)=>a.date.localeCompare(b.date));
+}
+/* The most recent value of each reading */
+function placeReadings(name){
   return PLACE_KEYS.map(key=>{
-    const last=list.map(p=>metricPoints(p,key).pop()).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date)).pop();
+    const last=placePoints(name,key).pop();
     return last?{key,v:last.v,date:last.date}:null;
   }).filter(Boolean);
+}
+/* Chart of the readings at one location, opened with "Kurva" */
+function placeCharts(name){return PLACE_KEYS.map(key=>({m:METRICS.find(m=>m.key===key),pts:placePoints(name,key)})).filter(x=>x.pts.length>1)}
+function placeChartHtml(name,avail){
+  const cur=avail.find(x=>x.m.key===ui.placeMetric)||avail[0],vs=cur.pts.map(q=>q.v);
+  const tabs=avail.length>1?`<div class="metric-row" role="group" aria-label="Välj mätvärde">${avail.map(x=>`<button class="preset${x===cur?" on":""}" aria-pressed="${x===cur}" onclick="ui.placeMetric='${x.m.key}';repaintPlaces()">${x.m.label}</button>`).join("")}</div>`:"";
+  return `<div class="place-chart">${tabs}${growthChart(cur.m,cur.pts,{W:chartWidth()-40})}
+    <p>Lägst ${dec(Math.min(...vs))}, högst ${dec(Math.max(...vs))} och i snitt ${dec(vs.reduce((a,b)=>a+b,0)/vs.length)} ${cur.m.unit}.</p></div>`;
+}
+function togglePlaceChart(name){ui.place=ui.place===name?null:name;repaintPlaces()}
+function repaintPlaces(){
+  const el=$("places");
+  if(el)el.outerHTML=placesHtml();
 }
 function readingText(r){
   return r.key==="ppfd"?`${dec(r.v)} PPFD`:r.key==="humidity"?`${dec(r.v)} % luftfuktighet`:`${dec(r.v)} °C`;
@@ -34,9 +63,10 @@ function placesHtml(){
     <button class="compare-btn" onclick="openBulkDialog()">Ange plats för flera</button></section>`;
   const without=mine.length-places.reduce((s,x)=>s+x.list.length,0);
   return `${head}<div class="places">${places.map(x=>{
+    const charts=placeCharts(x.name),open=charts.length&&ui.place===x.name;
     return `<article class="place"><div><h3>${escapeHtml(x.name)}</h3><p>${plural(x.list.length,"växt","växter")}</p>
-      <p>${readingsText(placeReadings(x.list))}</p></div>
-      <div class="due-btns"><button class="due-btn" data-place="${escapeHtml(x.name)}" onclick="openBulkDialog(this.dataset.place)">Logga</button><button class="due-btn ghost" data-place="${escapeHtml(x.name)}" onclick="showPlace(this.dataset.place)">Visa</button></div></article>`;
+      <p>${readingsText(placeReadings(x.name))}</p></div>
+      <div class="due-btns"><button class="due-btn" data-place="${escapeHtml(x.name)}" onclick="openBulkDialog(this.dataset.place)">Logga</button><button class="due-btn ghost" data-place="${escapeHtml(x.name)}" onclick="showPlace(this.dataset.place)">Visa</button>${charts.length?`<button class="due-btn ghost" data-place="${escapeHtml(x.name)}" aria-expanded="${!!open}" onclick="togglePlaceChart(this.dataset.place)">${open?"Dölj":"Kurva"}</button>`:""}</div>${open?placeChartHtml(x.name,charts):""}</article>`;
   }).join("")}</div>${without?`<p class="rg-note small">${plural(without,"växt","växter")} saknar plats.</p>`:""}</section>`;
 }
 function showPlace(name){

@@ -74,7 +74,7 @@ async function saveDocumentation(){
     Object.assign(doc,v);
     delete doc.quick;
     if(photo)doc.damagePhoto=photo;else if(gone)delete doc.damagePhoto;
-    if(!old)plant.documents.push(doc);
+    if(!old){stampPlace(plant,doc);plant.documents.push(doc)}
     if(doc.watered&&plant.water)plant.water.snooze=null;
     if(doc.fertilized&&plant.feed)plant.feed.snooze=null;
     await put(plant);
@@ -129,6 +129,15 @@ function closeLightbox(){
   lightboxPlantId=null; lightboxPhotoId=null;
   if(lbReturn&&lbReturn.isConnected)lbReturn.focus({preventScroll:true});
   lbReturn=null;
+}
+/* Shares the photo on screen, or downloads it if sharing is not available */
+async function lightboxShare(){
+  const id=$("lightboxImg").dataset.pid,p=plants.find(x=>imageIds(x).includes(id)),x=p&&[...p.photos,...p.documents].find(q=>q.id===id);
+  if(!x)return;
+  try{
+    const b=await imageBlob(id),name=p.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"vaxt";
+    if(await shareOrSave(b,`${name}-${x.date}.${b.type==="image/png"?"png":"jpg"}`,"Bilden sparades")==="tap")toast("Tryck en gång till för att dela bilden");
+  }catch(e){toast("Kunde inte dela bilden")}
 }
 function resetZoom(){Object.assign(lbZoom,{s:1,x:0,y:0,dist:0,mid:null,moved:false});lbZoom.pts.clear();paintZoom()}
 function paintZoom(){

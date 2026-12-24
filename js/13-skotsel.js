@@ -343,6 +343,7 @@ async function saveBulk(){
     if(place)p.info=Object.assign({},p.info,{plats:place});
     if(log){
       const d=Object.assign(emptyDoc(date),read,{note});
+      stampPlace(p,d);
       acts.forEach(a=>d[a.key]=true);
       p.documents.push(d);
       step.docId=d.id;

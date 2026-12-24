@@ -140,6 +140,8 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .place p{margin:4px 0 0;color:var(--muted);font-size:15px}
 .place .due-btns{display:flex;flex-direction:row}
 .place .due-btn{flex:1}
+.place-chart .metric-row{margin:0 -20px 12px}
+.place-chart{min-width:0}
 .ag-day li>b{flex:1;text-align:right}
 .reading-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
 .reading-grid label{white-space:nowrap}
@@ -222,7 +224,9 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .lightbox{overflow:hidden;touch-action:none}
 .lightbox img{touch-action:none;user-select:none;-webkit-user-select:none}
 .lightbox-close,.lb-nav,.lightbox-bar{z-index:1}
-.lightbox-bar{position:relative}
+.lightbox-bar{position:relative;flex-wrap:wrap;justify-content:center;gap:12px 14px;padding:0 16px}
+.lb-btns{display:flex;gap:10px}
+.lightbox.single .lb-share{display:block}
 
 /* For sale: three buttons */
 .sale-actions{gap:6px;flex-wrap:wrap}

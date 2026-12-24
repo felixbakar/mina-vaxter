@@ -26,19 +26,19 @@ function chartWidth(){return Math.max(280,Math.min(600,window.innerWidth-40))}
 function chartMarker(top,bottom){
   return `<g class="gc-mark" style="display:none"><line class="gc-cross" y1="${top}" y2="${bottom}"/><circle class="gc-hit" r="6"/></g>`;
 }
-function growthChart(p,mt,pts){
-  const W=chartWidth(),H=212,L=38,R=16,T=26,B=40;
+function growthChart(mt,pts,{leafDates=[],W=chartWidth()}={}){
+  const H=212,L=38,R=16,T=26,B=40;
   const x0=dayNum(pts[0].date),x1=dayNum(pts[pts.length-1].date);
   const vs=pts.map(q=>q.v),tk=niceTicks(Math.min(...vs),Math.max(...vs));
   const y0=tk[0],y1=tk[tk.length-1];
   const X=n=>L+(n-x0)/Math.max(1,x1-x0)*(W-L-R),Y=v=>T+(y1-v)/(y1-y0)*(H-T-B);
   const P=pts.map(q=>({x:X(dayNum(q.date)),y:Y(q.v),v:q.v,date:q.date}));
   const grid=tk.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${dec(v,2)}</text>`).join("");
-  const leaves=mainPhotos(p).filter(x=>x.newLeaf&&dayNum(x.date)>=x0&&dayNum(x.date)<=x1)
-    .map(x=>`<circle class="gc-leaf" cx="${X(dayNum(x.date))}" cy="${H-B+8}" r="4"/>`).join("");
+  const leaves=leafDates.filter(d=>dayNum(d)>=x0&&dayNum(d)<=x1)
+    .map(d=>`<circle class="gc-leaf" cx="${X(dayNum(d))}" cy="${H-B+8}" r="4"/>`).join("");
   const last=P[P.length-1];
   const many=P.length>14;
-  return `<div class="gc"><svg id="growthSvg" class="gc-read" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mt.label} från ${escapeHtml(formatDate(pts[0].date))} till ${escapeHtml(formatDate(last.date))}: från ${dec(pts[0].v)} till ${dec(last.v)} ${mt.unit}" data-pts="${escapeHtml(JSON.stringify(P.map(q=>[+q.x.toFixed(1),+q.y.toFixed(1),`${dec(q.v)} ${mt.unit}`,shortDate(q.date)])))}">
+  return `<div class="gc"><svg class="gc-read" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mt.label} från ${escapeHtml(formatDate(pts[0].date))} till ${escapeHtml(formatDate(last.date))}: från ${dec(pts[0].v)} till ${dec(last.v)} ${mt.unit}" data-pts="${escapeHtml(JSON.stringify(P.map(q=>[+q.x.toFixed(1),+q.y.toFixed(1),`${dec(q.v)} ${mt.unit}`,shortDate(q.date)])))}">
     <g class="gc-grid">${grid}</g>
     <polyline class="gc-line" points="${P.map(q=>q.x.toFixed(1)+","+q.y.toFixed(1)).join(" ")}"/>
     ${many?"":P.map(q=>`<circle class="gc-dot" cx="${q.x}" cy="${q.y}" r="4"/>`).join("")}
@@ -93,7 +93,7 @@ function growthHtml(p){
     const cur=avail.find(x=>x.m.key===ui.metric)||avail[0];
     const tabs=avail.length>1?`<div class="metric-row" role="group" aria-label="Välj mätvärde">${avail.map(x=>`<button class="preset${x===cur?" on":""}" aria-pressed="${x===cur}" onclick="setMetric('${x.m.key}')">${x.m.label}</button>`).join("")}</div>`:"";
     body=`${tabs}<div class="gc-sum">${growthSummary(cur.m,cur.pts)}</div>
-      ${cur.pts.length>1?growthChart(p,cur.m,cur.pts):`<p class="rg-note">Logga ${cur.m.label.toLowerCase()} en gång till så ritas kurvan upp.</p>`}`;
+      ${cur.pts.length>1?growthChart(cur.m,cur.pts,{leafDates:mainPhotos(p).filter(x=>x.newLeaf).map(x=>x.date)}):`<p class="rg-note">Logga ${cur.m.label.toLowerCase()} en gång till så ritas kurvan upp.</p>`}`;
   }
   return `<section class="sec" id="growth"><div class="sec-head"><h2 class="display">Tillväxt</h2></div>${fc}${body}${li}</section>`;
 }
@@ -122,7 +122,7 @@ function readChart(e){
 document.addEventListener("pointerdown",readChart);
 document.addEventListener("pointermove",readChart);
 let growthW=window.innerWidth;
-window.addEventListener("resize",()=>{if(window.innerWidth!==growthW){growthW=window.innerWidth;repaintGrowth();repaintCompare()}});
+window.addEventListener("resize",()=>{if(window.innerWidth!==growthW){growthW=window.innerWidth;repaintGrowth();repaintCompare();repaintPlaces()}});
 
 /* An upcoming leaf only counts until the next new leaf has been recorded */
 function activePending(p){

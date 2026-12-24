@@ -2,6 +2,13 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 2.15.0 – 2026-12-24
+
+- **Curves per place** ("Kurva" under "Platser" in the overview): light, humidity and temperature over time, with lowest, highest and average. `js/19-platser.js`
+- New readings remember where they were taken, so they stay with the place when a plant is moved. `js/19-platser.js`, `js/13-skotsel.js`, `js/02-bilder.js`
+- **Share a photo** ("Dela") directly from the image viewer. `js/02-bilder.js`
+- Fixed: a shortcut in the overview stopped working once its section had been redrawn. `js/15-oversikt.js`
+
 ## 2.14.0 – 2026-12-24
 
 - **One tap for everything that is due**: two or more watering or feeding reminders share a row with "Alla vattnade" or "Alla gödslade", which can be undone. "En i taget" opens the list. `js/04-hem.js`, `js/13-skotsel.js`
