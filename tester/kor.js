@@ -871,12 +871,14 @@ test("a waiting update never interrupts a start that is still loading",async p=>
   await p.reload();await p.waitForFunction(()=>self.APP_VERSION==="9.9.8"&&!$("app").innerHTML.includes("startade inte")&&$("app").innerHTML!=="");
 },{sw:true});
 test("a file that fails to load is fetched again, and then explained",async(p,c)=>{
-  let left=1;const url=/js\/19-platser/;
-  await c.route(url,r=>left-->0?r.abort():r.continue());
-  await p.goto(URL0+"?1");await p.waitForSelector(".welcome >> text=Lägg till första växten");ok(left<=0,"the file was never requested");
-  left=100;await p.goto(URL0+"?2");await p.waitForSelector("text=Appen laddades inte helt");
-  const n=left;await p.waitForTimeout(700);eq(left,n,"must not reload over and over");eq(n,98);
-  left=0;await p.click("#app button.primary");await p.waitForSelector(".welcome >> text=Lägg till första växten");
+  /* Counts page loads, not file requests, because WebKit may request a failed file twice */
+  let loads=0,broken=1;
+  p.on("request",r=>{if(r.isNavigationRequest())loads++});
+  await c.route(/js\/19-platser/,r=>loads<=broken?r.abort():r.continue());
+  await p.goto(URL0+"?1");await p.waitForSelector(".welcome >> text=Lägg till första växten");eq(loads,2,"page loads with one failure");
+  loads=0;broken=100;await p.goto(URL0+"?2");await p.waitForSelector("text=Appen laddades inte helt");
+  await p.waitForTimeout(700);eq(loads,2,"must not reload over and over");
+  broken=0;await p.click("#app button.primary");await p.waitForSelector(".welcome >> text=Lägg till första växten");
 });
 test("starts offline and updates itself",async(p,c)=>{
   await p.evaluate(()=>navigator.serviceWorker.ready);
