@@ -29,6 +29,9 @@ jobs:
           BROWSER: ${{ matrix.browser }}
           BILDER: screenshots
           FONTS: "1"
+      - run: node tester/monkey.js 200 1,2,3
+        env:
+          BROWSER: ${{ matrix.browser }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

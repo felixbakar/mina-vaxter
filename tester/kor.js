@@ -1,20 +1,11 @@
 /* Usage: node tester/kor.js [filter]   (requires playwright). Screenshots: BILDER=dir node tester/kor.js
    BROWSER=webkit runs the same tests in the engine used by Safari and all browsers on iPhone. */
 let pw;try{pw=require("playwright")}catch(e){pw=require("/opt/node22/lib/node_modules/playwright")}
-const http=require("http"),fs=require("fs"),path=require("path"),os=require("os");
+const fs=require("fs"),path=require("path"),os=require("os");
 const ROOT=path.join(__dirname,".."),PORT=8123,URL0=`http://localhost:${PORT}/mina-vaxter/`;
 const seed=()=>JSON.parse(JSON.stringify(require("./testvaxter.js")()));
-const T={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json",".png":"image/png",".webmanifest":"application/manifest+json"};
 let versionOverride=null;
-const server=http.createServer((q,r)=>{
-  let u=decodeURIComponent(q.url.split("?")[0]).replace(/^\/mina-vaxter/,"");
-  if(u.endsWith("/"))u+="index.html";
-  fs.readFile(path.join(ROOT,u),(e,b)=>{
-    if(e){r.writeHead(404);r.end();return}
-    if(u==="/version.js"&&versionOverride)b=Buffer.from(versionOverride);
-    r.writeHead(200,{"content-type":T[path.extname(u)]||"application/octet-stream"});r.end(b);
-  });
-}).listen(PORT);
+const server=require("./server.js")(PORT,u=>u==="/version.js"&&versionOverride?Buffer.from(versionOverride):null);
 const SHOTS=process.env.BILDER,BROWSER=process.env.BROWSER||"chromium";
 const tests=[],only=process.argv[2];
 const test=(name,fn,opt={})=>tests.push({name,fn,opt});
