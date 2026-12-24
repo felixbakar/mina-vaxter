@@ -878,6 +878,7 @@ test("text meets a 4.5:1 contrast in both themes",async p=>{
   const s=seed();s.plants[0].issues=[{id:"i1",type:"Trips",since:iso(-9),every:7,treatments:[],solved:null}];await load(p,s);
   for(const t of ["light","dark"])for(const v of ["home","stats","albo1","albo1/skotsel","albo1/om","thai","sale","hoya"]){
     await p.evaluate(([t,v])=>{setTheme(t);ui.tab=v.split("/")[1];go(v.split("/")[0])},[t,v]);await p.waitForTimeout(350);
+    if(v==="home")eq(await p.$eval("select.sort",e=>getComputedStyle(e).color),"rgba(0, 0, 0, 0)",t+": the sort button must only show its icon");
     eq(await p.evaluate(()=>{
       const parse=c=>{const m=c.match(/[\d.]+/g).map(Number);return [m[0],m[1],m[2],m[3]===undefined?1:m[3]]};
       const over=(a,b)=>[0,1,2].map(i=>a[i]*a[3]+b[i]*(1-a[3])).concat(1);
