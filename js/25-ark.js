@@ -67,3 +67,25 @@ function settleSheet(d,y,close){
   move=d.animate([{transform:`translateY(${y}px)`},{transform:close?"translateY(100%)":"none"}],{duration:close?180:220,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
   move.finished.then(end,end);
 }
+
+/* ── The keyboard ──
+   Safari lays the keyboard over the page without telling the layout, so the buttons at the bottom of a sheet end up
+   behind it. The part of the screen that is still visible says how far the sheet has to be lifted. */
+const KEYBOARD_MIN=120;   /* px, anything lower is a browser bar */
+function keyboardHeight(){
+  const v=window.visualViewport,field=document.activeElement;
+  if(!v||v.scale>1.05||!field||!field.closest("dialog[open]")||!/^(INPUT|TEXTAREA)$/.test(field.tagName))return 0;
+  const h=Math.round(window.innerHeight-v.height-v.offsetTop);
+  return h>KEYBOARD_MIN?h:0;
+}
+let keyboard=0;
+function liftSheets(){
+  const h=keyboardHeight();
+  if(h===keyboard)return;
+  const opened=!keyboard;
+  keyboard=h;
+  document.documentElement.style.setProperty("--keyboard",h+"px");
+  if(h&&opened)document.activeElement.scrollIntoView({block:"center"});
+}
+if(window.visualViewport)["resize","scroll"].forEach(n=>visualViewport.addEventListener(n,liftSheets));
+document.addEventListener("focusout",()=>setTimeout(liftSheets,60));

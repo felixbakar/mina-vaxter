@@ -954,6 +954,17 @@ test("a new photo is not thrown away by a tap outside the form",async p=>{
   await p.keyboard.press("Escape");eq(await state(),[true,true,true]);await p.click("#askOk");await p.waitForFunction(()=>!$("photoDialog").open);
   await p.evaluate(()=>openPhotoDialog("albo1"));await p.mouse.click(200,10);eq(await state(),[false,false,false],"without a photo there is nothing to ask");
 });
+test("a sheet is lifted above the keyboard while a field has focus",async p=>{
+  await load(p);await p.evaluate(()=>{go("albo1");openInfoDialog("albo1")});await p.waitForTimeout(350);
+  /* The test browser has no keyboard on screen, so the visible area is made smaller by hand */
+  const area=(height,offsetTop=0)=>p.evaluate(([h,o])=>{Object.defineProperty(visualViewport,"height",{configurable:true,value:h});Object.defineProperty(visualViewport,"offsetTop",{configurable:true,value:o});visualViewport.dispatchEvent(new Event("resize"))},[height,offsetTop]);
+  const at=()=>p.evaluate(()=>{const r=$("infoDialog").getBoundingClientRect(),b=$("infoSave").getBoundingClientRect(),f=document.activeElement.getBoundingClientRect();return {top:r.top,bottom:Math.round(r.bottom),save:Math.round(b.bottom),field:[f.top,f.bottom]}}),H=await p.evaluate(()=>innerHeight);
+  await area(H-300);eq((await at()).bottom,H,"without a field in focus nothing moves");
+  await p.focus("#info_not");await area(H-300);let r=await at();eq(r.bottom,H-300);ok(r.save<=H-300&&r.top>=0,JSON.stringify(r));ok(r.field[0]>r.top&&r.field[1]<r.save,"the field must be visible "+JSON.stringify(r));
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"tangentbord.png")});
+  await area(H-300,300);eq((await at()).bottom,H,"Safari has already moved the page");await area(H-60);eq((await at()).bottom,H,"a browser bar is not a keyboard");
+  await area(H-300);await p.evaluate(()=>document.activeElement.blur());await p.waitForTimeout(120);eq((await at()).bottom,H,"back down when the keyboard is gone");
+});
 test("dialogs focus their heading, except where a name is asked for",async p=>{
   await load(p);const focus=js=>p.evaluate(js=>{eval(js);const e=document.activeElement,d=e.closest("dialog");const r=e.tagName+(e.id?"#"+e.id:"");d&&d.close();return r},js);
   for(const js of ["openBulkDialog()","openFeedDialog('albo1')","openBackupDialog()","openInfoDialog('albo1')","openPhotoDialog('albo1')","openWishDialog()"])ok((await focus(js)).startsWith("H2"),js+" focused "+await focus(js));

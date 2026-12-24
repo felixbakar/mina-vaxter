@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.9.0 – 2026-12-24
+
+- Forms are lifted above the keyboard, so that "Spara" and the field being filled in are visible while typing. Safari lays the keyboard over the page, which hid the buttons at the bottom. Tested with a simulated keyboard only. `liftSheets` in `js/25-ark.js`
+- The design is described in `README.md`.
+
 ## 3.8.0 – 2026-12-24
 
 - Saving a photo with "Nytt blad" shows which leaf it is ("Nytt blad! Nummer 5 på Albo #1"), with a leaf that is drawn beside the text. `leafToast` in `js/02-bilder.js`
