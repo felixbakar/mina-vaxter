@@ -672,7 +672,7 @@ test("camera with ghost takes a photo",async p=>{
   await p.click("#camShutter");await p.waitForFunction(()=>!$("cameraDialog").open&&$("preview").naturalWidth>0);
   await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);
   eq(await p.evaluate(()=>[currentPlant().photos.length,camStream]),[8,null]);
-},{chromium:"simulated camera"});
+},{camera:true});
 test("photo round: shoot, skip, mark a new leaf and remove a bad shot",async p=>{
   const s=seed();s.plants[1].photos=[];s.plants[1].createdAt=iso(-30);
   await load(p,s);await p.click(".due-row >> text=Fotorunda");await live(p);
@@ -688,16 +688,17 @@ test("photo round: shoot, skip, mark a new leaf and remove a bad shot",async p=>
   await p.check(".round-row >> nth=1 >> input");await p.click(".round-row >> nth=0 >> text=Ta bort bilden");await p.waitForFunction(()=>$("roundList").children.length===1);
   await p.click("#roundDone");await p.waitForFunction(()=>plants.find(x=>x.id==="albo1").photos.some(x=>x.newLeaf&&x.date===today()));
   eq(await p.evaluate(async()=>{await saveChain;const a=await getAll(),by=id=>a.find(x=>x.id===id);return [by("thai").photos.length,by("albo1").photos.length,by("del").photos.length,camStream]}),[0,8,3,null]);
-},{chromium:"simulated camera"});
+},{camera:true});
 test("cancelling a photo round keeps the shots already taken",async p=>{
   await load(p);await p.click(".due-row >> text=Fotorunda");await live(p);
   await p.click("#camShutter");await p.waitForFunction(()=>/2 av 2/.test($("camRound").textContent));await p.click("#camClose");
   await p.waitForFunction(()=>$("roundDialog").open);await p.click("#roundDone");
   eq(await p.evaluate(()=>[plants.find(x=>x.id==="del").photos.length,plants.find(x=>x.id==="albo1").photos.length,round]),[4,7,null]);
-},{chromium:"simulated camera"});
+},{camera:true});
 /* ── Film ── */
 test("timeline film",async p=>{
   await load(p);await p.evaluate(()=>{go("del");openFilmDialog("del")});
+  if(!await p.evaluate(()=>filmMime())){ok((await toastText(p)).includes("kan inte spela in film"),"no message without recording support");return}
   await p.selectOption("#filmSpeed","450");await p.click("#filmMake");
   await p.waitForSelector("#filmSave:visible",{timeout:30000});
   ok(await p.evaluate(()=>film.blob.size>5000),"empty film");
@@ -787,10 +788,20 @@ test("starts offline and updates itself",async(p,c)=>{
   for(const t of tests.filter(t=>!only||t.name.includes(only))){
     if(webkit&&t.opt.chromium){console.log("SKIP  "+t.name+" ("+t.opt.chromium+")");continue}
     const c=await b.newContext({...(phone||{}),viewport:{width:390,height:844},deviceScaleFactor:SHOTS?2:1,serviceWorkers:t.opt.sw?"allow":"block",hasTouch:webkit||!!t.opt.touch,...(t.opt.ua?{userAgent:t.opt.ua}:{}),...(t.opt.ctx||{})});
-    await c.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());
+    if(!process.env.FONTS)await c.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());
+    /* WebKit has no simulated camera, so a moving canvas is used as the video source */
+    if(webkit&&t.opt.camera)await c.addInitScript(()=>{
+      Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{getUserMedia:async()=>{
+        const cv=document.createElement("canvas"),x=cv.getContext("2d");let n=0;
+        cv.width=640;cv.height=480;
+        const draw=()=>{x.fillStyle=`hsl(${n++%360} 60% 45%)`;x.fillRect(0,0,640,480)};
+        draw();setInterval(draw,40);
+        return cv.captureStream(25);
+      }}});
+    });
     const p=await c.newPage(),errs=[];p.setDefaultTimeout(8000);
     p.on("pageerror",e=>errs.push(e.message));
-    p.on("console",m=>{if(m.type()==="error"&&!/ERR_FAILED|ERR_INTERNET|Failed to load resource/.test(m.text()))errs.push(m.text())});
+    p.on("console",m=>{if(m.type()==="error"&&!/ERR_FAILED|ERR_INTERNET|Failed to load resource|Failed to preconnect|due to access control checks/.test(m.text()))errs.push(m.text())});
     try{
       await p.goto(URL0);await p.waitForFunction(()=>document.getElementById("app").innerHTML!=="");
       await t.fn(p,c);

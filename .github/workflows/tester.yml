@@ -27,3 +27,11 @@ jobs:
         env:
           TZ: Europe/Stockholm
           BROWSER: ${{ matrix.browser }}
+          BILDER: screenshots
+          FONTS: "1"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.browser }}
+          path: screenshots
+          retention-days: 7
