@@ -2,6 +2,13 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 2.12.0 – 2026-12-24
+
+- **Fertilizer mix** ("Blandning" in the feeding dialog): enter the dose from the bottle, the amount of water and full, half or quarter strength. The result is remembered and shown in the feeding reminder. `js/23-onskelista.js`
+- **Wish list** ("Önskelista" in the overview): name, price, link and note. "Köpt" turns a wish into a plant with purchase date and price. `js/23-onskelista.js`
+- Both are stored in a new database store and included in complete backups under `extras`. Older backups can still be imported. `js/01-databas.js`, `js/11-backup.js`
+- Shortcuts to every section at the top of the overview. `js/15-oversikt.js`
+
 ## 2.11.0 – 2026-12-24
 
 - **Health** ("Problem" in the "Mer" menu): track pests and other problems from discovery to solved, with a reminder for repeated treatments, undo, and the plants at the same location that may be affected. `js/22-halsa.js`

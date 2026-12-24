@@ -53,7 +53,7 @@ async function plantParts(p){
 }
 async function buildBackup(step,onlyId=null){
   const all=(await getAll()).filter(p=>!onlyId||p.id===onlyId);
-  const parts=[`{"app":"MonsteraTimeline","version":1,${onlyId?'"scope":"plant",':""}"exportedAt":"${new Date().toISOString()}","plants":[`];
+  const parts=[`{"app":"MonsteraTimeline","version":1,${onlyId?'"scope":"plant",':""}"exportedAt":"${new Date().toISOString()}",${onlyId?"":`"extras":${JSON.stringify({dose,wishes})},`}"plants":[`];
   let missing=0;
   for(let i=0;i<all.length;i++){
     step(i+1,all.length);
@@ -168,6 +168,23 @@ async function* readPlants(file,step=4194304){
     pos+=step;
   }
 }
+/* The extras object is written before the plants, so it is found at the start of the file */
+async function readExtras(file){
+  const text=await file.slice(0,1048576).text(),key=/^.{0,300}?"extras":\s*(?=\{)/s.exec(text);
+  if(!key)return null;
+  let depth=0,quoted=false;
+  for(let i=key[0].length;i<text.length;i++){
+    const c=text[i];
+    if(quoted){if(c==="\\")i++;else if(c==='"')quoted=false}
+    else if(c==='"')quoted=true;
+    else if(c==="{")depth++;
+    else if(c==="}"&&--depth===0){
+      try{return JSON.parse(text.slice(key[0].length,i+1))}catch(e){return null}
+    }
+  }
+  return null;
+}
+
 /* ── Merge ── */
 function unionById(main,extra){
   const seen=new Set(main.map(x=>x.id));
@@ -250,6 +267,7 @@ async function importBackup(file){
     }
     await sweepImages();
     await loadPlants();
+    await mergeExtras(await readExtras(file));
     /* A complete file is itself a backup, so use its date as the date of the latest backup */
     const prev=getLastBackup();
     if(made&&!isNaN(new Date(made))&&!/"scope":\s*"plant"/.test(head)&&(!prev||prev<made))setLastBackup(made);

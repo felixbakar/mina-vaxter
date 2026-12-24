@@ -65,7 +65,7 @@ function feedDue(p){
 }
 function feedDueRow(p,i){
   const over=-i.daysLeft;
-  const sub=(over>0?`${plural(over,"dag","dagar")} över tiden`:"Dags idag")+(i.logged?` · senast ${dm(i.last)}`:"");
+  const sub=(over>0?`${plural(over,"dag","dagar")} över tiden`:"Dags idag")+(i.logged?` · senast ${dm(i.last)}`:"")+(dose?`. Blanda ${doseText()}`:"");
   return `<div class="due-row feed"><div><strong>Ge näring till ${escapeHtml(p.name)}</strong><span>${sub}</span></div><div class="due-btns"><button class="due-btn" onclick="quickLog('${p.id}','fertilized')">Gödslad</button><button class="due-btn ghost" onclick="snoozeFeed('${p.id}')">Senare</button></div></div>`;
 }
 async function snoozeFeed(id){
@@ -86,6 +86,7 @@ function openFeedDialog(id){
   $("feedOff").style.display=p.feed?"":"none";
   $("feedSave").textContent=p.feed?"Spara":"Starta påminnelse";
   paintFeedPresets();
+  openDose();
   $("feedDialog").showModal();
 }
 function paintFeedPresets(){

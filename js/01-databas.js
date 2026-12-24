@@ -1,9 +1,10 @@
 /* ───────── Foundation: constants, dates and small helpers ───────── */
 const DB_NAME = "MinaVaxterDB";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE = "plants";     /* one record per plant, without image data */
 const FULL = "photos";      /* image ID → {type, buf}, full-size image */
 const THUMB = "thumbs";     /* image ID → {type, buf}, thumbnail for tiles and lists */
+const META = "meta";         /* key → value, shared data that does not belong to a plant */
 const PHOTO_SIDE = 1800, THUMB_SIDE = 640;
 
 let plants = [];
@@ -53,7 +54,7 @@ function openDB(){
     req.onupgradeneeded=()=>{
       const db=req.result;
       if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE,{keyPath:"id"});
-      [FULL,THUMB].forEach(s=>{if(!db.objectStoreNames.contains(s))db.createObjectStore(s)});
+      [FULL,THUMB,META].forEach(s=>{if(!db.objectStoreNames.contains(s))db.createObjectStore(s)});
     };
     req.onsuccess=()=>{
       const db=req.result;
@@ -176,10 +177,17 @@ let saveChain=Promise.resolve();
 /* updatedAt decides which version wins when a backup is merged. Imports keep the time from the file. */
 function put(plant,keepTime=false){
   if(!keepTime)plant.updatedAt=new Date().toISOString();
-  const job=saveChain.then(()=>savePlant(plant));
+  return queueSave(()=>savePlant(plant));
+}
+function metaGet(key){return withTx(META,"readonly",tx=>tx.objectStore(META).get(key))}
+function metaPut(key,value){
+  return queueSave(()=>withTx(META,"readwrite",tx=>{value===null?tx.objectStore(META).delete(key):tx.objectStore(META).put(value,key)}));
+}
+function queueSave(run){
+  const job=saveChain.then(run);
   saveChain=job.catch(()=>{});
   return job.then(()=>{bumpRevision()},async e=>{
-    console.warn("Saving the plant failed",e);
+    console.warn("Saving failed",e);
     toast(e&&e.name==="QuotaExceededError"?"Telefonen har slut på utrymme. Ändringen sparades inte.":"Kunde inte spara. Försök igen.");
     try{await loadPlants();render()}catch(_){}
     throw Object.assign(new Error("Save failed"),{shown:true});
@@ -237,6 +245,7 @@ async function loadPlants(moving){
   }
   plants=all.filter(p=>!p.trashedAt);
   trash=all.filter(p=>p.trashedAt);
+  await loadExtras();
 }
 
 /* ───────── Data validation ─────────

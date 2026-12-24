@@ -107,6 +107,21 @@ function economyHtml(){
     </dl>
     <p class="rg-note small">Inköpspris fyller du i under Växtkort på varje växt.</p></section>`;
 }
+/* One shortcut per section, built from the headings that were actually rendered */
+function paintShortcuts(root){
+  const heads=[...root.querySelectorAll(".sec h2")];
+  if(heads.length<4)return;
+  const nav=document.createElement("nav");
+  nav.className="filters shortcuts";
+  nav.setAttribute("aria-label","Avsnitt");
+  heads.forEach(h=>{
+    const b=document.createElement("button");
+    b.type="button";b.className="preset";b.textContent=h.textContent;
+    b.onclick=()=>h.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+    nav.append(b);
+  });
+  root.querySelector(".kpis").after(nav);
+}
 function renderStats(root){
   const pool=scope(),mine=pool.filter(p=>!isSold(p));
   const yearAgo=plusDays(today(),-365);
@@ -134,6 +149,8 @@ function renderStats(root){
   ${compareGrowthHtml()}
   ${rankingHtml()}
   ${rootingHtml()}
+  ${wishesHtml()}
   ${economyHtml()}
   ${recentHtml()}`;
+  paintShortcuts(root);
 }

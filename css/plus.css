@@ -158,6 +158,18 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .ev.issue .dot,.ag-day li.issue i{background:#A03423}
 .modal .field-hint{margin:8px 0 0;font-size:14px}
 
+/* Fertilizer mix and wish list */
+.note-box input{background:var(--paper)}
+#dosePart{margin-top:12px}
+.modal .dose-result{margin:14px 0 0;color:var(--ink);font-weight:700}
+.wish{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1.5px solid var(--line)}
+.wish div:first-child{min-width:0}
+.wish h3{margin:0;font-size:18px;line-height:1.2}
+.wish p{margin:4px 0 0;font-size:15px;color:var(--muted)}
+
+.shortcuts{margin-top:18px}
+.sec h2{scroll-margin-top:20px}
+
 /* Messages with an undo button */
 .toast.action{display:flex;align-items:center;gap:14px;pointer-events:auto;padding:8px 8px 8px 20px;width:max-content}
 .toast button{min-height:44px;padding:0 18px;border-radius:14px 4px 14px 4px;background:var(--lime);color:#0F3D2C;font-weight:750}

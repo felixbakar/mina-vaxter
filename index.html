@@ -227,6 +227,25 @@
   </div>
 </dialog>
 
+<dialog id="wishDialog">
+  <div class="modal">
+    <h2 id="wishTitle">Ny önskan</h2>
+    <label for="wish_name">Växt</label>
+    <input id="wish_name" type="text" maxlength="60" autocomplete="off" placeholder="T.ex. Pteris cretica">
+    <label for="wish_price">Pris (kr, valfritt)</label>
+    <input id="wish_price" type="number" min="0" step="1" inputmode="numeric">
+    <label for="wish_link">Länk (valfritt)</label>
+    <input id="wish_link" type="text" inputmode="url" maxlength="500" autocomplete="off" autocapitalize="off">
+    <label for="wish_note">Anteckning (valfritt)</label>
+    <input id="wish_note" type="text" maxlength="300" autocomplete="off" placeholder="T.ex. till växtskåpet">
+    <div class="modal-actions">
+      <button class="secondary danger" id="wishDelete">Ta bort</button>
+      <button class="secondary" id="wishCancel">Avbryt</button>
+      <button class="primary" id="wishSave">Spara</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="issueDialog">
   <div class="modal">
     <h2 id="issueTitle">Problem</h2>
@@ -367,6 +386,15 @@
       <span>dagar</span>
     </div>
     <div class="water-presets" id="feedPresets" aria-label="Förslag"></div>
+    <div class="note-box">
+      <strong>Blandning</strong>
+      <div class="info-grid">
+        <div><label for="doseMl">Dos (ml per liter)</label><input id="doseMl" type="number" min="0" max="100" step="0.1" inputmode="decimal"></div>
+        <div><label for="doseLiter">Vatten (liter)</label><input id="doseLiter" type="number" min="0" max="100" step="0.1" inputmode="decimal"></div>
+      </div>
+      <div class="water-presets" id="dosePart" role="group" aria-label="Styrka"></div>
+      <p id="doseResult" class="dose-result" role="status"></p>
+    </div>
     <div class="modal-actions">
       <button class="secondary danger" id="feedOff">Stäng av</button>
       <button class="secondary" id="feedCancel">Avbryt</button>
@@ -522,6 +550,7 @@
 <script src="js/20-fotorunda.js"></script>
 <script src="js/21-vaxtaret.js"></script>
 <script src="js/22-halsa.js"></script>
+<script src="js/23-onskelista.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

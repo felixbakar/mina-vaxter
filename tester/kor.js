@@ -195,6 +195,44 @@ test("treatments from both sides survive a merge",async p=>{
   await p.evaluate(()=>treatIssue("albo1","i1"));await importText(p,f);
   eq(await p.evaluate(()=>plants.find(x=>x.id==="albo1").issues[0].treatments),[iso(-14),iso(-10),iso(0)]);
 });
+test("overview shortcuts scroll to their section",async p=>{
+  await load(p);await p.emulateMedia({reducedMotion:"reduce"});await p.evaluate(()=>go("stats"));
+  await p.click(".shortcuts >> text=Önskelista");await p.waitForTimeout(100);
+  const y=await p.evaluate(()=>document.querySelector("#wishes h2").getBoundingClientRect().top);ok(y>=0&&y<120||await p.evaluate(()=>innerHeight+scrollY>=document.documentElement.scrollHeight-2),"heading at "+y);
+});
+/* ── Fertilizer mix and wish list ── */
+test("fertilizer mix is calculated, remembered and shown in the reminder",async p=>{
+  const s=seed();s.plants[2].feed={every:30,since:iso(-60)};await load(p,s);await p.evaluate(()=>{go("albo1");openFeedDialog("albo1")});
+  await p.fill("#doseMl","2");await p.fill("#doseLiter","1.5");eq(await text(p,"#doseResult"),"Blanda 3 ml i 1,5 liter vatten.");
+  await p.click("#dosePart >> text=Halv dos");eq(await text(p,"#doseResult"),"Blanda 1,5 ml i 1,5 liter vatten.");
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"dialog-naring.png")});
+  await p.click("#feedCancel");await p.waitForFunction(async()=>(await metaGet("dose"))?.part===.5);
+  await p.reload();await p.waitForSelector("#care");await p.evaluate(()=>go("home"));
+  ok((await text(p,".due-row.feed")).includes("Blanda 1,5 ml i 1,5 liter vatten"),await text(p,".due-row.feed"));
+});
+test("wish list: add, edit, buy and undo",async p=>{
+  await load(p);await p.evaluate(()=>go("stats"));
+  const add=async(n,pr,l)=>{await p.click("text=Lägg till önskan");await p.fill("#wish_name",n);await p.fill("#wish_price",pr);await p.fill("#wish_link",l);await p.click("#wishSave");await p.waitForFunction(()=>!$("wishDialog").open)};
+  await add("Ormbunke <b>","79","ormbunker.se/x?a=1&b=2");await add("Alocasia","","javascript:alert(1)").catch(()=>{});
+  await p.evaluate(()=>$("wishDialog").close());
+  await p.waitForSelector(".wish");
+  eq(await p.evaluate(()=>[...document.querySelectorAll(".wish a")].every(a=>a.protocol==="https:")),true,"unsafe link");
+  eq(await p.evaluate(()=>[wishes[0].name,wishes[0].price,document.querySelector(".wish a").href,document.querySelectorAll(".wish b").length]),["Ormbunke <b>",79,"https://ormbunker.se/x?a=1&b=2",0]);
+  await shot(p,"onskelista");
+  await p.click(".wish >> nth=0 >> text=Köpt");await p.waitForSelector("#care");
+  eq(await p.evaluate(()=>[currentPlant().name,currentPlant().info]),["Ormbunke <b>",{kopt:iso(0),pris:"79"}]);
+  await p.click("#toast button");await p.waitForFunction(()=>view==="stats"&&wishes.some(w=>w.price===79));
+  eq(await p.evaluate(async()=>(await getAll()).length),6);
+  await p.evaluate(()=>{setGroup("other");go("stats")});eq(await p.evaluate(()=>document.querySelectorAll(".wish").length),0,"wishes must follow the collection");
+});
+test("wishes and mix are part of the backup",async p=>{
+  await load(p);await p.evaluate(async()=>{await saveWishes(normalizeWishes([{id:"w1",name:'Knepig "} ] {',price:10,note:"\\"}]));dose=normalizeDose({ml:2,liter:5,part:.5});await metaPut("dose",dose)});
+  const f=await exportFile(p),j=JSON.parse(fs.readFileSync(f,"utf8"));eq([j.extras.wishes[0].id,j.extras.dose.ml],["w1",2]);
+  await wipe(p);await p.evaluate(async()=>{await metaPut("dose",null);await saveWishes([]);await loadPlants()});eq(await p.evaluate(()=>[dose,wishes.length]),[null,0]);
+  await importText(p,j);
+  eq(await p.evaluate(()=>[dose,wishes.map(w=>w.name),plants.length]),[{ml:2,liter:5,part:.5},['Knepig "} ] {'],6]);
+  await importText(p,j);eq(await p.evaluate(()=>wishes.length),1,"wishes were duplicated");
+});
 /* ── Growth ── */
 test("chart, readout and forecast",async p=>{
   await load(p);await p.evaluate(()=>go("albo1"));
