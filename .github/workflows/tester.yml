@@ -1,7 +1,7 @@
 name: Tests
 on:
   push:
-    branches: [main]
+    branches: [main, "test/**"]
     paths-ignore: ["**.md"]
   pull_request:
   workflow_dispatch:
@@ -10,14 +10,20 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # WebKit is the engine behind Safari and every browser on iPhone
+        browser: [chromium, webkit]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm install --no-save --no-package-lock playwright
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: node tester/kor.js
         env:
           TZ: Europe/Stockholm
+          BROWSER: ${{ matrix.browser }}

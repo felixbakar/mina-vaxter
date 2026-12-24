@@ -175,6 +175,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .toast button{min-height:44px;padding:0 18px;border-radius:14px 4px 14px 4px;background:var(--lime);color:#0F3D2C;font-weight:750}
 
 /* Agenda rows that cover many plants */
+.ag-day li>span{flex:0 1 auto;min-width:0;max-width:62%}
 .ag-day li.many{display:block}
 .ag-day li.many summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;min-height:26px}
 .ag-day li.many summary::-webkit-details-marker{display:none}

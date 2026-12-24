@@ -1,4 +1,5 @@
-/* Usage: node tester/kor.js [filter]   (requires playwright). Screenshots: BILDER=dir node tester/kor.js */
+/* Usage: node tester/kor.js [filter]   (requires playwright). Screenshots: BILDER=dir node tester/kor.js
+   BROWSER=webkit runs the same tests in the engine used by Safari and all browsers on iPhone. */
 let pw;try{pw=require("playwright")}catch(e){pw=require("/opt/node22/lib/node_modules/playwright")}
 const http=require("http"),fs=require("fs"),path=require("path"),os=require("os");
 const ROOT=path.join(__dirname,".."),PORT=8123,URL0=`http://localhost:${PORT}/mina-vaxter/`;
@@ -14,7 +15,7 @@ const server=http.createServer((q,r)=>{
     r.writeHead(200,{"content-type":T[path.extname(u)]||"application/octet-stream"});r.end(b);
   });
 }).listen(PORT);
-const SHOTS=process.env.BILDER;
+const SHOTS=process.env.BILDER,BROWSER=process.env.BROWSER||"chromium";
 const tests=[],only=process.argv[2];
 const test=(name,fn,opt={})=>tests.push({name,fn,opt});
 const eq=(a,b,m="")=>{if(JSON.stringify(a)!==JSON.stringify(b))throw new Error(`${m} got ${String(JSON.stringify(a)).slice(0,300)}, expected ${String(JSON.stringify(b)).slice(0,300)}`)};
@@ -658,7 +659,7 @@ test("two-finger pinch, including outside the image",async(p,c)=>{
   const s=await p.evaluate(()=>[lbZoom.s,lbZoom.pts.size,$("lightbox").classList.contains("show")]);
   ok(s[0]>1.3&&s[0]<1.7,"zoom "+s[0]);eq(s.slice(1),[0,true]);
   await p.touchscreen.tap(195,60);await p.waitForTimeout(50);eq(await p.evaluate(()=>$("lightbox").classList.contains("show")),false,"tap outside must close the viewer");
-},{touch:true});
+},{touch:true,chromium:"synthetic touch events"});
 test("playback runs to the last photo",async p=>{
   await load(p);await p.evaluate(()=>go("del"));await p.click("#playBtn");
   await p.waitForFunction(()=>!ui.playTimer,null,{timeout:6000});eq(await text(p,"#heroDay"),"Dag 70");
@@ -671,7 +672,7 @@ test("camera with ghost takes a photo",async p=>{
   await p.click("#camShutter");await p.waitForFunction(()=>!$("cameraDialog").open&&$("preview").naturalWidth>0);
   await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);
   eq(await p.evaluate(()=>[currentPlant().photos.length,camStream]),[8,null]);
-});
+},{chromium:"simulated camera"});
 test("photo round: shoot, skip, mark a new leaf and remove a bad shot",async p=>{
   const s=seed();s.plants[1].photos=[];s.plants[1].createdAt=iso(-30);
   await load(p,s);await p.click(".due-row >> text=Fotorunda");await live(p);
@@ -687,13 +688,13 @@ test("photo round: shoot, skip, mark a new leaf and remove a bad shot",async p=>
   await p.check(".round-row >> nth=1 >> input");await p.click(".round-row >> nth=0 >> text=Ta bort bilden");await p.waitForFunction(()=>$("roundList").children.length===1);
   await p.click("#roundDone");await p.waitForFunction(()=>plants.find(x=>x.id==="albo1").photos.some(x=>x.newLeaf&&x.date===today()));
   eq(await p.evaluate(async()=>{await saveChain;const a=await getAll(),by=id=>a.find(x=>x.id===id);return [by("thai").photos.length,by("albo1").photos.length,by("del").photos.length,camStream]}),[0,8,3,null]);
-});
+},{chromium:"simulated camera"});
 test("cancelling a photo round keeps the shots already taken",async p=>{
   await load(p);await p.click(".due-row >> text=Fotorunda");await live(p);
   await p.click("#camShutter");await p.waitForFunction(()=>/2 av 2/.test($("camRound").textContent));await p.click("#camClose");
   await p.waitForFunction(()=>$("roundDialog").open);await p.click("#roundDone");
   eq(await p.evaluate(()=>[plants.find(x=>x.id==="del").photos.length,plants.find(x=>x.id==="albo1").photos.length,round]),[4,7,null]);
-});
+},{chromium:"simulated camera"});
 /* ── Film ── */
 test("timeline film",async p=>{
   await load(p);await p.evaluate(()=>{go("del");openFilmDialog("del")});
@@ -780,9 +781,12 @@ test("starts offline and updates itself",async(p,c)=>{
 
 (async()=>{
   if(SHOTS)fs.mkdirSync(SHOTS,{recursive:true});
-  const b=await pw.chromium.launch({args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});let bad=0;
+  const webkit=BROWSER==="webkit",phone=webkit?pw.devices["iPhone 15"]:null;
+  const b=await pw[BROWSER].launch(webkit?{}:{args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});let bad=0;
+  console.log(`${BROWSER} ${b.version()}`);
   for(const t of tests.filter(t=>!only||t.name.includes(only))){
-    const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:SHOTS?2:1,serviceWorkers:t.opt.sw?"allow":"block",hasTouch:!!t.opt.touch,userAgent:t.opt.ua,...(t.opt.ctx||{})});
+    if(webkit&&t.opt.chromium){console.log("SKIP  "+t.name+" ("+t.opt.chromium+")");continue}
+    const c=await b.newContext({...(phone||{}),viewport:{width:390,height:844},deviceScaleFactor:SHOTS?2:1,serviceWorkers:t.opt.sw?"allow":"block",hasTouch:webkit||!!t.opt.touch,...(t.opt.ua?{userAgent:t.opt.ua}:{}),...(t.opt.ctx||{})});
     await c.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());
     const p=await c.newPage(),errs=[];p.setDefaultTimeout(8000);
     p.on("pageerror",e=>errs.push(e.message));
