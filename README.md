@@ -31,6 +31,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/01` to `js/12` | The original app, one file per area |
 | `js/13` to `js/23` | Features added in version 2 |
 | `js/24-bildvisare.js` | Image viewer |
+| `js/25-ark.js` | Sheets: closing by tapping outside or pulling down |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

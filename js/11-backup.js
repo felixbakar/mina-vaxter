@@ -308,5 +308,4 @@ async function importBackup(file){
 $("closeBackup").onclick=()=>$("backupDialog").close();
 $("exportBackupBtn").onclick=exportBackup;
 $("importFile").onchange=e=>importBackup(e.target.files[0]);
-$("backupDialog").addEventListener("click",e=>{if(e.target===$("backupDialog"))$("backupDialog").close()});
 $("backupDialog").addEventListener("close",resetBackupBtn);

@@ -86,4 +86,3 @@ $("camSkip").onclick=()=>{if(round)nextInRound()};
 $("cameraDialog").addEventListener("close",()=>{if(round)finishRound()});
 $("roundDone").onclick=()=>$("roundDialog").close();
 $("roundDialog").addEventListener("close",saveRound);
-$("roundDialog").addEventListener("click",e=>{if(e.target===$("roundDialog"))$("roundDialog").close()});

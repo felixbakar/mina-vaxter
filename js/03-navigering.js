@@ -247,7 +247,7 @@ function ask(o){
     const finish=v=>{
       if(settled)return;
       settled=true;
-      ok.onclick=null;cancel.onclick=null;inp.onkeydown=null;d.onclose=null;d.onclick=null;
+      ok.onclick=null;cancel.onclick=null;inp.onkeydown=null;d.onclose=null;
       if(d.open)d.close();
       resolve(v);
     };
@@ -255,7 +255,6 @@ function ask(o){
     cancel.onclick=()=>finish(hasInput?null:false);
     inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();finish(inp.value)}};
     d.onclose=()=>finish(hasInput?null:false);
-    d.onclick=e=>{if(e.target===d)finish(hasInput?null:false)};
     d.showModal();
     if(hasInput)setTimeout(()=>{inp.focus();inp.select()},50);
   });

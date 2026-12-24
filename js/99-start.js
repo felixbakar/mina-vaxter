@@ -5,9 +5,6 @@ $("savePhoto").onclick=savePhoto;
 $("cancelDocumentation").onclick=()=>$("documentationDialog").close();
 $("saveDocumentation").onclick=saveDocumentation;
 $("plantName").addEventListener("keydown",e=>{if(e.key==="Enter")createPlant()});
-$("plantDialog").addEventListener("click",e=>{if(e.target===$("plantDialog"))closePlantDialog()});
-$("photoDialog").addEventListener("click",e=>{if(e.target===$("photoDialog"))closePhotoDialog()});
-$("documentationDialog").addEventListener("click",e=>{if(e.target===$("documentationDialog"))$("documentationDialog").close()});
 
 /* Screen readers announce the dialog heading, and fields with the same name in different dialogs can be told apart */
 document.querySelectorAll("dialog").forEach(d=>{

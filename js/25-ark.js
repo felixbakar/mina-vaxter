@@ -1,0 +1,50 @@
+/* ───────── Sheets ─────────
+   Every dialog except the camera is a sheet. It closes with its button, with Escape, with a tap outside it,
+   and by pulling the handle at the top down. Closing always goes through close(), so the close events still run. */
+const SHEET_PULL=110;   /* px the handle must be pulled before the sheet closes */
+/* Forms that can be opened again with everything still filled in. The photo form is not one of them, since it clears the chosen photo. */
+const RESUMABLE=["plantDialog","documentationDialog","infoDialog","issueDialog","wishDialog","cuttingDialog","splitDialog","waterDialog","saleDialog","bulkDialog"];
+const NOT_SAVED="Du stängde utan att spara";
+let resumable=null;
+/* Closing by accident is easy, so a form with changes can be brought back for as long as the message is shown */
+function offerResume(d){
+  if(!d.dataset.changed||!RESUMABLE.includes(d.id))return;
+  resumable=d;
+  toast(NOT_SAVED,{label:"Fortsätt",run:()=>{if(resumable===d&&!document.querySelector("dialog[open]")){d.showModal();d.dataset.changed="1"}}});
+}
+document.querySelectorAll("dialog:not(#cameraDialog)").forEach(d=>{
+  d.addEventListener("click",e=>{if(e.target===d&&d.open){d.close();offerResume(d)}});
+  d.addEventListener("cancel",e=>{if(e.target===d)offerResume(d)});
+  d.addEventListener("input",()=>{d.dataset.changed="1"});
+  d.addEventListener("close",e=>{
+    if(e.target!==d||d.open)return;
+    delete d.dataset.changed;
+    if(resumable!==d&&$("toast").textContent.startsWith(NOT_SAVED))hideToast();   /* another form has taken over */
+  });
+  const grab=document.createElement("div");
+  grab.className="grab";
+  grab.setAttribute("aria-hidden","true");
+  d.querySelector(".modal").prepend(grab);
+  let from=null;
+  const pulled=e=>Math.max(0,e.clientY-from.y);
+  grab.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary)return;
+    from={y:e.clientY,t:e.timeStamp};
+    try{grab.setPointerCapture(e.pointerId)}catch(_){}
+  });
+  grab.addEventListener("pointermove",e=>{if(from)d.style.transform=`translateY(${pulled(e)}px)`});
+  grab.addEventListener("pointerup",e=>{
+    if(!from)return;
+    const y=pulled(e),fast=y>30&&y/Math.max(1,e.timeStamp-from.t)>.6;
+    from=null;
+    settleSheet(d,y,y>SHEET_PULL||fast);
+  });
+  grab.addEventListener("pointercancel",()=>{from=null;settleSheet(d,0,false)});
+});
+/* Lets the sheet glide out or back from where the finger left it */
+function settleSheet(d,y,close){
+  const end=()=>{d.style.transform="";if(close&&d.open){d.close();offerResume(d)}};
+  if(calmMotion()||!y){end();return}
+  const move=d.animate([{transform:`translateY(${y}px)`},{transform:close?"translateY(100%)":"none"}],{duration:close?180:220,easing:"cubic-bezier(.2,.8,.2,1)"});
+  move.finished.then(end,end);
+}

@@ -8,7 +8,10 @@ dialog::backdrop{background:rgba(9,32,22,.62);backdrop-filter:blur(2px)}
 dialog[open]{animation:sheet .26s cubic-bezier(.2,.8,.2,1)}
 @keyframes sheet{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
-.modal{padding:26px 22px 0}
+.modal{padding:0 22px}
+/* The handle. It stays at the top while the form scrolls. */
+.grab{position:sticky;top:0;z-index:3;display:grid;place-items:center;height:30px;margin:0 -22px;background:linear-gradient(var(--paper) 70%,transparent);touch-action:none;cursor:grab}
+.grab::before{content:"";width:44px;height:5px;margin-bottom:4px;border-radius:3px;background:var(--line)}
 .modal h2{margin:0 0 6px;font-family:var(--display);font-size:36px;font-weight:800;font-stretch:75%;letter-spacing:-.015em;line-height:.96}
 .modal h2:focus{outline:none}
 .modal p{margin:0 0 6px;color:var(--muted)}

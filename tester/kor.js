@@ -890,6 +890,17 @@ test("iPhone users get home screen advice that can be dismissed",async p=>{
   await load(p);await p.click(".install summary");ok((await text(p,".install")).includes("eget minne"),"advice missing when plants exist");
   await p.click(".install >> text=Dölj");eq(await text(p,".install"),null);
 },IPHONE);
+test("a sheet closes when its handle is pulled down, and unsaved changes can be brought back",async p=>{
+  await load(p);await p.evaluate(()=>{go("albo1");openInfoDialog("albo1")});await p.waitForTimeout(350);
+  const open=()=>p.evaluate(()=>$("infoDialog").open),pull=async(dy,steps=8)=>{const b=await p.locator("#infoDialog .grab").boundingBox();await p.mouse.move(b.x+b.width/2,b.y+12);await p.mouse.down();for(let i=1;i<=steps;i++){await p.mouse.move(b.x+b.width/2,b.y+12+dy*i/steps);await p.waitForTimeout(30)}await p.mouse.up();await p.waitForTimeout(400)};
+  await pull(50,12);eq(await open(),true,"a short pull must not close the sheet");eq(await p.evaluate(()=>$("infoDialog").style.transform),"");
+  await pull(200);eq(await open(),false,"a long pull must close the sheet");eq(await p.evaluate(()=>$("toast").classList.contains("show")),false,"nothing was changed, so there is nothing to say");
+  await p.evaluate(()=>openInfoDialog("albo1"));await p.fill("#info_sort","Halvskriven");await p.waitForTimeout(300);await pull(200);eq(await open(),false);
+  await p.click("#toast button");eq([await open(),await p.inputValue("#info_sort")],[true,"Halvskriven"]);
+  await p.mouse.click(200,20);eq(await open(),false,"a tap outside must close the sheet");await p.click("#toast button");await p.keyboard.press("Escape");eq(await open(),false);
+  await p.click("#toast button");await p.click("#infoSave");await p.waitForFunction(()=>plants.find(x=>x.id==="albo1").info.sort==="Halvskriven"&&!$("infoDialog").open);
+  await p.evaluate(()=>openInfoDialog("albo1"));await p.fill("#info_sort","Ångrad");await p.click("#infoCancel");ok(!(await text(p,"#toast")).includes("utan att spara"),"the cancel button is a clear choice");
+});
 test("dialogs focus their heading, except where a name is asked for",async p=>{
   await load(p);const focus=js=>p.evaluate(js=>{eval(js);const e=document.activeElement,d=e.closest("dialog");const r=e.tagName+(e.id?"#"+e.id:"");d&&d.close();return r},js);
   for(const js of ["openBulkDialog()","openFeedDialog('albo1')","openBackupDialog()","openInfoDialog('albo1')","openPhotoDialog('albo1')","openWishDialog()"])ok((await focus(js)).startsWith("H2"),js+" focused "+await focus(js));

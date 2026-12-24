@@ -123,4 +123,3 @@ async function buyWish(id){
 $("wishSave").onclick=saveWish;
 $("wishDelete").onclick=deleteWish;
 $("wishCancel").onclick=()=>$("wishDialog").close();
-$("wishDialog").addEventListener("click",e=>{if(e.target===$("wishDialog"))$("wishDialog").close()});

@@ -372,4 +372,3 @@ async function undoBulk(steps,moved){
 }
 $("bulkSave").onclick=saveBulk;
 $("bulkCancel").onclick=()=>$("bulkDialog").close();
-["feedDialog","infoDialog","bulkDialog"].forEach(d=>$(d).addEventListener("click",e=>{if(e.target===$(d))$(d).close()}));

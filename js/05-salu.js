@@ -134,7 +134,6 @@ async function unsell(id){
 $("saleCancel").onclick=()=>$("saleDialog").close();
 $("saleSave").onclick=saveSale;
 $("saleRemove").onclick=removeSale;
-$("saleDialog").addEventListener("click",e=>{if(e.target===$("saleDialog"))$("saleDialog").close()});
 ["salePrice","saleNote"].forEach(x=>$(x).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();saveSale()}}));
 
 /* ───────── Share as an ad: photo and text for a marketplace or a message ───────── */

@@ -120,4 +120,3 @@ $("issueSave").onclick=saveIssue;
 $("issueDelete").onclick=deleteIssue;
 $("issueReopen").onclick=()=>{const t=issueTarget;$("issueDialog").close();reopenIssue(t.plantId,t.issueId)};
 $("issueCancel").onclick=()=>$("issueDialog").close();
-$("issueDialog").addEventListener("click",e=>{if(e.target===$("issueDialog"))$("issueDialog").close()});

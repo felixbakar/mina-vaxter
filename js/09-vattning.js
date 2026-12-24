@@ -281,7 +281,6 @@ $("waterSave").onclick=saveWater;
 $("waterOff").onclick=waterOff;
 $("waterUndo").onclick=undoWater;
 $("waterCancel").onclick=()=>$("waterDialog").close();
-$("waterDialog").addEventListener("click",e=>{if(e.target===$("waterDialog"))$("waterDialog").close()});
 $("waterEvery").addEventListener("input",()=>{paintWaterPresets();updateWaterPreview()});
 $("waterEvery").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();saveWater()}});
 $("waterSeason").addEventListener("change",updateWaterPreview);

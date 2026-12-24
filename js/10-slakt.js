@@ -203,4 +203,3 @@ async function saveSplit(){
 $("splitCount").addEventListener("input",paintSplit);
 $("splitSave").onclick=saveSplit;
 $("splitCancel").onclick=()=>$("splitDialog").close();
-$("splitDialog").addEventListener("click",e=>{if(e.target===$("splitDialog"))$("splitDialog").close()});

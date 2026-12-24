@@ -38,4 +38,3 @@ async function trashErase(id){
 }
 $("openTrash").onclick=()=>{renderTrash();$("trashDialog").showModal()};
 $("trashClose").onclick=()=>$("trashDialog").close();
-$("trashDialog").addEventListener("click",e=>{if(e.target===$("trashDialog"))$("trashDialog").close()});

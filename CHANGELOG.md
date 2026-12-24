@@ -2,6 +2,14 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.4.0 – 2026-12-24
+
+Forms behave like sheets on a phone.
+
+- Every form has a handle at the top. Pulling it down closes the form, and a quick flick is enough. `js/25-ark.js`, `css/forms.css`
+- A form that is closed with unsaved changes, by pulling, tapping outside or pressing Escape, can be opened again with everything still filled in ("Fortsätt"). "Avbryt" still closes without asking.
+- One listener per dialog replaces twelve separate ones for tapping outside. This now also works for "Släktträd", "Stickling och släkt" and "Film".
+
 ## 3.3.0 – 2026-12-24
 
 The sale view, tablets and computers.
