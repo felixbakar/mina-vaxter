@@ -261,9 +261,12 @@ function ask(o){
 }
 let toastTimer=null;
 /* action is optional: {label, run}. Such a message stays longer, so that there is time to undo. */
-function toast(msg,action=null){
+/* mark is an SVG that is drawn beside the text, used when a new leaf has been added */
+function toast(msg,action=null,mark=""){
   const t=$("toast");
   t.textContent=msg;
+  t.classList.toggle("leaf",!!mark);
+  if(mark)t.insertAdjacentHTML("afterbegin",mark);
   t.classList.toggle("action",!!action);
   if(action){
     const b=document.createElement("button");
@@ -275,12 +278,12 @@ function toast(msg,action=null){
   try{if(t.showPopover&&!t.matches(":popover-open"))t.showPopover()}catch(e){}
   t.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer=setTimeout(hideToast,action?8000:2400);
+  toastTimer=setTimeout(hideToast,action?8000:mark?4000:2400);
 }
 function hideToast(){
   const t=$("toast");
   clearTimeout(toastTimer);
-  t.classList.remove("show","action");
+  t.classList.remove("show","action","leaf");
   try{if(t.hidePopover&&t.matches(":popover-open"))t.hidePopover()}catch(e){}
 }
 /* Runs change on the current version of the plant, which may have been reloaded since the action */

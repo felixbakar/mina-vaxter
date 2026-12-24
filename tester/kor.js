@@ -801,6 +801,14 @@ test("multiple photos get the correct dates",async p=>{
   ok((await toastText(p)).includes("3 bilder lades till, 1 gick inte"),await toastText(p));
   eq(await p.evaluate(()=>mainPhotos(currentPlant()).map(x=>x.date)),["2026-01-02","2026-02-03",iso(-90),iso(-50),iso(-20),iso(0)]);
 });
+test("a photo of a new leaf is announced with its number",async p=>{
+  await load(p);await p.evaluate(()=>go("albo1"));const n=await p.evaluate(()=>mainPhotos(currentPlant()).filter(x=>x.newLeaf).length);
+  await p.evaluate(()=>openPhotoDialog("albo1"));await p.setInputFiles("#photoFile",{name:"a.png",mimeType:"image/png",buffer:fs.readFileSync(path.join(ROOT,"ikoner/ikon-192.png"))});
+  await p.check("#newLeaf");await p.click("#savePhoto");await p.waitForFunction(()=>$("toast").classList.contains("leaf"));
+  eq(await text(p,"#toast"),`Nytt blad! Nummer ${n+1} på Albo #1`);eq(await p.$$eval("#toast .leafmark",e=>e.length),1);
+  if(SHOTS){await p.waitForTimeout(1600);await p.screenshot({path:path.join(SHOTS,"nytt-blad.png")})}
+  await p.evaluate(()=>editSelected());await p.click("#savePhoto");await p.waitForFunction(()=>$("toast").textContent==="Bilden uppdaterades");
+});
 test("replace and delete a photo",async p=>{
   await load(p);await p.evaluate(()=>go("del"));await p.click(".frame-meta .link-btn");
   await p.setInputFiles("#photoFile",{name:"b.jpg",mimeType:"image/jpeg",buffer:await jpegWithDate(p)});

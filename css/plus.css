@@ -141,6 +141,9 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 
 /* Messages with an undo button */
 .toast.action{display:flex;align-items:center;gap:14px;pointer-events:auto;padding:8px 8px 8px 20px;width:max-content}
+.toast.leaf{display:flex;align-items:center;gap:12px;padding:10px 20px 10px 14px}
+.toast .leafmark{width:38px;height:38px;color:var(--lime);--slit:var(--ink)}
+html[data-theme=dark] .toast .leafmark{--slit:#33463B}
 .toast button{min-height:44px;padding:0 18px;border-radius:14px 4px 14px 4px;background:var(--lime);color:#0F3D2C;font-weight:750}
 
 /* Year in review */
@@ -185,11 +188,11 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
   .mbars>div:nth-child(odd) span{color:transparent}
 }
 
-/* ── Launch: the leaf in the header is drawn, filled and then opens its slits ── */
+/* ── Launch, and when a new leaf is saved: the leaf is drawn, filled and then opens its slits ── */
 @media(prefers-reduced-motion:no-preference){
-  .intro :is(.mast,.first)>.leafmark path{stroke-dasharray:330;animation:draw .8s ease-out both}
-  .intro :is(.mast,.first)>.leafmark>path[fill=currentColor]{stroke:currentColor;stroke-width:3;stroke-linejoin:round;animation:draw .8s ease-out both,fill-in .4s ease-out .55s both}
-  .intro :is(.mast,.first)>.leafmark g path{animation-duration:.6s;animation-delay:.9s}
+  :is(.intro :is(.mast,.first),.toast)>.leafmark path{stroke-dasharray:330;animation:draw .8s ease-out both}
+  :is(.intro :is(.mast,.first),.toast)>.leafmark>path[fill=currentColor]{stroke:currentColor;stroke-width:3;stroke-linejoin:round;animation:draw .8s ease-out both,fill-in .4s ease-out .55s both}
+  :is(.intro :is(.mast,.first),.toast)>.leafmark g path{animation-duration:.6s;animation-delay:.9s}
 }
 @keyframes draw{from{stroke-dashoffset:330}to{stroke-dashoffset:0}}
 @keyframes fill-in{from{fill-opacity:0}to{fill-opacity:1}}

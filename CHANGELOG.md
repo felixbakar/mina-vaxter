@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.8.0 – 2026-12-24
+
+- Saving a photo with "Nytt blad" shows which leaf it is ("Nytt blad! Nummer 5 på Albo #1"), with a leaf that is drawn beside the text. `leafToast` in `js/02-bilder.js`
+- The tiles under "Gjort idag" answer a tap with a small movement.
+
 ## 3.7.0 – 2026-12-24
 
 - "Önskelista" and "Platser" are drawn as matching cards. A wish shows its price in large figures, and a place shows photos of the plants that stand there. `js/23-onskelista.js`, `js/19-platser.js`

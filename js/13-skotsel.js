@@ -51,6 +51,9 @@ async function quickLog(id,key){
   if(on&&key==="fertilized"&&p.feed)p.feed.snooze=null;
   await put(p);
   render();
+  /* The page has been redrawn, so the tile that was tapped shows its answer itself */
+  const tile=[...document.querySelectorAll(".ql-btn")][CARE.findIndex(c=>c.key===key)];
+  if(on&&tile&&!calmMotion())tile.animate([{transform:"scale(.94)"},{transform:"scale(1.04)"},{transform:"none"}],{duration:260,easing:"ease-out"});
   const label=CARE.find(c=>c.key===key).label;
   toast(on?`${label} idag, loggat`:`${label} idag är ångrat`);
 }

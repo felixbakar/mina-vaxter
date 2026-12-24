@@ -275,6 +275,7 @@ async function savePhoto(){
     if(editing){
       const photo=plant.photos.find(x=>x.id===editing);
       if(!photo)return;
+      const newLeaf=fields.newLeaf&&!photo.newLeaf;
       if(file)photo.data=await resizeImage(file);
       Object.assign(photo,fields,{date:pastDate($("photoDate").value)});
       await put(plant);
@@ -282,7 +283,7 @@ async function savePhoto(){
       closePhotoDialog();
       if(to&&to!==plant){await movePhoto(editing,plant.id,to.id);return}
       render();
-      toast("Bilden uppdaterades");
+      if(!newLeaf||!leafToast(plant))toast("Bilden uppdaterades");
       return;
     }
     if(many.length){await saveMany(plant,many,fields,btn);return}
@@ -292,13 +293,19 @@ async function savePhoto(){
     await put(plant);
     closePhotoDialog();
     render();
-    toast("Bilden lades till");
+    if(!added.newLeaf||!leafToast(plant))toast("Bilden lades till");
   }catch(e){
     if(!e||!e.shown)toast("Kunde inte läsa bilden");
   }finally{
     btn.disabled=false;
     if($("photoDialog").open)btn.textContent=label;
   }
+}
+/* A new leaf is what the app is about, so it gets a message of its own */
+function leafToast(p){
+  const n=mainPhotos(p).filter(x=>x.newLeaf).length;
+  if(n)toast(n===1?`Första nya bladet på ${p.name}`:`Nytt blad! Nummer ${n} på ${p.name}`,null,groupOf(p)==="other"?sproutmark():leafmark());
+  return !!n;
 }
 /* Moves a photo to another plant. Both plants are written together, so the photo can neither be lost nor doubled. */
 async function movePhoto(photoId,fromId,toId,back=false){
