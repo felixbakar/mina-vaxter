@@ -2,6 +2,13 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 2.7.0 – 2026-12-24
+
+- **Dark theme**: choose light, dark or the system setting ("Utseende") in the backup and settings dialog. Light remains the default. `css/dark.css`, `js/00-tema.js`
+- Text contrast is at least 4.5:1 in both themes. Secondary text and pink buttons are slightly darker than in the original design. `css/plus.css`
+- Larger tap targets for collapsible sections and presets.
+- Chart colours for the growth comparison are defined per theme and validated for colour vision deficiency.
+
 ## 2.6.0 – 2026-12-24
 
 - **Places** ("Platser" in the overview): every location with its latest PPFD, humidity and temperature. "Logga" records a reading on every plant there, "Visa" filters the collection. `js/19-platser.js`

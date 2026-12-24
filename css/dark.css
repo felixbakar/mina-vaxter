@@ -1,0 +1,62 @@
+/* Dark theme. Only colours are overridden here; layout and shapes live in app.css and plus.css.
+   --leaf stays a background colour (with white text), so text and icons that use it get --leaf-text. */
+html[data-theme=dark]{
+  color-scheme:dark;
+  --ground:#0D1611;
+  --paper:#17231C;
+  --raised:#1F2D25;
+  --ink:#E9F1E8;
+  --muted:#A5B9AA;
+  --leaf:#1B5B42;
+  --leaf2:#58B98A;
+  --leaf-text:#BDE5CC;
+  --on-lime:#0F3D2C;
+  --line:#2F4036;
+  --danger:#F39A86;
+  --water-soft:#132C3B;
+  --water-deep:#8CC8F0;
+  --cmp1:#1F8659;--cmp2:#F0559F;--cmp3:#4A9FE0;--cmp4:#D98A1E;
+}
+html[data-theme=dark] :is(.leafmark,.back,.lnk,.link-btn,.compare-btn,.sale-price,.sale-btn,.due-btn.ghost,.rg-labels .rg-zone,.rg-verdict strong,.gswitch,.water-card,.gc-sum strong,.kpis strong,.chip.sold){color:var(--leaf-text)}
+html[data-theme=dark] :is(.link-btn.danger,.menu-danger){color:var(--danger)}
+html[data-theme=dark] .fold summary .chev{stroke:var(--leaf-text)}
+html[data-theme=dark] :is(.fallback,.hero.empty,.next-leaf) .leafmark{color:var(--lime)}
+
+/* Text on lime stays dark */
+html[data-theme=dark] :is(.chip.lime,.tab.on i,.install .due-btn,.update .due-btn){color:var(--on-lime)}
+html[data-theme=dark] .due-row{background:#33451A;color:var(--ink)}
+html[data-theme=dark] .due-row.feed{background:#1D3A2B}
+html[data-theme=dark] .due-row.backup{background:var(--paper)}
+html[data-theme=dark] .due-row .due-btn:not(.ghost){background:var(--lime);color:var(--on-lime)}
+html[data-theme=dark] :is(.install,.update) .due-btn.ghost{color:#fff}
+
+/* Surfaces that are white or pale green in the light theme */
+html[data-theme=dark] :is(input[type=text],input[type=date],input[type=number],input[type=search],select,textarea,.check-row,.drop,.cut-log,.cut-select){background:var(--ground);color:var(--ink)}
+html[data-theme=dark] :is(.secondary,.compare-btn,.sale-btn,.preset){background:var(--raised)}
+html[data-theme=dark] :is(.preset.on,.sale-btn.solid){background:var(--leaf);color:#fff}
+html[data-theme=dark] .primary.danger{background:#B3402E}
+html[data-theme=dark] :is(.pill,.chip.sold,.note-box,.sale-empty,.tabs){background:var(--raised)}
+html[data-theme=dark] .pill.do{background:var(--leaf)}
+html[data-theme=dark] .tab:not(.on) i{background:rgba(233,241,232,.14)}
+html[data-theme=dark] .chip.line{background:rgba(13,22,17,.86);color:var(--leaf-text)}
+html[data-theme=dark] .menu-item:active{background:var(--raised)}
+html[data-theme=dark] .due-btn.ghost{box-shadow:inset 0 0 0 1.5px rgba(189,229,204,.45)}
+html[data-theme=dark] .water-card.empty{background:#43211A}
+html[data-theme=dark] .water-card.empty strong{color:var(--danger)}
+html[data-theme=dark] :is(.gc-tip,.update,.toast){background:#33463B;color:#fff}
+html[data-theme=dark] .dock{background:#16382A}
+html[data-theme=dark] dialog{box-shadow:0 -20px 60px rgba(0,0,0,.6),inset 0 1.5px 0 var(--line)}
+html[data-theme=dark] dialog::backdrop{background:rgba(3,8,5,.72)}
+html[data-theme=dark] .plant-menu{box-shadow:0 18px 46px rgba(0,0,0,.6),inset 0 0 0 1.5px var(--line)}
+
+/* Scales, markers and the watering drop */
+html[data-theme=dark] .rg-track .rg-zone.slow{background:#2C3A31}
+html[data-theme=dark] .rg-track .rg-zone.fast{background:#4A5C27}
+html[data-theme=dark] .rg-track .rg-zone.norm{background:#A9C63B}
+html[data-theme=dark] .rg-track .rg-zone.big{background:#7FA52A}
+html[data-theme=dark] :is(.mk.leaf,.thumb i,.rg-mk,.rg-legend i){border-color:#0F3D2C}
+html[data-theme=dark] :is(.ev,.ag-day li) :is(.dot,i){--leaf:#58B98A}
+html[data-theme=dark] .wd-btn{background:rgba(23,35,28,.94)}
+html[data-theme=dark] .wd-bg{fill:rgba(233,241,232,.16)}
+html[data-theme=dark] .unset .wd-bg{fill:rgba(233,241,232,.08)}
+html[data-theme=dark] #cameraDialog{background:#000}

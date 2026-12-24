@@ -17,6 +17,7 @@ function updateBackupText(){
 function openBackupDialog(){
   resetBackupBtn();
   updateBackupText();
+  paintThemeChoice();
   renderTrash();
   paintStorage();
   $("backupDialog").showModal();

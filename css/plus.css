@@ -1,5 +1,16 @@
 /* Version 2: all new styles live here. app.css contains the original design. */
 
+/* Slightly darker than the original so that secondary text and white button labels meet a 4.5:1 contrast */
+:root{--muted:#4E6554;--glow-fill:#DA2089;--cmp1:#1E7A52;--cmp2:#E6339A;--cmp3:#2F8FD6;--cmp4:#C77700}
+.primary:not(.danger),.dk.main,.chip.glow{background:var(--glow-fill)}
+.tab:not(.on) i{color:#3F5546}
+.water-card .wc-txt span{color:#435A49}
+.water-card.empty strong{color:#A03423}
+.fold summary,.sold-row .link-btn{min-height:44px}
+.preset{min-height:42px}
+html[data-theme=dark] .tab:not(.on) i{color:var(--ink)}
+html[data-theme=dark] .water-card .wc-txt span{color:var(--muted)}
+
 /* Plants without a photo: light leaf on a dark background (was dark on dark and invisible) */
 .fallback .leafmark{color:var(--lime)}
 
@@ -120,7 +131,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .place{display:grid;gap:14px;padding:18px 20px;border-radius:28px 6px 28px 6px;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line)}
 .place h3{margin:0;font-size:20px;line-height:1.2}
 .place p{margin:4px 0 0;color:var(--muted);font-size:15px}
-.place .due-btns{flex-direction:row}
+.place .due-btns{display:flex;flex-direction:row}
 .place .due-btn{flex:1}
 .ag-day li>b{flex:1;text-align:right}
 .reading-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}

@@ -577,6 +577,36 @@ test("all buttons and fields have accessible names",async p=>{
   for(const v of ["home","sale","stats","albo1","thai"]){await p.evaluate(v=>go(v),v);eq(await check(),[],v)}
   await p.evaluate(()=>{setGroup("other");go("hoya")});eq(await check(),[],"hoya");
 });
+test("theme is remembered, applied before first paint and can follow the system",async p=>{
+  const bg=()=>p.evaluate(()=>[document.documentElement.dataset.theme,getComputedStyle(document.body).backgroundColor,document.querySelector("meta[name=theme-color]").content]);
+  eq(await bg(),["light","rgb(237, 241, 228)","#EDF1E4"]);
+  await p.evaluate(()=>openBackupDialog());await p.click("#themeChoice >> text=Mörkt");eq(await bg(),["dark","rgb(13, 22, 17)","#0D1611"]);
+  await p.reload();await p.waitForFunction(()=>$("app").innerHTML!=="");eq((await bg())[0],"dark");
+  await p.evaluate(()=>openBackupDialog());await p.click("#themeChoice >> text=Som telefonen");eq((await bg())[0],"light");
+  await p.emulateMedia({colorScheme:"dark"});await p.waitForFunction(()=>document.documentElement.dataset.theme==="dark");
+});
+test("text meets a 4.5:1 contrast in both themes",async p=>{
+  await load(p);
+  for(const t of ["light","dark"])for(const v of ["home","stats","albo1","thai","sale"]){
+    await p.evaluate(([t,v])=>{setTheme(t);go(v)},[t,v]);await p.waitForTimeout(350);
+    eq(await p.evaluate(()=>{
+      const parse=c=>{const m=c.match(/[\d.]+/g).map(Number);return [m[0],m[1],m[2],m[3]===undefined?1:m[3]]};
+      const over=(a,b)=>[0,1,2].map(i=>a[i]*a[3]+b[i]*(1-a[3])).concat(1);
+      const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
+      const out=[];
+      for(const e of document.querySelectorAll("#app *,#dock *")){
+        if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||!e.getBoundingClientRect().width||e.closest("svg,.hero,.tile-photo,.sale-photo,.cmp"))continue;
+        const layers=[];let img=false;
+        for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(s.backgroundImage!=="none"&&n!==document.documentElement)img=true;const c=parse(s.backgroundColor);if(c[3])layers.push(c);if(c[3]===1)break}
+        if(img)continue;
+        let bg=layers.pop()||[255,255,255,1];while(layers.length)bg=over(layers.pop(),bg);
+        const s=getComputedStyle(e),fg=over(parse(s.color),bg),a=lum(fg),b=lum(bg),k=(Math.max(a,b)+.05)/(Math.min(a,b)+.05),size=parseFloat(s.fontSize);
+        if(k<(size>=24||(size>=18.6&&+s.fontWeight>=700)?3:4.5))out.push(`${k.toFixed(2)} ${e.className} ${e.textContent.trim().slice(0,20)}`);
+      }
+      return out;
+    }),[],t+" "+v);
+  }
+});
 /* ── Offline support and updates ── */
 test("starts offline and updates itself",async(p,c)=>{
   await p.evaluate(()=>navigator.serviceWorker.ready);

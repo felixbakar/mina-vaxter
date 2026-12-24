@@ -19,6 +19,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/plus.css">
+<link rel="stylesheet" href="css/dark.css">
+<script src="js/00-tema.js"></script>
 </head>
 <body>
 <main id="app"></main>
@@ -167,7 +169,7 @@
 
 <dialog id="backupDialog">
   <div class="modal">
-    <h2>Backup</h2>
+    <h2>Backup och inställningar</h2>
     <p>Spara alla växter, bilder och dokumentation i en fil, eller återställ från en tidigare backup.</p>
     <div class="note-box">
       <strong>Senaste backup</strong>
@@ -179,6 +181,8 @@
       <span id="importText">Välj en .json-fil. Inget du har i appen tas bort. Finns växten redan slås den ihop med den i filen.</span>
       <input id="importFile" type="file" accept="application/json,.json">
     </label>
+    <label id="themeLabel">Utseende</label>
+    <div class="water-presets" id="themeChoice" role="group" aria-labelledby="themeLabel" style="margin-top:0"></div>
     <div class="bk-more"><button type="button" class="link-btn" id="openTrash">Papperskorg</button><span id="storageText"></span></div>
     <div class="modal-actions">
       <button class="secondary" id="closeBackup">Stäng</button>

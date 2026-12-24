@@ -66,7 +66,7 @@ function recentHtml(){
 }
 
 /* ── Growth comparison: up to four plants, aligned by days since their first measurement ── */
-const CMP_COLORS=["#1E7A52","#E6339A","#2F8FD6","#C77700"];   /* validated for colour vision deficiency on --ground */
+const CMP_COLORS=[1,2,3,4].map(i=>`var(--cmp${i})`);   /* defined per theme and validated for colour vision deficiency */
 const CMP_METRICS=["height","leaves","largestLeaf"];
 function compareCandidates(key){
   return scope().filter(p=>!isSold(p)).map(p=>({p,pts:metricPoints(p,key)})).filter(x=>x.pts.length>1);
