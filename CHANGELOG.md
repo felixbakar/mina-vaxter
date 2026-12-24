@@ -8,6 +8,8 @@ Newest version first. The app's user interface is in Swedish, so Swedish UI labe
 - New readings remember where they were taken, so they stay with the place when a plant is moved. `js/19-platser.js`, `js/13-skotsel.js`, `js/02-bilder.js`
 - **Share a photo** ("Dela") directly from the image viewer. `js/02-bilder.js`
 - Fixed: a plant that had just been created could not be documented until the app was reloaded, and could stop the search and the Excel export. Found by the random tap test. `js/02-bilder.js`
+- Fixed: the error page could appear for a moment when a waiting update was activated while the app was still loading. Updates now wait until everything has loaded. `js/18-app.js`
+- If a file cannot be loaded, the app tries once more and then explains what is wrong, instead of blaming the database. `js/00-tema.js`
 - Fixed: a shortcut in the overview stopped working once its section had been redrawn. `js/15-oversikt.js`
 
 ## 2.14.0 – 2026-12-24

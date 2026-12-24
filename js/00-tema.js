@@ -21,3 +21,20 @@ function paintThemeChoice(){
 }
 systemDark.addEventListener("change",applyTheme);
 applyTheme();
+
+/* ───────── Incomplete start ─────────
+   If a script cannot be loaded, for example on a poor connection, the app must not start without it.
+   The page is reloaded once. If that does not help, the user is told what is wrong. */
+const RELOAD_KEY="vaxterOmladdad";
+let scriptMissing=false;
+window.addEventListener("error",e=>{if(e.target instanceof HTMLScriptElement)scriptMissing=true},true);
+window.addEventListener("load",()=>{
+  let again=true;
+  try{
+    again=!!sessionStorage.getItem(RELOAD_KEY);
+    if(scriptMissing)sessionStorage.setItem(RELOAD_KEY,"1");else sessionStorage.removeItem(RELOAD_KEY);
+  }catch(e){}
+  if(!scriptMissing)return;
+  if(!again){location.reload();return}
+  document.getElementById("app").innerHTML='<section class="welcome"><h1 class="display">Appen laddades inte helt</h1><p>Kontrollera nätet och försök igen. Dina växter och bilder finns kvar.</p><button class="primary" onclick="location.reload()">Försök igen</button></section>';
+});

@@ -23,6 +23,7 @@ document.querySelectorAll("dialog").forEach(d=>{
 });
 
 (async()=>{
+  if(scriptMissing)return;   /* handled in 00-tema.js */
   try{
     myRevision=readRevision()||"";
     await loadPlants((i,n)=>{

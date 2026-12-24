@@ -4,8 +4,8 @@ let pw;try{pw=require("playwright")}catch(e){pw=require("/opt/node22/lib/node_mo
 const fs=require("fs"),path=require("path"),os=require("os");
 const ROOT=path.join(__dirname,".."),PORT=8123,URL0=`http://localhost:${PORT}/mina-vaxter/`;
 const seed=()=>JSON.parse(JSON.stringify(require("./testvaxter.js")()));
-let versionOverride=null;
-const server=require("./server.js")(PORT,u=>u==="/version.js"&&versionOverride?Buffer.from(versionOverride):null);
+let versionOverride=null,workerOverride=null;
+const server=require("./server.js")(PORT,u=>u==="/version.js"&&versionOverride?Buffer.from(versionOverride):u==="/sw.js"&&workerOverride?Buffer.from(workerOverride):null);
 const SHOTS=process.env.BILDER,BROWSER=process.env.BROWSER||"chromium";
 const tests=[],only=process.argv[2];
 const test=(name,fn,opt={})=>tests.push({name,fn,opt});
@@ -859,6 +859,25 @@ test("text meets a 4.5:1 contrast in both themes",async p=>{
   }
 });
 /* ── Offline support and updates ── */
+test("a waiting update never interrupts a start that is still loading",async p=>{
+  /* The last module arrives late from the cache, so that activation would happen in the middle of loading */
+  const sw=fs.readFileSync(path.join(ROOT,"sw.js"),"utf8"),mark="e.respondWith(caches.open(CACHE).then(async c=>{";
+  ok(sw.split(mark).length===2,"sw.js has changed, update this test");
+  workerOverride=sw.replace(mark,mark+'if(r.url.includes("js/23-"))await new Promise(f=>setTimeout(f,700));');
+  await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload();await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  versionOverride='self.APP_VERSION="9.9.8";';
+  await p.evaluate(async()=>{(await navigator.serviceWorker.getRegistration()).update()});
+  await p.waitForSelector("#updateBar.show",{timeout:15000});
+  await p.reload();await p.waitForFunction(()=>self.APP_VERSION==="9.9.8"&&!$("app").innerHTML.includes("startade inte")&&$("app").innerHTML!=="");
+},{sw:true});
+test("a file that fails to load is fetched again, and then explained",async(p,c)=>{
+  let left=1;const url=/js\/19-platser/;
+  await c.route(url,r=>left-->0?r.abort():r.continue());
+  await p.goto(URL0+"?1");await p.waitForSelector(".welcome >> text=Lägg till första växten");ok(left<=0,"the file was never requested");
+  left=100;await p.goto(URL0+"?2");await p.waitForSelector("text=Appen laddades inte helt");
+  const n=left;await p.waitForTimeout(700);eq(left,n,"must not reload over and over");eq(n,98);
+  left=0;await p.click("#app button.primary");await p.waitForSelector(".welcome >> text=Lägg till första växten");
+});
 test("starts offline and updates itself",async(p,c)=>{
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await load(p);await p.reload();await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
@@ -910,7 +929,7 @@ test("starts offline and updates itself",async(p,c)=>{
       if(errs.length)throw new Error("console errors: "+errs.join(" | "));
       console.log("PASS  "+t.name);
     }catch(e){bad++;console.log("FAIL  "+t.name+"\n     "+String(e.message).split("\n").slice(0,4).join("\n     "));if(SHOTS)await p.screenshot({path:path.join(SHOTS,"FAIL-"+t.name.replace(/\W+/g,"-")+".png")}).catch(()=>{})}
-    versionOverride=null;await c.close();
+    versionOverride=workerOverride=null;await c.close();
   }
   await b.close();server.close();
   console.log(bad?`\n${bad} failed`:"\nAll tests passed");process.exit(bad?1:0);

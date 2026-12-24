@@ -71,7 +71,9 @@ $("updateBtn").onclick=()=>{
 };
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReload)location.reload()});
-  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+  /* Wait until every script has run. Activating a waiting version reloads the page, which must not happen halfway through a start. */
+  const loaded=document.readyState==="complete"?Promise.resolve():new Promise(done=>window.addEventListener("load",done,{once:true}));
+  loaded.then(()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})).then(reg=>{
     /* If a new version was already waiting when the app opened, activate it right away, before the user has started */
     if(reg.waiting&&navigator.serviceWorker.controller){
       if(performance.now()<4000&&!document.querySelector("dialog[open]")){swReload=true;reg.waiting.postMessage("aktivera")}
