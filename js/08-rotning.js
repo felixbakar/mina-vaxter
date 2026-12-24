@@ -86,7 +86,7 @@ function rootGuideHtml(p){
   if(ci.potted)leg.push(`<span class="potted"><i></i>Planterad, dag ${pd}</span>`);
   if(st)leg.push(`<span class="avg"><i></i>Ditt snitt, dag ${st.avg}</span>`);
   let ticks="";
-  for(let d=0;d<=T;d+=14)ticks+=`<span style="left:${d/T*100}%">${d}</span>`;
+  for(let d=0;d<=T;d+=14)ticks+=`<span${d===T?' class="end"':""} style="left:${d/T*100}%">${d}</span>`;
   const inMed=ci.medium?` i ${escapeHtml(ci.medium.toLowerCase())}`:"";
   const explicit=!!(p.cutting&&p.cutting.firstRoots);
   const editLink=`<button class="link-btn" onclick="openCuttingDialog('${p.id}')">Ändra datum</button>`;

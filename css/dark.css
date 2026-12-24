@@ -13,7 +13,7 @@ html[data-theme=dark]{
   --on-lime:#0F3D2C;
   --line:#2F4036;
   --danger:#F39A86;
-  --wait:#22312A;
+  --wait:#22312A;--bar:#1F2D25;
   --water-soft:#132C3B;
   --water-deep:#8CC8F0;
   --cmp1:#1F8659;--cmp2:#F0559F;--cmp3:#4A9FE0;--cmp4:#D98A1E;
@@ -31,7 +31,7 @@ html[data-theme=dark] :is(input[type=text],input[type=date],input[type=number],i
 html[data-theme=dark] :is(.secondary,.compare-btn,.sale-btn,.preset){background:var(--raised)}
 html[data-theme=dark] :is(.preset.on,.sale-btn.solid){background:var(--leaf);color:#fff}
 html[data-theme=dark] .primary.danger{background:#B3402E}
-html[data-theme=dark] :is(.pill,.chip.sold,.note-box,.sale-empty,.tabs){background:var(--raised)}
+html[data-theme=dark] :is(.pill,.chip.sold,.note-box,.sale-empty){background:var(--raised)}
 html[data-theme=dark] .pill.do{background:var(--leaf)}
 html[data-theme=dark] .tab:not(.on) i{background:rgba(233,241,232,.14)}
 html[data-theme=dark] .chip.line{background:rgba(13,22,17,.86);color:var(--leaf-text)}

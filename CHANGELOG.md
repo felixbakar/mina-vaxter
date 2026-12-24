@@ -2,6 +2,34 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.0.0 – 2026-12-24
+
+A new layout. The colours, the typeface and the leaf-shaped corners are the same, but photos now come first and everything around them is quieter. The previous look is kept in the branch `version-2.15`.
+
+**Collection**
+
+- The header is one line instead of three, and search, filters and sorting share one row. The first plants are visible on the first screen. `js/04-hem.js`, `css/layout.css`
+- Reminders are cards in a row to swipe through ("Att göra"), with the photo of the plant and an icon for the task. When nothing is due, the app says what comes next.
+- Marking a plant as watered from a reminder, and recording the first roots, can be undone. `js/09-vattning.js`, `js/08-rotning.js`
+- At most two labels per photo, placed at the bottom so that the plant is not covered.
+- Coming back from a plant returns to the same place in the list, and the photo grows into the plant view where the browser supports it. `js/03-navigering.js`
+
+**Plant view**
+
+- Everything below the photo is divided into three tabs: "Tillväxt", "Skötsel" and "Om växten". A dot shows that the plant has a problem. `js/06-vaxt.js`
+- Documentation entries are deleted from the edit dialog, so the list is calmer. `js/02-bilder.js`
+
+**Overview**
+
+- Every new leaf is drawn as a leaf on that month's plant. Bars are used if a month has more than six. `js/15-oversikt.js`
+- The agenda, recent events, ranking and family tree show the photo of each plant. Tasks for the same plant on the same day are one row.
+
+**Everywhere**
+
+- One set of line icons replaces all emojis. A test makes sure that every icon exists and that no emoji returns. `index.html`
+- The buttons of a dialog stay visible while a long form scrolls.
+- Photos fade in on a calm placeholder instead of flashing dark.
+
 ## 2.15.0 – 2026-12-24
 
 - **Curves per place** ("Kurva" under "Platser" in the overview): light, humidity and temperature over time, with lowest, highest and average. `js/19-platser.js`

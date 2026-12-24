@@ -138,11 +138,15 @@ select.sort.on{background-color:var(--lime);border-color:var(--lime)}
 .plant-head h1{font-size:clamp(46px,14vw,76px)}
 .lineage{margin-top:10px}
 .hero{background:var(--wait)}
-.hero.empty{background:var(--leaf)}
+.hero.empty{aspect-ratio:1/1;background:var(--leaf)}
 .thumb,.root-grid img,.cmp{background:var(--wait)}
 .water-card{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
 .water-card.empty{background:var(--paper)}
-.ptabs{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:10;margin:26px 0 0;box-shadow:0 0 0 6px var(--ground)}
+.ptabs{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:10;margin:26px 0 0}
+/* Covers what scrolls past behind the bar. It has the colour of the page, so it only shows once the bar sticks. */
+.ptabs{background:none}
+.ptabs::before,.ptabs::after{content:"";position:absolute;z-index:-2;inset:calc(-12px - env(safe-area-inset-top,0px)) -20px -8px;background:var(--ground)}
+.ptabs::after{z-index:-1;inset:0;border-radius:999px;background:var(--bar)}
 .tab-body>.sec:first-child{margin-top:26px}
 .tab-body>.fold:first-child{margin-top:20px}
 .tab-empty{margin:0;color:var(--muted)}
@@ -175,6 +179,9 @@ select.sort.on{background-color:var(--lime);border-color:var(--lime)}
 .edit-grid .check-row:has(input:checked){background:var(--leaf);border-color:var(--leaf);color:#fff}
 .edit-grid .check-row:has(input:checked) .ic{color:var(--lime)}
 .edit-grid .check-row:has(input:focus-visible){outline:3px solid var(--glow);outline-offset:2px}
+
+/* ── Family tree ── */
+.tree ul ul{margin-left:21px;padding-left:20px;border-left:2px solid var(--line)}
 
 /* ── Sheets: the buttons stay in reach while a long form scrolls ── */
 .modal{padding-bottom:0}

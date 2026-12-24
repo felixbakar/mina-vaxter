@@ -124,8 +124,8 @@ function treeNode(p,seen){
   if(seen.has(p.id))return "";
   seen.add(p.id);
   const ci=cuttingInfo(p),kids=childrenOf(p.id);
-  const meta=ci?(ci.potted?`planterad efter ${ci.rootingDays} dagar`:`rotar · dag ${ci.days}`):"";
-  return `<li>${plantLink(p)}${meta?` <span class="meta">${meta}</span>`:""}${kids.length?`<ul>${kids.map(k=>treeNode(k,seen)).join("")}</ul>`:""}</li>`;
+  const meta=ci?(ci.potted?`Planterad efter ${plural(ci.rootingDays,"dag","dagar")}`:`Rotar sig, dag ${ci.days}`):"";
+  return `<li>${plantRow(p,meta)}${kids.length?`<ul>${kids.map(k=>treeNode(k,seen)).join("")}</ul>`:""}</li>`;
 }
 function openTree(){
   const seen=new Set();

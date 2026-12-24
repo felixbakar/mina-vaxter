@@ -81,7 +81,7 @@ function leafBarsHtml(photos){
   const shown=vals.slice(-12);
   const max=Math.max(...shown,1);
   const bars=shown.map(v=>`<div class="bar-col"><i style="height:${Math.max(8,Math.round(v/max*64))}px"></i>${v}</div>`).join("");
-  return `<div class="sec-sub" style="margin:26px 0 0">Dagar mellan nya blad · snitt ${averageLeafInterval(photos)} dagar</div><div class="bars" role="img" aria-label="Dagar mellan nya blad: ${shown.join(", ")}">${bars}</div>`;
+  return `<div class="sec-sub" style="margin:26px 0 0">Dagar mellan nya blad, i snitt ${averageLeafInterval(photos)}</div><div class="bars" role="img" aria-label="Dagar mellan nya blad: ${shown.join(", ")}">${bars}</div>`;
 }
 
 /* Everything below the photo is divided into three tabs, so that no page is several metres long.

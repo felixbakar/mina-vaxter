@@ -14,6 +14,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 
 - All plants and photos are stored on the device, never in this repository. The repository contains only the app's source code.
 - The home screen app and the browser have separate storage. Use Backup to move data between them.
+- The branch `version-2.15` is the last version with the previous layout.
 - The branch `original-1-1` is an exact copy of the original app and can be used for rollback.
 
 ## Project structure
@@ -22,7 +23,8 @@ App: https://felixbakar.github.io/mina-vaxter/
 | --- | --- |
 | `index.html` | Page shell and all dialogs |
 | `css/app.css` | Original design |
-| `css/plus.css` | All styles added in version 2 |
+| `css/plus.css` | Styles for the features added in version 2 |
+| `css/layout.css` | The layout of version 3: header, cards, rows, tabs, icons |
 | `css/dark.css` | Colour overrides for the dark theme |
 | `js/00-tema.js` | Theme selection, loaded before the first paint |
 | `js/01` to `js/12` | The original app, one file per area |
@@ -33,6 +35,8 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `tester/` | Automated tests |
 
 The scripts are classic scripts that share the global scope and are loaded in numerical order.
+
+Icons live in the SVG sprite at the top of `index.html` and are drawn on a 24 × 24 grid with a 1.8 stroke. Use `ic("name")` in the scripts.
 
 ## Making changes
 

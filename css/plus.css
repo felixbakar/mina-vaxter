@@ -1,7 +1,7 @@
 /* Version 2: all new styles live here. app.css contains the original design. */
 
 /* Slightly darker than the original so that secondary text and white button labels meet a 4.5:1 contrast */
-:root{--muted:#4E6554;--wait:#DAE3CB;--glow-fill:#DA2089;--cmp1:#1E7A52;--cmp2:#E6339A;--cmp3:#2F8FD6;--cmp4:#C77700}
+:root{--muted:#4E6554;--wait:#DAE3CB;--bar:#E1E8D3;--glow-fill:#DA2089;--cmp1:#1E7A52;--cmp2:#E6339A;--cmp3:#2F8FD6;--cmp4:#C77700}
 .primary:not(.danger),.dk.main,.chip.glow{background:var(--glow-fill)}
 .tab:not(.on) i{color:#3F5546}
 .water-card .wc-txt span{color:#435A49}
@@ -17,10 +17,10 @@ html[data-theme=dark] .water-card .wc-txt span{color:var(--muted)}
 /* Long words without spaces wrap instead of making the page wider than the screen.
    Buttons keep their labels intact, except the inline links that show plant names. */
 #app,dialog{overflow-wrap:anywhere}
-button,.badge,.count{overflow-wrap:normal}
+button,.count{overflow-wrap:normal}
 .lnk{overflow-wrap:anywhere;text-align:inherit}
 .root-grid button{overflow-wrap:anywhere}
-.rg-scale span,.rg-labels span,.mbars span,.badge{white-space:nowrap}
+.rg-scale span,.rg-labels span,.mbars span{white-space:nowrap}
 
 /* Safari draws its own grey select, so the shape and arrow are defined here */
 select{-webkit-appearance:none;appearance:none;padding-right:42px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%230F3D2C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 16px center!important;background-size:12px 8px!important}
@@ -43,7 +43,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 /* Reminders */
 
 /* Care */
-.ql{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.ql{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ql-btn{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 16px;border-radius:22px 5px 22px 5px;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line);font-weight:700;text-align:left}
 .ql-btn.on{background:var(--leaf);color:#fff;box-shadow:none}
 .facts dd .lnk{margin-left:8px;min-height:32px}
@@ -61,7 +61,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .plant-menu section+section h3{margin-top:2px;border-top:1.5px solid var(--line)}
 .plant-menu{max-height:calc(100dvh - 130px - env(safe-area-inset-top,0px))}
 .menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.menu-item{padding:7px 12px;min-height:44px;font-size:15px;line-height:1.2}
+.menu-item{font-size:15px;line-height:1.2}
 
 /* Documentation */
 .log-btns{display:flex;gap:18px}
@@ -73,7 +73,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .next-leaf span{display:block;margin-top:4px;font-size:14px;color:#D5E5D6}
 .metric-row{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 18px;padding:2px 20px;scrollbar-width:none}
 .metric-row::-webkit-scrollbar{display:none}
-.gc-sum strong{display:block;font-size:46px;color:var(--leaf)}
+.gc-sum strong{display:block;color:var(--leaf)}
 .gc-sum small{font-size:24px}
 .gc-sum span{display:block;margin-top:6px;color:var(--muted)}
 .gc{position:relative;margin-top:10px}
@@ -122,7 +122,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 /* Health */
 .chip.issue{background:#A03423;color:#fff}
 .issues{display:grid;gap:12px}
-.issue-card{padding:20px 20px 18px;border-radius:28px 6px 28px 6px;background:#F7DDD6}
+.issue-card{border-radius:28px 6px 28px 6px}
 .issue-card p{margin:6px 0 0;font-size:15px}
 .issue-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .issue-btns .due-btn{min-height:44px;padding:0 16px}
@@ -190,7 +190,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .film-canvas{display:block;width:100%;max-height:52dvh;object-fit:contain;margin:14px 0 4px;border-radius:26px 6px 26px 6px;background:var(--leaf)}
 .bk-more{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}
 .bk-more span{font-size:14px;color:var(--muted)}
-.update{position:fixed;z-index:30;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;align-items:center;gap:14px;width:min(420px,calc(100% - 24px));padding:10px 10px 10px 20px;border-radius:26px 6px 26px 6px;background:var(--ink);color:#fff;font-weight:650;box-shadow:0 14px 34px rgba(8,30,21,.35)}
+.update{position:fixed;z-index:30;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;align-items:center;width:min(420px,calc(100% - 24px));padding:10px 10px 10px 20px;border-radius:26px 6px 26px 6px;background:var(--ink);color:#fff;font-weight:650;box-shadow:0 14px 34px rgba(8,30,21,.35)}
 .update.show{display:flex}
 .update span{flex:1}
 .update .due-btn{background:var(--lime);color:var(--leaf)}
@@ -202,6 +202,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
   .sec-head h2,.fold summary h2{font-size:32px}
   .ql-btn{gap:7px;padding:0 11px;font-size:15px}
   .tab{font-size:14px;padding:0 4px;gap:5px}
+  .mbars>div:nth-child(odd) span{color:transparent}
 }
 
 /* ── Launch: the leaf in the header is drawn, filled and then opens its slits ── */
