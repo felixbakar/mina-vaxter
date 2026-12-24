@@ -685,6 +685,16 @@ test("lost database connection is reopened",async p=>{
   await load(p);await p.evaluate(async()=>{(await openDB()).close()});
   await p.evaluate(()=>{ui.tab="skotsel";go("albo1")});await p.click(".ql-btn >> text=Vattnad");await p.waitForSelector(".ql-btn.on");
 });
+test("a photo that cannot be read at first is read again",async p=>{
+  await load(p);
+  const r=await p.evaluate(async()=>{
+    const a=plants.find(x=>x.id==="albo1"),b=await imageBlob(a.photos[0].id),real=b.arrayBuffer.bind(b);let n=0;
+    b.arrayBuffer=()=>++n<3?Promise.reject(new DOMException("The I/O read operation failed.","NotReadableError")):real();
+    a.photos.push({id:"again",date:today(),data:b});await put(a);
+    return [n,(await imageBlob("again")).size===b.size,a.photos.length];
+  });
+  eq(r.slice(0,2),[3,true]);
+});
 test("rapid taps do not lose data",async p=>{
   await load(p);await p.evaluate(async()=>{go("albo1");await Promise.all(["watered","fertilized","repotted","pruned"].map(k=>quickLog("albo1",k)))});
   eq(await p.evaluate(async()=>{const d=(await getAll()).find(x=>x.id==="albo1").documents.filter(x=>x.quick);return [d.length,d[0].watered&&d[0].fertilized&&d[0].repotted&&d[0].pruned]}),[1,true]);

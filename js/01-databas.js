@@ -128,6 +128,14 @@ function resizeImage(file,maxSide=PHOTO_SIDE,quality=.88,turns=0){
   });
 }
 
+/* Safari can fail to read a new image when the phone is short of memory. Trying again is better than losing the photo. */
+async function bytesOf(blob){
+  for(let i=1;;i++){
+    try{return await blob.arrayBuffer()}
+    catch(e){if(i===3)throw e;await new Promise(r=>setTimeout(r,i*150))}
+  }
+}
+
 /* ───────── Saving, reading and deleting ───────── */
 /* Images that do not have their own records yet: new images (Blob), and plants from older versions
    or backup files, where the image is embedded in the plant as a data URL */
@@ -156,7 +164,7 @@ async function savePlant(p){
       try{blob=dataUrlToBlob(blob)}catch(e){bad.add(im.id);continue}
     }
     const small=await resizeImage(blob,THUMB_SIDE,.8).catch(()=>null);
-    items.push({id:im.id,src:im.src,full:{type:blob.type,buf:await blob.arrayBuffer()},thumb:small&&{type:small.type,buf:await small.arrayBuffer()}});
+    items.push({id:im.id,src:im.src,full:{type:blob.type,buf:await bytesOf(blob)},thumb:small&&{type:small.type,buf:await bytesOf(small)}});
   }
   const saved=new Set(items.map(x=>x.id));
   await withTx(items.length?[STORE,FULL,THUMB]:[STORE],"readwrite",tx=>{

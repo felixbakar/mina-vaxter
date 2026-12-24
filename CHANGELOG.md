@@ -12,6 +12,7 @@ The plant page opens with the photo.
 - "Händelser" is a stem with a symbol for each event. Photos are shown as themselves and open when tapped, and measurements are written out.
 - The date menus under "Jämför" show the whole date, and the two buttons below are on the same line.
 - Measurements under "Dokumentation" use a decimal comma like the rest of the app.
+- If Safari cannot read a new photo while saving it, the app tries again instead of giving up. `js/01-databas.js`
 - Tests: no name may be declared twice in the shared scope, and no view may show `NaN` or `undefined`. `tester/kor.js`
 
 ## 3.1.0 – 2026-12-24
