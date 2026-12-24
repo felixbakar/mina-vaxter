@@ -42,6 +42,17 @@ The scripts are classic scripts that share the global scope and are loaded in nu
 
 Icons live in the SVG sprite at the top of `index.html` and are drawn on a 24 × 24 grid with a 1.8 stroke. Use `ic("name")` in the scripts.
 
+## Design
+
+Photos come first, and everything around them is quiet.
+
+- **Colours** are CSS variables in `css/app.css`, `css/plus.css` and `css/forms.css`, with the dark values in `css/dark.css`. Greens carry the interface, lime marks growth, magenta is used for the main action only, and red for problems and deletion.
+- **Headings** use the class `display`, a condensed cut of the typeface. On a canvas the same style comes from `canvasFont(ctx,weight,px,true)`.
+- **Corners** are shaped like a leaf: two opposite corners are large and two are small, for example `28px 6px 28px 6px`.
+- **Plants** are always shown with their photo: `plantPic(p)` for the small picture, `plantRow(p,text,right)` for a row and `sheetFor(dialogId,p)` under the heading of a form.
+- **Forms** are built from the parts in `css/forms.css`: `.tick` (a tile that fills when chosen), `.seg` (one of a few), `.act` (a list of actions) and `.pick` (large buttons).
+- **Motion** answers something the user did, except when the leaf is drawn at launch. Nothing may depend on an animation to be visible, and `calmMotion()` respects the setting for reduced motion.
+
 ## Making changes
 
 1. Edit the code. New files in `js/` or `css/` must also be added to `index.html` and to the `FILES` list in `sw.js`.
