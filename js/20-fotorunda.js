@@ -2,12 +2,6 @@
    Every shot is saved immediately with today's date. The summary at the end is where new leaves
    are marked and bad shots are removed. */
 let round=null;
-function photoDueRow(due){
-  const names=due.map(x=>x.p.name),shown=names.slice(0,3).join(", "),more=names.length-3;
-  return `<div class="due-row"><div><strong>${due.length} växter behöver ny bild</strong><span>${escapeHtml(shown)}${more>0?` och ${more} till`:""}</span></div>
-    <div class="due-btns"><button class="due-btn" onclick="startRound()">Fotorunda</button><button class="due-btn ghost" onclick="togglePhotoDue()">${ui.open.photoDue?"Dölj":"En i taget"}</button></div></div>`;
-}
-function togglePhotoDue(){ui.open.photoDue=!ui.open.photoDue;render()}
 /* Without arguments the round covers every plant with an overdue photo, oldest first */
 async function startRound(ids=null){
   const list=ids||scope().map(p=>({p,i:reminderInfo(p)})).filter(x=>x.i).sort((a,b)=>b.i.days-a.i.days).map(x=>x.p.id);

@@ -3,7 +3,7 @@
    The file is written and read in pieces so that hundreds of images do not exhaust the device's memory. */
 const BACKUP_KEY="monsteraLastBackup";
 function getLastBackup(){
-  try{return localStorage.getItem(BACKUP_KEY)}catch(e){return null}
+  try{const v=localStorage.getItem(BACKUP_KEY);return v&&!isNaN(new Date(v))?v:null}catch(e){return null}
 }
 function setLastBackup(iso){
   try{localStorage.setItem(BACKUP_KEY,iso||new Date().toISOString())}catch(e){}
@@ -11,7 +11,7 @@ function setLastBackup(iso){
 function updateBackupText(){
   const v=getLastBackup();
   $("lastBackupText").textContent=v
-    ? `${formatDate(v.slice(0,10))} kl. ${new Date(v).toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"})}`
+    ? `${formatDate(localDay(new Date(v)))} kl. ${new Date(v).toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"})}`
     : "Ingen backup gjord ännu";
 }
 function openBackupDialog(){

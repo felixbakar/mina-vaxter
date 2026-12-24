@@ -13,6 +13,7 @@ const WATER_PRESETS=[
 ];
 const WEEKDAYS=["sön","mån","tis","ons","tors","fre","lör"];
 const SEASON_NAMES=["vinter","vinter","vår","vår","vår","sommar","sommar","sommar","höst","höst","höst","vinter"];
+const WATER_LOG_MAX=400;   /* more than a year, even for a plant that is watered every day */
 let waterTarget=null;
 let dropSeq=0;
 /* Long words (for example "Porslinsblomma") get a smaller heading so that they fit on one line */
@@ -128,15 +129,14 @@ function waterDueRow(p,i){
   const sub=(over>0?`${plural(over,"dag","dagar")} över tiden`:"Droppen är tom")+` · senast vattnad ${dm(i.last)}`;
   return `<div class="due-row water"><div><strong>Vattna ${escapeHtml(p.name)}</strong><span>${sub}</span></div><div class="due-btns"><button class="due-btn" onclick="waterNow('${p.id}')">Vattnad</button><button class="due-btn ghost" onclick="snoozeWater('${p.id}')">Senare</button></div></div>`;
 }
+function logWater(p){
+  p.water.log=[...new Set([...(p.water.log||[]),today()])].sort().slice(-WATER_LOG_MAX);
+  p.water.snooze=null;
+}
 async function waterNow(id){
   const p=plants.find(x=>x.id===id);
   if(!p||!p.water)return;
-  const t=today();
-  const log=p.water.log||(p.water.log=[]);
-  if(!log.includes(t))log.push(t);
-  log.sort();
-  if(log.length>80)log.splice(0,log.length-80);
-  p.water.snooze=null;
+  logWater(p);
   await put(p);
   if($("waterDialog").open)$("waterDialog").close();
   render();
@@ -154,16 +154,23 @@ async function snoozeWater(id){
 async function undoWater(){
   const p=plants.find(x=>x.id===waterTarget);
   if(!p||!p.water)return;
-  const t=today();
-  const log=p.water.log||[];
-  const k=log.map((x,n)=>({x,n})).filter(o=>o.x<=t).pop();
-  if(!k){toast("Ingen vattning att ångra");return}
-  log.splice(k.n,1);
-  p.water.log=log;
+  /* The latest watering can come from the drop, from the quick log or from a documentation entry */
+  const last=waterDates(p).filter(x=>x<=today()).pop();
+  if(!last){toast("Ingen vattning att ångra");return}
+  const inLog=(p.water.log||[]).includes(last),docs=p.documents.filter(d=>d.watered&&d.date===last);
+  p.water.log=(p.water.log||[]).filter(x=>x!==last);
+  docs.forEach(d=>{d.watered=false});
+  p.documents=p.documents.filter(d=>!(docs.includes(d)&&isEmptyDoc(d)));
   await put(p);
   $("waterDialog").close();
   render();
-  toast("Senaste vattningen ångrades");
+  toast(`Vattningen ${dm(last)} är borttagen`,{label:"Ångra",run:()=>undoOn(p.id,q=>{
+    if(inLog&&q.water)q.water.log=[...new Set([...(q.water.log||[]),last])].sort();
+    docs.forEach(d=>{
+      const have=q.documents.find(x=>x.id===d.id);
+      if(have)have.watered=true;else q.documents.push(Object.assign({},d,{watered:true}));
+    });
+  },"Vattningen är tillbaka")});
 }
 function paintWaterDialog(){
   const p=plants.find(x=>x.id===waterTarget);
@@ -183,7 +190,7 @@ function paintWaterDialog(){
   }
   $("waterHist").textContent=hist;
   $("waterHist").style.display=hist?"":"none";
-  $("waterUndo").style.display=(p.water&&(p.water.log||[]).some(x=>x<=today()))?"":"none";
+  $("waterUndo").style.display=ds.length?"":"none";
   updateWaterPreview();
 }
 function updateWaterPreview(){
@@ -242,6 +249,8 @@ async function saveWater(){
   w.every=every;
   w.season=$("waterSeason").checked;
   w.log=w.log||[];
+  const later=p.documents.find(x=>x.watered&&x.date>d&&x.date<=t);
+  if(had&&d<prevLast&&later){toast(`Under Dokumentation står det att den vattnades ${dm(later.date)}. Ändra där först.`);return}
   if(d!==prevLast){
     w.log=w.log.filter(x=>x<=d);
     if(!w.log.includes(d))w.log.push(d);

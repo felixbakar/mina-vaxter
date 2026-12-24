@@ -246,3 +246,12 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
   .ql-btn{gap:7px;padding:0 11px;font-size:15px}
   .tab{font-size:14px;padding:0 4px;gap:5px}
 }
+
+/* ── Launch: the leaf in the header is drawn, filled and then opens its slits ── */
+@media(prefers-reduced-motion:no-preference){
+  .intro .top-row>.leafmark path{stroke-dasharray:330;animation:draw .8s ease-out both}
+  .intro .top-row>.leafmark>path[fill=currentColor]{stroke:currentColor;stroke-width:3;stroke-linejoin:round;animation:draw .8s ease-out both,fill-in .4s ease-out .55s both}
+  .intro .top-row>.leafmark g path{animation-duration:.6s;animation-delay:.9s}
+}
+@keyframes draw{from{stroke-dashoffset:330}to{stroke-dashoffset:0}}
+@keyframes fill-in{from{fill-opacity:0}to{fill-opacity:1}}

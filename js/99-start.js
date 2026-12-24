@@ -31,6 +31,9 @@ document.querySelectorAll("dialog").forEach(d=>{
     const h0=parseHash();
     activeGroup=h0.group;
     view=normView(h0.view);
+    /* The leaf in the header is drawn once per launch, see the end of plus.css */
+    document.documentElement.classList.add("intro");
+    setTimeout(()=>document.documentElement.classList.remove("intro"),1700);
     render();
     window.addEventListener("hashchange",syncView);
     /* Defer cleanup until the first view has been rendered */

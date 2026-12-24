@@ -93,7 +93,7 @@ test("search also finds notes and shows them",async p=>{
   await p.fill("#plantSearch","albo");ok((await text(p,".tile-sub")).includes("6 bilder"),"a name match must keep the normal text");
 });
 test("long reminder lists collapse",async p=>{
-  const s=seed();for(let i=0;i<8;i++)s.plants.push({id:"x"+i,name:"Extra "+i,createdAt:iso(-30),group:"monstera",photos:[],documents:[],remind:false,feed:{every:10,since:iso(-30)}});
+  const s=seed();for(let i=0;i<8;i++)s.plants.push({id:"x"+i,name:"Extra "+i,createdAt:iso(-30),group:"monstera",photos:[],documents:[],remind:false,cutting:{startDate:iso(-20),medium:"Vatten",logs:[]}});
   await load(p,s);
   eq(await p.$$eval(".due-row",e=>e.length),3);
   await p.click(".due-more");eq(await p.$$eval(".due-row",e=>e.length),11);
@@ -103,6 +103,20 @@ test("overdue photos share one reminder that can be expanded",async p=>{
   await load(p);ok((await text(p,".due")).includes("2 växter behöver ny bild"),await text(p,".due"));
   await p.click(".due-row >> text=En i taget");eq(await p.$$eval(".due-row strong",e=>e.filter(x=>/^Ny bild för/.test(x.textContent)).length),2);
   await p.click(".due-row >> text=Dölj");eq(await p.$$eval(".due-row strong",e=>e.filter(x=>/^Ny bild för/.test(x.textContent)).length),0);
+});
+test("everything due is watered or fed with one tap, and can be undone",async p=>{
+  const s=seed();s.plants.filter(x=>x.group==="other").forEach(x=>{x.water.log=[iso(-40)];x.feed={every:7,since:iso(-30),snooze:null};x.remind=false});
+  await load(p,s);await p.evaluate(()=>setGroup("other"));
+  const state=()=>p.evaluate(()=>["hoya","ros"].map(id=>{const q=plants.find(x=>x.id===id);return [waterInfo(q).empty,!!feedDue(q),q.documents.length,q.water.log.length]}));
+  const start=await state();eq(start,[[true,true,0,1],[true,true,0,1]]);
+  eq(await p.$$eval(".due-row strong",e=>e.map(x=>x.textContent)),["2 växter behöver vatten","2 växter behöver näring","Dags för backup"]);await shot(p,"hem-grupperade");
+  await p.click(".due-row.water >> text=En i taget");eq(await p.$$eval(".due-row.water",e=>e.length),3);
+  await p.click(".due-row.water >> text=Dölj");await p.click("text=Alla vattnade");await p.waitForFunction(()=>!document.querySelector(".due-row.water"));
+  eq(await state(),[[false,true,0,2],[false,true,0,2]]);
+  await p.click("#toast button");await p.waitForSelector(".due-row.water");eq(await state(),start);
+  await p.click("text=Alla gödslade");await p.waitForFunction(()=>!document.querySelector(".due-row.feed"));
+  eq(await state(),[[true,false,1,1],[true,false,1,1]]);
+  await p.click("#toast button");await p.waitForSelector(".due-row.feed");eq(await state(),start);
 });
 /* ── Care ── */
 test("quick log records and undoes",async p=>{
@@ -115,6 +129,16 @@ test("quick log records and undoes",async p=>{
   await p.click(".ql-btn >> text=Gödslad");await p.click(".ql-btn >> text=Vattnad");
   await p.waitForFunction(()=>!document.querySelector(".ql-btn.on"));
   eq(await p.evaluate(()=>plants.find(x=>x.id==="albo1").documents.length),4);
+});
+test("undoing the latest watering finds it wherever it was logged",async p=>{
+  await load(p);await p.evaluate(()=>go("hoya"));await p.click(".ql-btn >> text=Vattnad");await p.waitForSelector(".ql-btn.on");
+  const s=()=>p.evaluate(()=>{const q=currentPlant();return [waterDates(q),q.documents.length]});
+  eq(await s(),[[iso(-30),iso(0)],1]);
+  await p.evaluate(()=>openWaterDialog("hoya"));await p.click("#waterUndo");await p.waitForFunction(()=>!$("waterDialog").open);
+  eq(await s(),[[iso(-30)],0],"the older watering must stay");
+  await p.click("#toast button");await p.waitForFunction(()=>currentPlant().documents.length===1);eq(await s(),[[iso(-30),iso(0)],1]);
+  await p.evaluate(()=>openWaterDialog("hoya"));await p.fill("#waterLast",iso(-3));await p.click("#waterSave");
+  ok((await toastText(p)).startsWith("Under Dokumentation"),await toastText(p));eq(await s(),[[iso(-30),iso(0)],1]);
 });
 test("quick-logged watering refills the drop",async p=>{
   await load(p);await p.evaluate(()=>go("hoya"));
@@ -394,6 +418,14 @@ test("delete, restore and family links",async p=>{
   await p.click("#trashList .due-btn");await p.waitForFunction(()=>plants.length===6);
   eq(await p.evaluate(()=>parentOf(plants.find(x=>x.id==="thai")).id),"albo1","family link must be preserved");
 });
+test("a cutting keeps its parent while the parent is in the trash",async p=>{
+  await load(p);await p.evaluate(async()=>{const a=plants.find(x=>x.id==="albo1");a.trashedAt=today();await put(a);await loadPlants();go("thai");openCuttingDialog("thai")});
+  ok((await p.$eval("#cutParent",e=>e.selectedOptions[0].textContent)).includes("i papperskorgen"),"parent not shown");
+  await p.fill("#cutStart",iso(3));await p.click("#cutSave");eq(await toastText(p),"Datumet kan inte ligga i framtiden");
+  await p.fill("#cutStart",iso(-21));await p.click("#cutSave");await p.waitForFunction(()=>!$("cuttingDialog").open);
+  await p.evaluate(()=>trashRestore("albo1"));
+  eq(await p.evaluate(()=>[parentOf(plants.find(x=>x.id==="thai")).name,plants.find(x=>x.id==="thai").cutting.startDate]),["Albo #1",iso(-21)]);
+});
 test("trash is emptied after 30 days",async p=>{
   const s=seed();s.plants[0].trashedAt=iso(-31);s.plants[1].parentId="albo1";s.plants[2].trashedAt=iso(-29);
   await load(p,s);await p.reload();await p.waitForFunction(()=>trash.length===1);
@@ -588,11 +620,37 @@ test("logging care does not rewrite images",async p=>{
   eq(n,0);
 });
 test("a new day is shown without a reload",async p=>{
-  await load(p);await p.evaluate(()=>togglePhotoDue());
+  await load(p);await p.evaluate(()=>toggleOpen("due_photo"));
   await p.evaluate(()=>{const o=today;const d=plusDays(o(),3);window.today=today=()=>d;return refreshIfOld()});
   ok((await text(p,"#app")).includes("23 dagar gammal"),"stale day shown");
 });
+test("the backup time is shown for the right day after midnight",async p=>{
+  await p.evaluate(()=>{setLastBackup(new Date(2026,11,24,0,30).toISOString());openBackupDialog()});
+  eq(await text(p,"#lastBackupText"),"24 december 2026 kl. 00:30");
+  await p.evaluate(()=>{setLastBackup("skräp");updateBackupText()});eq(await text(p,"#lastBackupText"),"Ingen backup gjord ännu");
+},{ctx:{timezoneId:"Europe/Stockholm"}});
 /* ── Photos ── */
+test("a photo can be turned and moved to another plant",async p=>{
+  await load(p);await p.evaluate(()=>{go("albo1");editPhoto("albo1","a3")});
+  const size=id=>p.evaluate(async id=>{const b=await createImageBitmap(await imageBlob(id));return [b.width,b.height]},id);
+  eq(await p.$eval("#photoPlant",e=>[e.value,e.options.length,e.querySelectorAll("optgroup").length]),["albo1",6,2]);
+  for(let i=1;i<=3;i++){await p.click("#turnPhoto");await p.waitForFunction(i=>turns===i&&!$("turnPhoto").disabled,i)}
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"dialog-bild-flytta.png")});
+  await p.selectOption("#photoPlant","del");await p.click("#savePhoto");await p.waitForSelector("#toast.action");
+  const s=()=>p.evaluate(()=>["albo1","del"].map(id=>plants.find(x=>x.id===id).photos.filter(x=>x.id==="a3").map(x=>[x.date,x.newLeaf,x.note]).flat()));
+  eq(await s(),[[],[iso(-128),true,"Första fenestreringen"]]);eq(await size("a3"),[750,600]);
+  await p.evaluate(()=>loadPlants());eq((await s())[0],[],"not stored");
+  await p.click("#toast button");await p.waitForFunction(()=>plants.find(x=>x.id==="albo1").photos.some(x=>x.id==="a3"));eq((await s())[1],[]);
+  await p.evaluate(()=>{render();openPhotoDialog("albo1")});eq(await p.evaluate(()=>[$("turnPhoto").hidden,$("photoPlantRow").hidden]),[true,true]);
+  await p.setInputFiles("#photoFile",{name:"a.jpg",mimeType:"image/jpeg",buffer:await jpegWithDate(p,"2026-03-05")});
+  await p.waitForFunction(()=>$("photoDate").value==="2026-03-05");await p.click("#turnPhoto");await p.waitForFunction(()=>turns===1&&!$("turnPhoto").disabled);
+  await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);
+  const id=await p.evaluate(()=>currentPlant().photos.find(x=>x.date==="2026-03-05").id);eq(await size(id),[400,300]);
+});
+test("the launch animation runs once and leaves the leaf fully drawn",async p=>{
+  await p.waitForFunction(()=>!document.documentElement.classList.contains("intro"));
+  eq(await p.$eval(".leafmark path",e=>[getComputedStyle(e).animationName,getComputedStyle(e).strokeDasharray]),["none","none"]);
+});
 const jpegWithDate=async(p,day)=>{
   const b=Buffer.from(await p.evaluate(async()=>{const c=document.createElement("canvas");c.width=300;c.height=400;const x=c.getContext("2d");x.fillStyle="#2f7a4f";x.fillRect(0,0,300,400);return c.toDataURL("image/jpeg").split(",")[1]}),"base64");
   if(!day)return b;

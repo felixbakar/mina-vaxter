@@ -28,7 +28,7 @@ function hideInstall(){lsSet(INSTALL_KEY,"1");render()}
 function backupRowHtml(){
   const n=plants.reduce((s,p)=>s+(p.photos||[]).length,0);
   if(n<3)return "";
-  const last=getLastBackup(),days=last?daysBetween(last.slice(0,10),today()):null;
+  const last=getLastBackup(),days=last?daysBetween(localDay(new Date(last)),today()):null;
   if(days!==null&&days<BACKUP_EVERY)return "";
   const s=lsGet(BACKUP_SNOOZE);
   if(s&&s>today())return "";

@@ -16,6 +16,20 @@ function render(){
 
 /* ───────── Weekly reminder: new photo after 7 days ───────── */
 const REMIND_DAYS=7,DUE_SHOWN=3;
+/* Two or more reminders of the same kind share one row, which can be opened to handle them one at a time */
+const DUE_GROUPS={
+  water:{title:"växter behöver vatten",button:"Alla vattnade",run:"careAllDue('water')",row:x=>waterDueRow(x.p,x.i)},
+  feed:{title:"växter behöver näring",button:"Alla gödslade",run:"careAllDue('feed')",row:x=>feedDueRow(x.p,x.i)},
+  photo:{title:"växter behöver ny bild",button:"Fotorunda",run:"startRound()",row:x=>dueRow(x.p,x.i)}
+};
+function groupedDue(kind,list){
+  const g=DUE_GROUPS[kind],open=!!ui.open["due_"+kind];
+  if(list.length<2)return list.map(g.row);
+  const more=list.length-3,mix=kind==="feed"&&dose?`. Blanda ${doseText()}`:"";
+  return [`<div class="due-row ${kind}"><div><strong>${list.length} ${g.title}</strong><span>${escapeHtml(list.slice(0,3).map(x=>x.p.name).join(", "))}${more>0?` och ${more} till`:""}${mix}</span></div>
+    <div class="due-btns"><button class="due-btn" onclick="${g.run}">${g.button}</button><button class="due-btn ghost" onclick="toggleOpen('due_${kind}')">${open?"Dölj":"En i taget"}</button></div></div>`,
+    ...(open?list.map(g.row):[])];
+}
 function toggleDue(){ui.open.due=!ui.open.due;render()}
 function reminderInfo(p){
   if(p.remind===false||isSold(p))return null;
@@ -86,12 +100,13 @@ function renderHome(root){
   const wdue=mine.map(p=>({p,i:waterDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
   const fdue=mine.map(p=>({p,i:feedDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
   const idue=mine.flatMap(p=>issuesDue(p).map(i=>({p,i})));
-  const dueRows=[...idue.map(x=>issueDueRow(x.p,x.i)),...wdue.map(x=>waterDueRow(x.p,x.i)),...rdue.map(x=>rootDueRow(x.p,x.i)),...fdue.map(x=>feedDueRow(x.p,x.i)),...(due.length>1?[photoDueRow(due)]:[]),...(due.length<2||ui.open.photoDue?due.map(x=>dueRow(x.p,x.i)):[])];
+  const dueRows=[...idue.map(x=>issueDueRow(x.p,x.i)),...groupedDue("water",wdue),...rdue.map(x=>rootDueRow(x.p,x.i)),...groupedDue("feed",fdue),...groupedDue("photo",due)];
   const backupRow=backupRowHtml();
   if(backupRow)dueRows.push(backupRow);
   /* Collapse long reminder lists so that the collection is not pushed far down. A single extra row is shown instead of hidden. */
-  const few=ui.open.due||ui.open.photoDue||dueRows.length<=DUE_SHOWN+1?dueRows:dueRows.slice(0,DUE_SHOWN);
-  const moreDue=dueRows.length>DUE_SHOWN+1&&!ui.open.photoDue?`<button class="link-btn due-more" onclick="toggleDue()">${ui.open.due?"Visa färre":`Visa alla ${dueRows.length} påminnelser`}</button>`:"";
+  const opened=Object.keys(DUE_GROUPS).some(k=>ui.open["due_"+k]);
+  const few=ui.open.due||opened||dueRows.length<=DUE_SHOWN+1?dueRows:dueRows.slice(0,DUE_SHOWN);
+  const moreDue=dueRows.length>DUE_SHOWN+1&&!opened?`<button class="link-btn due-more" onclick="toggleDue()">${ui.open.due?"Visa färre":`Visa alla ${dueRows.length} påminnelser`}</button>`:"";
   const dueHtml=dueRows.length?`<section class="due" aria-label="Påminnelser">${few.join("")}${moreDue}</section>`:"";
   const body=mine.length
     ? `${toolsHtml(mine)}<div id="gridWrap">${gridHtml(mine)}</div>`

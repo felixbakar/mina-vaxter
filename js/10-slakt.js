@@ -62,7 +62,7 @@ function removeCutLog(i){
   renderCutLogs();
 }
 function addCutLog(){
-  const date=$("cutLogDate").value||today();
+  const date=pastDate($("cutLogDate").value);
   const raw=$("cutLogRoots").value;
   if(raw===""){toast("Fyll i antal rötter");return}
   const roots=Math.max(0,Math.min(99,Math.round(Number(raw))));
@@ -81,7 +81,11 @@ function openCuttingDialog(id,startTracking=false){
   banned.add(id);
   const options=plants.filter(x=>!banned.has(x.id)&&groupOf(x)===groupOf(p));
   $("cutParent").innerHTML='<option value="">Ingen / okänd</option>'+options.map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join("");
-  $("cutParent").value=options.some(x=>x.id===p.parentId)?p.parentId:"";
+  /* Keep the link to a parent that is in the trash, so that it still applies if the parent is restored */
+  const gone=trash.find(x=>x.id===p.parentId);
+  if(gone)$("cutParent").add(new Option(`${gone.name} (i papperskorgen)`,gone.id));
+  $("cutParent").value=gone||options.some(x=>x.id===p.parentId)?p.parentId:"";
+  ["cutStart","cutFirst","cutPotted","cutLogDate"].forEach(k=>{$(k).max=today()});
   $("cutTrack").checked=!!c||startTracking;
   $("cutStart").value=c?c.startDate:today();
   $("cutMedium").value=c&&c.medium?c.medium:"Vatten";
@@ -103,6 +107,7 @@ async function saveCutting(){
     const potted=$("cutPotted").value||"";
     if(potted&&potted<start){toast("Planteringsdatumet kan inte vara före startdatumet");return}
     const first=$("cutFirst").value||"";
+    if([start,potted,first].some(x=>x>today())){toast("Datumet kan inte ligga i framtiden");return}
     if(first&&first<start){toast("Rötterna kan inte synas före startdatumet");return}
     p.cutting={startDate:start,medium:$("cutMedium").value,pottedDate:potted||null,firstRoots:first||null,rootsSnooze:(p.cutting&&p.cutting.rootsSnooze)||null,logs:cutDraftLogs};
   }else if(p.cutting){

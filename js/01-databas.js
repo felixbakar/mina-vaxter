@@ -14,11 +14,11 @@ let selectedFile = null;
 
 const $ = id => document.getElementById(id);
 
-function today(){
-  const d = new Date();
-  const offset = d.getTimezoneOffset();
-  return new Date(d.getTime() - offset*60000).toISOString().slice(0,10);
+/* The calendar day in the local time zone. toISOString alone gives yesterday's date shortly after midnight. */
+function localDay(d){
+  return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
 }
+function today(){return localDay(new Date())}
 function formatDate(value){
   if(!value) return "";
   const [y,m,d] = value.split("-");
@@ -105,18 +105,21 @@ function blobToDataUrl(blob){
     r.readAsDataURL(blob);
   });
 }
-/* Scales an image down and resolves with a JPEG blob */
-function resizeImage(file,maxSide=PHOTO_SIDE,quality=.88){
+/* Scales an image down, optionally turns it clockwise in steps of 90 degrees, and resolves with a JPEG blob */
+function resizeImage(file,maxSide=PHOTO_SIDE,quality=.88,turns=0){
   return new Promise((resolve,reject)=>{
     const url=URL.createObjectURL(file),img=new Image();
     const done=()=>URL.revokeObjectURL(url);
     img.onload=()=>{
       try{
         const scale=Math.min(1,maxSide/Math.max(img.width,img.height));
-        const c=document.createElement("canvas");
-        c.width=Math.max(1,Math.round(img.width*scale));
-        c.height=Math.max(1,Math.round(img.height*scale));
-        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        const c=document.createElement("canvas"),ctx=c.getContext("2d");
+        const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
+        c.width=turns%2?h:w;
+        c.height=turns%2?w:h;
+        ctx.translate(c.width/2,c.height/2);
+        ctx.rotate(turns*Math.PI/2);
+        ctx.drawImage(img,-w/2,-h/2,w,h);
         c.toBlob(b=>{done();c.width=c.height=0;b?resolve(b):reject(new Error("Image could not be encoded"))},"image/jpeg",quality);
       }catch(e){done();reject(e)}
     };
@@ -182,6 +185,13 @@ function put(plant,keepTime=false){
 function metaGet(key){return withTx(META,"readonly",tx=>tx.objectStore(META).get(key))}
 function metaPut(key,value){
   return queueSave(()=>withTx(META,"readwrite",tx=>{value===null?tx.objectStore(META).delete(key):tx.objectStore(META).put(value,key)}));
+}
+/* Writes several plants in one transaction, for changes that must never be half done.
+   Only for plants whose images are already stored. */
+function putTogether(list){
+  const now=new Date().toISOString();
+  list.forEach(p=>{p.updatedAt=now});
+  return queueSave(()=>withTx(STORE,"readwrite",tx=>{list.forEach(p=>tx.objectStore(STORE).put(plantRecord(p,new Set(),new Set())))}));
 }
 function queueSave(run){
   const job=saveChain.then(run);

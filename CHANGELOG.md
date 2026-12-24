@@ -2,6 +2,18 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 2.14.0 – 2026-12-24
+
+- **One tap for everything that is due**: two or more watering or feeding reminders share a row with "Alla vattnade" or "Alla gödslade", which can be undone. "En i taget" opens the list. `js/04-hem.js`, `js/13-skotsel.js`
+- **Turn a photo** ("Rotera bilden") and **move it to another plant** ("Hör till") in the photo dialog. Both plants are written in one transaction. `js/02-bilder.js`, `js/01-databas.js`
+- The leaf in the header is drawn when the app starts. Turned off when the device is set to reduce motion. `css/plus.css`
+- Fixed: undoing the latest watering removed an older one if the latest had been logged under "Skötsel" or in the documentation. `js/09-vattning.js`
+- Fixed: setting "Senast vattnad" to a day before a documented watering appeared to work but had no effect. The app now says where to change it.
+- Fixed: a backup made between midnight and 01:00 (02:00 in summer) was shown with yesterday's date. `js/11-backup.js`
+- Fixed: editing a cutting while its parent was in the trash removed the link to the parent. `js/10-slakt.js`
+- Fixed: cuttings accepted dates in the future.
+- The watering log keeps 400 entries per plant instead of 80, so that the year in review counts every watering.
+
 ## 2.13.0 – 2026-12-24
 
 - **Search in notes**: the search field also finds text in photo notes, documentation, plant cards and problems, and shows the matching note. `js/04-hem.js`

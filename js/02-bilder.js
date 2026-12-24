@@ -236,6 +236,7 @@ function openPhotoDialog(id,isRoot=false){
   $("newLeaf").checked=false;
   $("newLeafPending").checked=false;
   $("rootPhoto").checked=!!isRoot;
+  $("photoPlantRow").hidden=true;
   $("photoNote").value="";
   $("photoDialogTitle").textContent=isRoot ? "Ny rotbild" : "Ny bild";
   $("savePhoto").textContent="Lägg till bild";
@@ -261,9 +262,14 @@ function editPhoto(plantId,photoId){
   $("newLeafPending").checked=!!photo.newLeafPending;
   $("rootPhoto").checked=!!photo.rootPhoto;
   $("photoNote").value=photo.note||"";
+  $("photoPlant").innerHTML=Object.keys(GROUPS).map(g=>`<optgroup label="${GROUPS[g].name}">${plants.filter(x=>groupOf(x)===g).map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join("")}</optgroup>`).join("");
+  $("photoPlant").value=plantId;
+  $("photoPlantRow").hidden=plants.length<2;
+  setTurnSource(null);
   clearPhoto($("preview"));
   showPhoto($("preview"),photo.id);
   $("preview").style.display="block";
+  $("turnPhoto").hidden=false;
   $("photoDialogTitle").textContent=photo.rootPhoto ? "Redigera rotbild" : "Redigera bild";
   $("savePhoto").textContent="Spara";
   setPhotoHint("Välj en ny bild bara om du vill byta ut den här.");
@@ -281,6 +287,26 @@ function resetDeletePhotoBtn(display){
   b.textContent="Ta bort bild";
 }
 let previewUrl=null;
+/* Turning always starts from the original, so that repeated taps do not reduce the quality */
+let turnSource=null,turns=0;
+function setTurnSource(file){turnSource=file;turns=0}
+async function turnPhoto(){
+  const btn=$("turnPhoto"),id=editingPhotoId;
+  if(btn.disabled)return;
+  btn.disabled=true;
+  try{
+    if(!turnSource&&id)turnSource=await imageBlob(id);
+    const src=turnSource;
+    if(!src)return;
+    const turned=await resizeImage(src,PHOTO_SIDE,.92,(turns+1)%4);
+    if(turnSource!==src||!$("photoDialog").open)return;
+    turns=(turns+1)%4;
+    selectedFile=turned;
+    showPreview(turned);
+  }catch(e){toast("Kunde inte rotera bilden")}
+  finally{btn.disabled=false}
+}
+$("turnPhoto").onclick=turnPhoto;
 function showPreview(file){
   const pv=$("preview");
   if(previewUrl)URL.revokeObjectURL(previewUrl);
@@ -288,8 +314,11 @@ function showPreview(file){
   clearPhoto(pv);
   pv.src=previewUrl;
   pv.style.display="block";
+  $("turnPhoto").hidden=false;
 }
 function hidePreview(){
+  setTurnSource(null);
+  $("turnPhoto").hidden=true;
   if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
   clearPhoto($("preview"));
   $("preview").style.display="none";
@@ -317,11 +346,12 @@ $("photoFile").addEventListener("change",async e=>{
   }
   selectedMany=[];
   selectedFile=files[0];
+  setTurnSource(selectedFile);
   showPreview(selectedFile);
   if(editingPhotoId)return;
   $("savePhoto").textContent="Lägg till bild";
   const file=selectedFile,day=await photoTakenDate(file);
-  if(selectedFile!==file)return;
+  if(turnSource!==file)return;
   if(day)$("photoDate").value=day;
   setPhotoHint(day?`Bilden togs ${formatDate(day)}.`:"Bilden saknar datum, så dagens datum används. Ändra om det är fel.");
 });
@@ -340,7 +370,9 @@ async function savePhoto(){
       if(file)photo.data=await resizeImage(file);
       Object.assign(photo,fields,{date:pastDate($("photoDate").value)});
       await put(plant);
+      const to=plants.find(x=>x.id===$("photoPlant").value);
       closePhotoDialog();
+      if(to&&to!==plant){await movePhoto(editing,plant.id,to.id);return}
       render();
       toast("Bilden uppdaterades");
       return;
@@ -359,6 +391,18 @@ async function savePhoto(){
     btn.disabled=false;
     if($("photoDialog").open)btn.textContent=label;
   }
+}
+/* Moves a photo to another plant. Both plants are written together, so the photo can neither be lost nor doubled. */
+async function movePhoto(photoId,fromId,toId,back=false){
+  const from=plants.find(x=>x.id===fromId),to=plants.find(x=>x.id===toId),photo=from&&from.photos.find(x=>x.id===photoId);
+  if(!photo||!to)return;
+  from.photos=from.photos.filter(x=>x!==photo);
+  to.photos.push(photo);
+  delete ui.sel[fromId];
+  await putTogether([from,to]);
+  render();
+  if(back){toast("Bilden är tillbaka");return}
+  toast(`Bilden flyttades till ${to.name}`,{label:"Ångra",run:()=>movePhoto(photoId,toId,fromId,true)});
 }
 /* Saves several photos one at a time. If one fails, the photos already saved are kept. */
 async function saveMany(plant,files,fields,btn){

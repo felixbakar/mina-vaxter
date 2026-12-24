@@ -22,6 +22,7 @@ function emptyDoc(date){
   return {id:uid(),date,height:"",leaves:"",shoots:"",largestLeaf:"",ppfd:"",humidity:"",temperature:"",
     watered:false,fertilized:false,repotted:false,pruned:false,note:""};
 }
+function isEmptyDoc(d){return !d.damagePhoto&&!d.note&&!DOC_NUMBERS.some(k=>d[k])&&!CARE.some(c=>d[c.key])}
 /* Most recent date an action was performed. Watering also takes the drop's own log into account. */
 function lastCare(p,key){
   const t=today();
@@ -47,6 +48,38 @@ async function quickLog(id,key){
   render();
   const label=CARE.find(c=>c.key===key).label;
   toast(on?`${label} idag, loggat`:`${label} idag är ångrat`);
+}
+
+/* Logs watering or feeding for every plant that needs it right now */
+async function careAllDue(kind){
+  const list=scope().filter(p=>!isSold(p)&&(kind==="water"?waterDue(p):feedDue(p))),undo=[];
+  if(!list.length)return;
+  for(const p of list){
+    const old=p[kind].snooze||null;
+    if(kind==="water"){logWater(p);undo.push(q=>{if(q.water){q.water.log=q.water.log.filter(x=>x!==today());q.water.snooze=old}})}
+    else{
+      const had=quickDoc(p),d=had||Object.assign(emptyDoc(today()),{quick:true});
+      if(!had)p.documents.push(d);
+      d.fertilized=true;
+      p.feed.snooze=null;
+      undo.push(q=>{
+        const x=q.documents.find(y=>y.id===d.id);
+        if(x)x.fertilized=false;
+        q.documents=q.documents.filter(y=>y!==x||!isEmptyDoc(y));
+        if(q.feed)q.feed.snooze=old;
+      });
+    }
+    await put(p);
+  }
+  render();
+  toast(`${plural(list.length,"växt","växter")} ${kind==="water"?"vattnade":"gödslade"}`,{label:"Ångra",run:async()=>{
+    for(let i=0;i<list.length;i++){
+      const q=plants.find(x=>x.id===list[i].id);
+      if(q){undo[i](q);await put(q)}
+    }
+    render();
+    toast("Loggningen är ångrad");
+  }});
 }
 
 /* Feeding: one interval per plant, available in both collections */

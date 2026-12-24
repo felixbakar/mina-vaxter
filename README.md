@@ -38,7 +38,7 @@ The scripts are classic scripts that share the global scope and are loaded in nu
 
 1. Edit the code. New files in `js/` or `css/` must also be added to `index.html` and to the `FILES` list in `sw.js`.
 2. Bump the number in `version.js`. Otherwise installed clients never receive the update.
-3. Run `node tester/kor.js`. GitHub runs the same tests in Chromium and WebKit (the engine used on iPhone) after every push.
+3. Run `node tester/kor.js`, and `node tester/monkey.js` for random taps. GitHub runs the same tests in Chromium and WebKit (the engine used on iPhone) after every push.
 4. Describe the change at the top of [CHANGELOG.md](CHANGELOG.md).
 5. Push to `main`. The app picks up the new version the next time it is opened with a network connection.
 

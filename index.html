@@ -67,6 +67,7 @@
     </label>
     <button type="button" class="compare-btn" id="openCameraBtn" style="width:100%;margin-top:10px">📷 Ta bild med spöke-överlägg</button>
     <img id="preview" class="preview" alt="Förhandsvisning">
+    <button type="button" class="link-btn" id="turnPhoto" hidden>Rotera bilden</button>
     <label for="photoDate">Datum</label>
     <input id="photoDate" type="date">
 
@@ -85,6 +86,10 @@
 
     <label for="photoNote">Anteckning (valfritt)</label>
     <input id="photoNote" type="text" maxlength="180" placeholder="T.ex. första dagen synligt">
+    <div id="photoPlantRow" hidden>
+      <label for="photoPlant">Hör till</label>
+      <select id="photoPlant"></select>
+    </div>
 
     <div class="modal-actions">
       <button class="secondary danger" id="deletePhotoBtn" style="display:none">Ta bort bild</button>

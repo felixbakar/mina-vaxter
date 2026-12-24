@@ -134,6 +134,7 @@ function takeShot(){
     selectedMany=[];
     $("photoFile").value="";
     if(!editingPhotoId){$("photoDate").value=today();$("savePhoto").textContent="Lägg till bild"}
+    setTurnSource(file);
     showPreview(file);
     setPhotoHint("Bilden är tagen idag.");
     toast("Bilden är tagen. Tryck på spara för att lägga till den.");
