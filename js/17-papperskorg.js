@@ -12,11 +12,11 @@ function renderTrash(){
   $("trashList").innerHTML=trash.length
     ?trash.slice().sort((a,b)=>b.trashedAt.localeCompare(a.trashedAt)).map(p=>{
       const left=TRASH_DAYS-daysBetween(p.trashedAt,today());
-      return `<li class="sold-row"><div><b>${escapeHtml(p.name)}</b><span>${GROUPS[groupOf(p)].name} · ${plural((p.photos||[]).length,"bild","bilder")} · raderas om ${plural(left,"dag","dagar")}</span>
+      return `<li class="sold-row"><div><b>${escapeHtml(p.name)}</b><span>${GROUPS[groupOf(p)].name}, ${plural((p.photos||[]).length,"bild","bilder")}. Raderas om ${plural(left,"dag","dagar")}</span>
         <button class="link-btn danger" onclick="trashErase('${p.id}')">Radera nu</button></div><button class="due-btn" onclick="trashRestore('${p.id}')">Återställ</button></li>`;
     }).join("")
     :'<li class="tree-note">Papperskorgen är tom.</li>';
-  $("openTrash").textContent=trash.length?`Papperskorg (${trash.length})`:"Papperskorg";
+  $("trashCount").textContent=trash.length?`${plural(trash.length,"växt","växter")} kan återställas`:"Tom";
 }
 async function trashRestore(id){
   const p=trash.find(x=>x.id===id);

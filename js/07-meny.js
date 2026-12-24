@@ -115,7 +115,7 @@ function openDocPhoto(plantId,docId){
   const d=p&&(p.documents||[]).find(x=>x.id===docId);
   if(!d||!d.damagePhoto)return;
   stopPlay();
-  openLightbox(d.id,formatDate(d.date)+" · Skadat blad");
+  openLightbox(d.id,`Skadat blad, ${formatDate(d.date)}`);
 }
 let docFile=null,docPhotoRemoved=false;
 let docPreviewUrl=null;

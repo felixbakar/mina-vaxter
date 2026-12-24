@@ -80,7 +80,8 @@ function openIssueDialog(plantId,issueId=null){
   if(!p||(issueId&&!i))return;
   const v=i?i.i:{type:ISSUE_TYPES[0],since:today(),every:ISSUE_EVERY,note:""};
   issueTarget={plantId,issueId};
-  $("issueTitle").textContent=p.name;
+  sheetFor("issueDialog",p);
+  $("issueTitle").textContent=i?"Ändra problem":"Nytt problem";
   const types=ISSUE_TYPES.includes(v.type)?ISSUE_TYPES:[...ISSUE_TYPES,v.type];
   $("issueType").innerHTML=types.map(t=>`<option${t===v.type?" selected":""}>${escapeHtml(t)}</option>`).join("");
   $("issueSince").max=today();

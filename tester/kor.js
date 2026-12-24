@@ -785,6 +785,22 @@ test("image viewer: browse, zoom and close",async p=>{
   await p.waitForTimeout(400);await p.mouse.dblclick(x,y);await p.waitForFunction(()=>lbZoom.s===2.5);
   await p.keyboard.press("Escape");eq(await p.evaluate(()=>$("lightbox").classList.contains("show")),false);
 });
+test("the photo in the viewer follows the finger, and pulling down closes it",async p=>{
+  await load(p);await p.evaluate(()=>go("albo1"));await p.click("#heroImg");await p.waitForFunction(()=>$("lightboxImg").naturalWidth>100);
+  const state=()=>p.evaluate(()=>[lightboxPhotoId,document.querySelectorAll(".lb-side").length,$("lightboxImg").style.transform,$("lightbox").classList.contains("show")]);
+  const [last]=await state(),drag=async(dx,dy)=>{await p.mouse.move(200,300);await p.mouse.down();await p.mouse.move(200+dx/2,300+dy/2,{steps:3});await p.mouse.move(200+dx,300+dy,{steps:3})};
+  const calm=()=>p.waitForFunction(()=>!lbDrag.settle&&!document.querySelector(".lb-side"));
+  await drag(90,0);const mid=await state();eq(mid.slice(1,3),[1,"translateX(90px)"],"the next photo must be beside the current one");
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"drag.png")});
+  await p.mouse.up();const [previous]=await state();ok(previous!==last,"the photo must change as soon as the finger is lifted");
+  await calm();eq(await p.evaluate(()=>$("lightboxImg").dataset.pid),previous);eq((await state()).slice(1,3),[0,""]);
+  await drag(30,0);await p.mouse.up();await calm();eq((await state())[0],previous,"a short pull must not change photo");
+  await drag(-90,0);await p.mouse.up();eq((await state())[0],last);await drag(-120,0);eq((await state())[1],0,"there is no photo after the last one");
+  ok(/translateX\(-3\d/.test((await state())[2]),"the photo must resist at the end");await p.mouse.up();await calm();eq((await state())[0],last);
+  await drag(0,60);ok((await state())[2].includes("translateY(60px)"));await p.mouse.up();await calm();eq((await state()).slice(2),["",true],"a short pull down must not close");
+  await drag(0,140);await p.mouse.up();eq((await state())[3],false,"pulling down must close the viewer");
+  eq(await p.evaluate(()=>$("lightbox").style.getPropertyValue("--dim")),"");
+});
 test("two-finger pinch, including outside the image",async(p,c)=>{
   await load(p);await p.evaluate(()=>go("albo1"));await p.evaluate(()=>openHeroLightbox());await p.waitForFunction(()=>$("lightboxImg").naturalWidth>100);
   const cdp=await c.newCDPSession(p),t=(type,pts)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:pts.map((q,id)=>({x:q[0],y:q[1],id}))});

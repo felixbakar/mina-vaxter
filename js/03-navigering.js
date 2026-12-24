@@ -158,9 +158,6 @@ function groupSwitchHtml(){
   const icon=to==="other"?ICONS.pot:leafmark();
   return `<button class="gswitch" onclick="setGroup('${to}')" aria-label="Byt till ${GROUPS[to].name}" title="${GROUPS[to].name}">${icon}</button>`;
 }
-function topRowHtml(){
-  return `<div class="top-row">${groupMark()}${groupSwitchHtml()}</div>`;
-}
 /* Page header: the mark of the collection, the title and the switch to the other collection on one line */
 function mastHtml(title,sub=""){
   return `<header class="mast">${groupMark()}<div><h1 class="display">${title}</h1>${sub?`<p>${sub}</p>`:""}</div>${groupSwitchHtml()}</header>`;
@@ -173,6 +170,20 @@ function plantPic(p){
 /* A row that opens a plant: picture, name, what it is about and an optional value or day to the right */
 function plantRow(p,text,right=""){
   return `<button class="prow" onclick="openPlant('${p.id}')"><span class="prow-pic">${plantPic(p)}</span><span class="prow-text"><b>${escapeHtml(p.name)}</b>${text?`<span>${escapeHtml(text)}</span>`:""}</span>${right?`<strong>${right}</strong>`:""}</button>`;
+}
+/* Shows which plant a form is about, under its heading */
+function sheetFor(dialogId,p){
+  const d=$(dialogId);
+  let who=d.querySelector(".sheet-who");
+  if(!who){
+    who=document.createElement("div");
+    who.className="sheet-who";
+    who.id=dialogId+"Who";
+    d.querySelector("h2").after(who);
+    d.setAttribute("aria-describedby",who.id);
+  }
+  who.hidden=!p;
+  who.innerHTML=p?`<span class="prow-pic">${plantPic(p)}</span><b>${escapeHtml(p.name)}</b>`:"";
 }
 function plantDialogTexts(){
   $("plantDialogHint").textContent=`Ge växten ett namn så får den en egen tidslinje. Den läggs under ${GROUPS[activeGroup].name}.`;

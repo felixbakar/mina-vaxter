@@ -49,6 +49,7 @@ function openDocumentationDialog(id,docId=null){
     $("docPhotoClear").style.display="";
   }
   $("docTitle").textContent=d?"Ändra dokumentation":"Ny dokumentation";
+  sheetFor("documentationDialog",p);
   $("docDelete").hidden=!d;
   $("saveDocumentation").textContent=d?"Spara":"Spara dokumentation";
   $("documentationDialog").showModal();
@@ -90,118 +91,6 @@ async function saveDocumentation(){
 
 /* A future date would end up in the wrong place in the timeline and break every day count */
 function pastDate(v){return goodDate(v)&&v<=today()?v:today()}
-
-/* ───────── Image viewer: swipe, pinch to zoom, double tap ───────── */
-let lightboxPlantId=null, lightboxPhotoId=null, lightboxRoot=false;
-let lbReturn=null;   /* the element that had focus before the viewer was opened */
-const lbZoom={s:1,x:0,y:0,pts:new Map(),dist:0,mid:null,startX:0,startY:0,moved:false,lastTap:-1e9};
-function openLightbox(id,dateText,plantId=null,photoId=null,isRoot=false){
-  const box=$("lightbox");
-  clearPhoto($("lightboxImg"));
-  resetZoom();
-  showPhoto($("lightboxImg"),id);
-  $("lightboxDate").textContent=dateText||"";
-  lightboxPlantId=plantId; lightboxPhotoId=photoId; lightboxRoot=isRoot;
-  box.classList.toggle("single",!plantId);
-  box.classList.add("show");
-  lbReturn=document.activeElement;
-  box.querySelector(".lightbox-close").focus({preventScroll:true});
-  warmLightbox();
-}
-function lightboxPhotos(){
-  const p=plants.find(x=>x.id===lightboxPlantId);
-  return (p?.photos||[]).filter(x=>!!x.rootPhoto===!!lightboxRoot).sort((a,b)=>a.date.localeCompare(b.date));
-}
-function warmLightbox(){
-  const arr=lightboxPhotos(),i=arr.findIndex(x=>x.id===lightboxPhotoId);
-  if(i>=0)[i+1,i-1].forEach(k=>{if(arr[k])photoUrl(arr[k].id).catch(()=>{})});
-}
-function moveLightbox(dir){
-  const arr=lightboxPhotos(), i=arr.findIndex(x=>x.id===lightboxPhotoId);
-  if(i<0)return; const next=arr[i+dir]; if(!next)return;
-  lightboxPhotoId=next.id;
-  resetZoom();
-  showPhoto($("lightboxImg"),next.id);
-  $("lightboxDate").textContent=formatDate(next.date)+(lightboxRoot?" · Rotbild":"");
-  warmLightbox();
-}
-function closeLightbox(){
-  $("lightbox").classList.remove("show");
-  clearPhoto($("lightboxImg"));
-  resetZoom();
-  lightboxPlantId=null; lightboxPhotoId=null;
-  if(lbReturn&&lbReturn.isConnected)lbReturn.focus({preventScroll:true});
-  lbReturn=null;
-}
-/* Shares the photo on screen, or downloads it if sharing is not available */
-async function lightboxShare(){
-  const id=$("lightboxImg").dataset.pid,p=plants.find(x=>imageIds(x).includes(id)),x=p&&[...p.photos,...p.documents].find(q=>q.id===id);
-  if(!x)return;
-  try{
-    const b=await imageBlob(id),name=p.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"vaxt";
-    if(await shareOrSave(b,`${name}-${x.date}.${b.type==="image/png"?"png":"jpg"}`,"Bilden sparades")==="tap")toast("Tryck en gång till för att dela bilden");
-  }catch(e){toast("Kunde inte dela bilden")}
-}
-function resetZoom(){Object.assign(lbZoom,{s:1,x:0,y:0,dist:0,mid:null,moved:false});lbZoom.pts.clear();paintZoom()}
-function paintZoom(){
-  const img=$("lightboxImg"),z=lbZoom;
-  /* Never let the image be dragged completely out of view */
-  const mx=img.offsetWidth*(z.s-1)/2,my=img.offsetHeight*(z.s-1)/2;
-  z.x=Math.max(-mx,Math.min(mx,z.x));z.y=Math.max(-my,Math.min(my,z.y));
-  img.style.transform=z.s===1?"":`translate(${z.x}px,${z.y}px) scale(${z.s})`;
-}
-function zoomTo(s,cx,cy){
-  const z=lbZoom,r=$("lightboxImg").getBoundingClientRect(),n=Math.max(1,Math.min(5,s));
-  const dx=cx-(r.left+r.width/2),dy=cy-(r.top+r.height/2);
-  z.x-=dx*(n/z.s-1);z.y-=dy*(n/z.s-1);z.s=n;
-  paintZoom();
-}
-/* Listen on the entire viewer so that pinching works even when one finger is outside the image */
-$("lightbox").addEventListener("pointerdown",e=>{
-  if(e.target.closest("button"))return;
-  const z=lbZoom;
-  z.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  try{e.target.setPointerCapture(e.pointerId)}catch(_){}
-  if(z.pts.size===1){z.startX=e.clientX;z.startY=e.clientY;z.moved=false}
-  z.dist=0;
-});
-$("lightbox").addEventListener("pointermove",e=>{
-  const z=lbZoom,was=z.pts.get(e.pointerId);
-  if(!was)return;
-  z.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(z.pts.size===2){
-    const [a,b]=[...z.pts.values()],dist=Math.hypot(a.x-b.x,a.y-b.y),mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-    if(z.dist){z.x+=mid.x-z.mid.x;z.y+=mid.y-z.mid.y;zoomTo(z.s*dist/z.dist,mid.x,mid.y)}
-    z.dist=dist;z.mid=mid;z.moved=true;
-  }else if(z.s>1){
-    z.x+=e.clientX-was.x;z.y+=e.clientY-was.y;z.moved=true;paintZoom();
-  }
-});
-function lbUp(e){
-  const z=lbZoom,one=z.pts.size===1;
-  if(!z.pts.delete(e.pointerId))return;
-  z.dist=0;
-  if(!one||e.type==="pointercancel")return;
-  const dx=e.clientX-z.startX,dy=e.clientY-z.startY;
-  if(z.s===1&&!z.moved&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){moveLightbox(dx<0?1:-1);return}
-  if(Math.hypot(dx,dy)<12&&!z.moved&&e.target===$("lightboxImg")){
-    /* Use the time of the event, not the time the handler ran. Otherwise double taps are missed on a busy device. */
-    const now=e.timeStamp;
-    if(now-z.lastTap<320){z.lastTap=-1e9;if(z.s>1){resetZoom()}else zoomTo(2.5,e.clientX,e.clientY)}
-    else z.lastTap=now;
-  }
-}
-["pointerup","pointercancel"].forEach(n=>$("lightbox").addEventListener(n,lbUp));
-$("lightbox").addEventListener("click",function(e){if(e.target===this&&!lbZoom.moved&&Math.hypot(e.clientX-lbZoom.startX,e.clientY-lbZoom.startY)<12)closeLightbox()});
-$("lightboxImg").addEventListener("click",e=>e.stopPropagation());
-$("lightboxImg").addEventListener("dragstart",e=>e.preventDefault());
-$("lightbox").querySelector(".lightbox-close").addEventListener("click",e=>{e.stopPropagation();closeLightbox()});
-document.addEventListener("keydown",e=>{
-  if(!$("lightbox").classList.contains("show"))return;
-  if(e.key==="Escape")closeLightbox();
-  if(e.key==="ArrowLeft")moveLightbox(-1);
-  if(e.key==="ArrowRight")moveLightbox(1);
-});
 
 /* ───────── Date from image metadata ─────────
    Reads the capture date from the EXIF data so that older photos end up in the right place in the timeline */
@@ -251,8 +140,10 @@ function openPhotoDialog(id,isRoot=false){
   $("photoPlantRow").hidden=true;
   $("photoNote").value="";
   $("photoDialogTitle").textContent=isRoot ? "Ny rotbild" : "Ny bild";
+  sheetFor("photoDialog",plants.find(x=>x.id===id));
+  $("pickHint").textContent="En eller flera";
   $("savePhoto").textContent="Lägg till bild";
-  setPhotoHint("Datumet hämtas från bilden om det finns, annars blir det dagens. Du kan välja flera bilder samtidigt.");
+  setPhotoHint("Datumet hämtas från bilden om det finns, annars blir det dagens.");
   deletePhotoArmed=false;
   resetDeletePhotoBtn("none");
   hidePreview();
@@ -280,11 +171,11 @@ function editPhoto(plantId,photoId){
   setTurnSource(null);
   clearPhoto($("preview"));
   showPhoto($("preview"),photo.id);
-  $("preview").style.display="block";
-  $("turnPhoto").hidden=false;
+  previewShown(true);
   $("photoDialogTitle").textContent=photo.rootPhoto ? "Redigera rotbild" : "Redigera bild";
+  sheetFor("photoDialog",p);
   $("savePhoto").textContent="Spara";
-  setPhotoHint("Välj en ny bild bara om du vill byta ut den här.");
+  setPhotoHint("Ta eller välj en ny bild bara om du vill byta ut den här.");
   deletePhotoArmed=false;
   resetDeletePhotoBtn("inline-block");
   $("deletePhotoBtn").onclick=()=>deletePhotoFromDialog(plantId,photoId);
@@ -325,20 +216,25 @@ function showPreview(file){
   previewUrl=URL.createObjectURL(file);
   clearPhoto(pv);
   pv.src=previewUrl;
-  pv.style.display="block";
-  $("turnPhoto").hidden=false;
+  previewShown(true);
+}
+/* With a photo in place, the two large buttons shrink to a row for replacing it */
+function previewShown(on){
+  $("preview").style.display=on?"block":"none";
+  $("photoBox").hidden=$("turnPhoto").hidden=!on;
+  $("photoPick").classList.toggle("small",on);
 }
 function hidePreview(){
   setTurnSource(null);
-  $("turnPhoto").hidden=true;
   if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
   clearPhoto($("preview"));
-  $("preview").style.display="none";
+  previewShown(false);
 }
 function closePhotoDialog(){
   $("photoDialog").close();
 }
 $("photoDialog").addEventListener("close",()=>{
+  if($("photoDialog").open)return;   /* the event arrives late, and the dialog may already show another photo */
   editingPhotoId=null;
   deletePhotoArmed=false;
   selectedFile=null;

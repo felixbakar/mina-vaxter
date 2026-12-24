@@ -25,10 +25,12 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `css/app.css` | Original design |
 | `css/plus.css` | Styles for the features added in version 2 |
 | `css/layout.css` | The layout of version 3: header, cards, rows, tabs, icons |
+| `css/forms.css` | Forms, action lists and the image viewer |
 | `css/dark.css` | Colour overrides for the dark theme |
 | `js/00-tema.js` | Theme selection, loaded before the first paint |
 | `js/01` to `js/12` | The original app, one file per area |
 | `js/13` to `js/23` | Features added in version 2 |
+| `js/24-bildvisare.js` | Image viewer |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

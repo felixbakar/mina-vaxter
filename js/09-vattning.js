@@ -210,7 +210,7 @@ function paintWaterPresets(){
   const cur=Math.round(Number($("waterEvery").value));
   const p=plants.find(x=>x.id===waterTarget);
   const sug=p?waterSuggestion(p.name):null;
-  $("waterPresets").innerHTML=WATER_PRESETS.map((x,k)=>`<button type="button" class="preset${x.days===cur?" on":""}${sug&&sug===x?" sug":""}" data-k="${k}">${escapeHtml(x.name)} · ${x.days} d</button>`).join("");
+  $("waterPresets").innerHTML=WATER_PRESETS.map((x,k)=>`<button type="button" class="preset${x.days===cur?" on":""}${sug&&sug===x?" sug":""}" data-k="${k}">${escapeHtml(x.name)} <small>${plural(x.days,"dag","dagar")}</small></button>`).join("");
 }
 function openWaterDialog(id,ev){
   if(ev){ev.preventDefault();ev.stopPropagation()}
@@ -220,7 +220,7 @@ function openWaterDialog(id,ev){
   waterTarget=id;
   const w=p.water;
   const sug=waterSuggestion(p.name);
-  $("waterTitle").textContent=p.name;
+  sheetFor("waterDialog",p);
   $("waterEvery").value=w?w.every:(sug?sug.days:7);
   $("waterLast").max=today();
   $("waterLast").value=w?(lastWatered(p)||today()):today();

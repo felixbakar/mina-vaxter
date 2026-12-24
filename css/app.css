@@ -172,47 +172,13 @@ a{color:inherit}
 .toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 
-/* Image viewer */
-.lightbox{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center}
-.lightbox.show{display:flex}
-.lightbox img{max-width:100%;max-height:80dvh;object-fit:contain}
-.lightbox-close{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:28px;line-height:1}
-.lb-nav{position:absolute;top:50%;width:48px;height:64px;margin-top:-32px;color:#fff;font-size:36px;background:rgba(255,255,255,.1);border-radius:16px}
-.lb-nav.prev{left:8px}
-.lb-nav.next{right:8px}
-@media(hover:none){.lb-nav{display:none}}
-
-/* Dialogs as bottom sheets */
-dialog{border:0;padding:0;color:var(--ink);background:var(--paper);width:min(580px,100%);max-width:none;max-height:min(92dvh,900px);margin:0 auto;inset-block:auto 0;border-radius:36px 6px 0 0;box-shadow:0 -20px 60px rgba(8,30,21,.38);overflow:auto;overscroll-behavior:contain}
-dialog::backdrop{background:rgba(9,32,22,.58);backdrop-filter:blur(2px)}
-dialog[open]{animation:sheet .24s cubic-bezier(.2,.8,.2,1)}
-@keyframes sheet{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
-@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
-.modal{padding:28px 22px calc(28px + env(safe-area-inset-bottom,0px))}
-.modal h2{margin:0 0 8px;font-size:40px;font-weight:800;font-stretch:75%;letter-spacing:-.015em;line-height:.94}
-.modal p{margin:0 0 6px;color:var(--muted)}
-label{display:block;font-size:15px;font-weight:650;margin:20px 0 7px}
 input[type=text],input[type=date],input[type=number],select,textarea{width:100%;min-height:52px;padding:12px 14px;border:1.5px solid var(--line);border-radius:16px;background:#fff;font:inherit;font-size:16px;color:var(--ink)}
 input:focus-visible,select:focus-visible{outline:3px solid var(--glow);outline-offset:1px}
-input[type=checkbox]{accent-color:var(--glow);width:22px;height:22px;margin:0;flex:none}
-.check-row{display:flex;align-items:center;gap:12px;margin:10px 0 0;padding:14px;border:1.5px solid var(--line);border-radius:18px;background:#fff;font-size:16px;font-weight:600}
-.edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.edit-grid label{margin:0 0 6px;font-size:14px}
-.edit-grid .check-row{margin:0}
-.drop{display:grid;gap:4px;justify-items:center;text-align:center;margin:0;padding:24px 16px;border:2px dashed #B7C4A6;border-radius:26px 6px 26px 6px;background:#fff;cursor:pointer;font-weight:400}
-.drop strong{font-size:18px}
-.drop span{font-size:15px;color:var(--muted)}
-.drop input{display:none}
-.preview{display:none;width:100%;max-height:320px;object-fit:cover;margin-top:14px;border-radius:26px 6px 26px 6px}
 .primary,.secondary,.compare-btn{min-height:52px;padding:0 24px;border-radius:999px;font-weight:700;font-size:16px}
 .primary{background:var(--glow);color:#fff}
 .secondary{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
 .compare-btn{background:#fff;border:1.5px solid var(--line);color:var(--leaf)}
 .secondary.danger{color:var(--danger)}
-.modal-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:28px}
-.note-box{margin-top:18px;padding:16px 18px;border-radius:22px 5px 22px 5px;background:#E3EBD5}
-.note-box strong{display:block}
-.note-box span{color:var(--muted)}
 .cut-select{width:100%;min-height:52px;padding:12px 14px;border:1.5px solid var(--line);border-radius:16px;background:#fff;font:inherit;font-size:16px}
 .cut-logs{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .cut-log{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-radius:16px;background:#fff;border:1.5px solid var(--line)}
@@ -231,7 +197,7 @@ input[type=checkbox]{accent-color:var(--glow);width:22px;height:22px;margin:0;fl
 .cam-box img{pointer-events:none;opacity:.4}
 .cam-panel{padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px));background:#000}
 .cam-slider{display:flex;align-items:center;gap:10px;font-size:14px}
-.cam-slider input{flex:1;width:auto;accent-color:var(--glow)}
+.cam-slider input{flex:1;width:auto;accent-color:var(--lime)}
 .cam-slider span:last-child{min-width:40px;text-align:right}
 .cam-buttons{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
 .cam-sec{min-width:96px;min-height:50px;border-radius:999px;background:#222;color:#fff;font-size:15px;font-weight:650}
@@ -242,7 +208,7 @@ input[type=checkbox]{accent-color:var(--glow);width:22px;height:22px;margin:0;fl
 /* Additions and adjustments */
 :root{--display:"Bricolage Grotesque","Avenir Next Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif}
 body,button,input,select,textarea{font-family:var(--font)}
-.display,.modal h2{font-family:var(--display)}
+.display{font-family:var(--display)}
 .mast .leafmark{width:54px;height:54px}
 .sum-right{display:flex;align-items:center;gap:10px;color:var(--muted)}
 .sum-right .count{font-size:15px}
@@ -251,12 +217,9 @@ body,button,input,select,textarea{font-family:var(--font)}
 .primary.danger{background:var(--danger)}
 .frame-meta p:empty{display:none}
 .hero>img{display:block}
-.lightbox-bar{display:flex;align-items:center;margin-top:16px;color:#fff;font-weight:650}
-.lightbox-edit{min-height:44px;padding:0 18px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font-weight:700}
 .welcome .leafmark{width:84px;height:84px}
 .bars{justify-content:flex-start}
 .bar-col{flex:1 1 0;max-width:44px}
-.lightbox{background:rgb(6,22,15)}
 .sum-right .count{white-space:nowrap}
 
 /* Weekly reminder */
@@ -265,18 +228,11 @@ body,button,input,select,textarea{font-family:var(--font)}
 .due-row span{display:block;margin-top:3px;font-size:14px}
 .due-btn{flex:none;min-height:46px;padding:0 20px;border-radius:999px;background:var(--leaf);color:#fff;font-weight:700}
 
-/* Photo of a damaged leaf */
-.dmg-hint{font-size:14px}
-.dmg-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.dmg-actions .compare-btn{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:0 12px;text-align:center;cursor:pointer}
-.dmg-pick input{display:none}
-.dmg .link-btn{margin-top:6px}
 .pills:empty{display:none}
 .dmg-thumb{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:0;text-align:left}
 .dmg-thumb img{flex:none;width:92px;height:92px;object-fit:cover;border-radius:20px 4px 20px 4px;background:var(--leaf)}
 .dmg-thumb strong{display:block;font-size:16px}
 .dmg-thumb em{display:block;margin-top:2px;font-style:normal;font-size:14px;color:var(--muted)}
-.lightbox.single .lb-nav,.lightbox.single .lightbox-edit{display:none}
 
 /* For sale */
 .tabs{display:flex;padding:5px;border-radius:999px;background:var(--bar)}
@@ -287,7 +243,7 @@ body,button,input,select,textarea{font-family:var(--font)}
 .chip.sale{background:var(--leaf);color:var(--lime);box-shadow:0 0 0 1.5px rgba(205,235,75,.6)}
 .chip.sold{background:#DFE8D0;color:var(--leaf)}
 .head-sale{display:flex;align-items:center;gap:12px;margin-top:10px}
-.head-sale .link-btn{min-height:36px}
+.head-sale .link-btn{margin:-4px 0}
 .sale-list{display:grid;gap:16px;padding-bottom:36px}
 .sale-card{display:grid;grid-template-columns:128px minmax(0,1fr);gap:16px;padding:12px;background:var(--paper);border-radius:30px 6px 30px 6px;box-shadow:0 0 0 1.5px var(--line)}
 .sale-photo{display:block;align-self:start;aspect-ratio:4/5;border-radius:22px 4px 22px 4px;overflow:hidden;background:var(--leaf)}
@@ -295,7 +251,7 @@ body,button,input,select,textarea{font-family:var(--font)}
 .sale-photo .fallback{display:grid;place-items:center;height:100%;color:var(--lime);--slit:var(--leaf)}
 .sale-photo .fallback svg{width:46%;height:auto}
 .sale-body{min-width:0;display:flex;flex-direction:column;padding:2px 4px 0 0}
-.sale-name-link{text-decoration:none}
+.sale-name-link{display:inline-block;margin:-9px 0;padding:9px 0;text-decoration:none}
 .sale-name{font-size:28px;overflow-wrap:anywhere}
 .sale-price{margin-top:8px;font-size:22px;font-weight:800;color:var(--leaf)}
 .sale-price.none{font-size:15px;font-weight:600;color:var(--muted)}
@@ -353,12 +309,11 @@ body,button,input,select,textarea{font-family:var(--font)}
 .cam-box.live video{opacity:0}
 
 /* Collection switch in the top right corner: a potted plant leads to the other plants, a monstera leaf leads back to the monsteras */
-.top-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;justify-self:stretch}
 .gswitch{display:grid;place-items:center;flex:none;width:54px;height:54px;padding:0;border-radius:50%;background:var(--paper);border:1.5px solid var(--line);color:var(--leaf);-webkit-tap-highlight-color:transparent}
 .gswitch:active{transform:scale(.94)}
 .gswitch svg{width:30px;height:30px}
 .gswitch svg:not(.leafmark){fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.top-row .gswitch .leafmark,.mast .gswitch .leafmark,.welcome .gswitch .leafmark{width:30px;height:30px;--slit:var(--paper)}
+.mast .gswitch .leafmark,.welcome .gswitch .leafmark{width:30px;height:30px;--slit:var(--paper)}
 .gswitch svg:not(.leafmark){width:36px;height:36px}
 
 /* Watering: drop on the photo, watering card and dialog */
@@ -384,10 +339,6 @@ body,button,input,select,textarea{font-family:var(--font)}
 .water-card strong{display:block;font-size:18px;line-height:1.2}
 .water-card .wc-txt span{display:block;margin-top:3px;line-height:1.3}
 .water-card .due-btn{min-height:44px;padding:0 16px}
-.water-head{display:flex;align-items:center;gap:16px;margin-bottom:6px}
-.water-big{flex:none;width:64px;height:76px;display:grid;place-items:center}
-.water-big svg{width:100%;height:100%}
-.water-head h2{margin:0 0 4px}
 .water-now{width:100%;margin-top:16px}
 .water-every{display:flex;align-items:center;gap:12px}
 .water-every input{width:120px}
@@ -399,8 +350,6 @@ body,button,input,select,textarea{font-family:var(--font)}
 .water-season,.water-hist{margin:12px 0 0;font-size:14px}
 #waterUndo{margin-top:10px}
 
-.water-head>div:last-child{min-width:0}
-.water-head h2{font-size:32px;overflow-wrap:anywhere}
 .water-card .wc-txt span{font-size:13.5px}
 .plant-head h1{hyphens:none}
 

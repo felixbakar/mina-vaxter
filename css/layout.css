@@ -173,22 +173,9 @@ select.sort.on{background-color:var(--lime);border-color:var(--lime)}
 .menu-item{display:flex;align-items:center;gap:11px;padding:6px 10px;min-height:46px}
 .menu-item.menu-danger .ic{color:inherit}
 
-/* ── Care choices in forms look like the quick log: tap to fill ── */
-.edit-grid .check-row{position:relative;gap:10px;min-height:54px;padding:0 14px;border-radius:22px 5px 22px 5px}
-.edit-grid .check-row input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.edit-grid .check-row:has(input:checked){background:var(--leaf);border-color:var(--leaf);color:#fff}
-.edit-grid .check-row:has(input:checked) .ic{color:var(--lime)}
-.edit-grid .check-row:has(input:focus-visible){outline:3px solid var(--glow);outline-offset:2px}
-
 /* ── Family tree ── */
 .tree ul ul{margin-left:21px;padding-left:20px;border-left:2px solid var(--line)}
 
-/* ── Sheets: the buttons stay in reach while a long form scrolls ── */
-.modal{padding-bottom:0}
-.modal-actions{position:sticky;bottom:0;z-index:2;margin:26px -22px 0;padding:12px 22px calc(12px + env(safe-area-inset-bottom,0px));background:var(--paper);box-shadow:0 -1.5px 0 var(--line)}
-.modal-actions :is(.primary,.secondary){padding:0 18px}
-.modal-actions .primary{flex:1 1 110px}
-.modal-actions .secondary.danger{margin-right:auto}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 

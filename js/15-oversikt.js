@@ -70,7 +70,7 @@ function leafMonths(){
 const LEAF_STACK=6;
 function monthBarsHtml(){
   const ms=leafMonths(),max=Math.max(1,...ms.map(x=>x.n));
-  if(!ms.some(x=>x.n))return `<p>Kryssa i "Ett nytt blad syns på bilden" när du lägger till bilder, så växer det blad här.</p>`;
+  if(!ms.some(x=>x.n))return `<p>Markera "Nytt blad" när du lägger till bilder, så växer det blad här.</p>`;
   const col=x=>max<=LEAF_STACK?"<i></i>".repeat(x.n):`${x.n?`<b>${x.n}</b>`:""}<i class="bar" style="height:${Math.round(x.n/max*92)}px"></i>`;
   return `<div class="mbars"${max<=LEAF_STACK?` style="--max:${max}"`:""} role="img" aria-label="Nya blad per månad: ${ms.map(x=>`${MON[x.m]} ${x.n}`).join(", ")}">${ms.map(x=>`<div${max<=LEAF_STACK&&x.n?` style="--n:${x.n}"`:""}>${col(x)}<span>${MON[x.m]}</span></div>`).join("")}</div>`;
 }

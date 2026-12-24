@@ -87,7 +87,7 @@ function forecastHtml(p){
 function growthHtml(p){
   const avail=METRICS.map(m=>({m,pts:metricPoints(p,m.key)})).filter(x=>x.pts.length);
   const fc=forecastHtml(p),li=lightHtml(p),bars=leafBarsHtml(mainPhotos(p));
-  if(!avail.length&&!fc&&!li)return `<section class="sec" id="growth"><p class="tab-empty">Mät höjd, blad och ljus under Skötsel, så ritas kurvorna upp här. Kryssa i nya blad på bilderna så räknar appen ut när nästa kommer.</p></section>`;
+  if(!avail.length&&!fc&&!li)return `<section class="sec" id="growth"><p class="tab-empty">Mät höjd, blad och ljus under Skötsel, så ritas kurvorna upp här. Markera nya blad på bilderna så räknar appen ut när nästa kommer.</p></section>`;
   let body="";
   if(avail.length){
     const cur=avail.find(x=>x.m.key===ui.metric)||avail[0];

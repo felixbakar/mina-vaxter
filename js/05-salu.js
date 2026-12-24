@@ -79,7 +79,8 @@ function openSaleDialog(id){
   saleTarget=p?p.id:null;
   const editing=!!(p&&isForSale(p));
   $("saleTitle").textContent=editing?"Ändra försäljning":"Sätt till salu";
-  $("saleIntro").textContent=p?`${p.name} visas under fliken Till salu.`:"Välj vilken växt du vill sälja.";
+  sheetFor("saleDialog",p);
+  $("saleIntro").textContent=p?"Växten visas under fliken Till salu.":"Välj vilken växt du vill sälja.";
   const s=editing?p.sale:null;
   $("salePrice").value=s&&s.price!=null?s.price:"";
   $("saleNote").value=s?(s.note||""):"";

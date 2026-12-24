@@ -314,7 +314,7 @@ function openPhotoById(plantId,photoId){
   const ph=(p&&p.photos||[]).find(x=>x.id===photoId);
   if(!ph)return;
   stopPlay();
-  openLightbox(ph.id,formatDate(ph.date)+(ph.rootPhoto?" · Rotbild":""),plantId,photoId,!!ph.rootPhoto);
+  openLightbox(ph.id,formatDate(ph.date),plantId,photoId,!!ph.rootPhoto);
 }
 function lightboxEdit(){
   const pid=lightboxPlantId,ph=lightboxPhotoId;

@@ -17,7 +17,7 @@ function setTheme(c){
   paintThemeChoice();
 }
 function paintThemeChoice(){
-  document.getElementById("themeChoice").innerHTML=THEMES.map(([id,label])=>`<button type="button" class="preset${id===themeChoice()?" on":""}" aria-pressed="${id===themeChoice()}" onclick="setTheme('${id}')">${label}</button>`).join("");
+  document.getElementById("themeChoice").innerHTML=THEMES.map(([id,label])=>`<button type="button" class="${id===themeChoice()?"on":""}" aria-pressed="${id===themeChoice()}" onclick="setTheme('${id}')">${label}</button>`).join("");
 }
 systemDark.addEventListener("change",applyTheme);
 applyTheme();

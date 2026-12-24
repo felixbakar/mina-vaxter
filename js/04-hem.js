@@ -100,8 +100,9 @@ function renderHome(root){
     const intro=activeGroup==="other"
       ? "Här samlar du dina andra växter, helt skilda från monsterorna. Allt fungerar likadant: tidslinje, påminnelser, sticklingar och Till salu."
       : "Fota din växt med jämna mellanrum och se den växa, blad för blad.";
-    root.innerHTML=`<section class="welcome">
-      ${topRowHtml()}
+    root.innerHTML=`<section class="welcome first">
+      ${groupSwitchHtml()}
+      ${groupMark()}
       <h1 class="display">${groupTitle()}</h1>
       <p>${intro}</p>
       <button class="primary" onclick="openPlantDialog()">Lägg till första växten</button>

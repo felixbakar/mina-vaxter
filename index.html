@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/plus.css">
 <link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/forms.css">
 <link rel="stylesheet" href="css/dark.css">
 <script src="js/00-tema.js"></script>
 </head>
@@ -54,6 +55,12 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 13h8.4L17 7"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.4 15.4 20 20"/><circle cx="10.8" cy="10.8" r="6"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19h14"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><path d="M4.5 5h15v14h-15zM4.5 9.8h15M4.5 14.4h15M10 9.8V19"/></symbol>
+  <symbol id="i-turn" viewBox="0 0 24 24"><path d="M18.6 9A7.2 7.2 0 1 0 19.2 13.4M19 4.6V9h-4.4"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 14.5V4M8 7.8 12 4l4 3.8M5.5 12v7.8h13V12"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.6l4.2 4.2 8.8-9"/></symbol>
   <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M6 20v-9.3a6 6 0 0 1 12 0V20l-2-1.7L14 20l-2-1.7L10 20l-2-1.7zM10 11v.4M14 11v.4"/></symbol>
   <symbol id="i-flip" viewBox="0 0 24 24"><path d="M5 9.6A7.4 7.4 0 0 1 18.4 8M18.9 4.3V8.4h-4.1M19 14.4A7.4 7.4 0 0 1 5.6 16M5.1 19.7v-4.1h4.1"/></symbol>
@@ -64,14 +71,14 @@
 <div class="plant-menu" id="plantMenu"></div>
 
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Bildvisare">
-  <button class="lightbox-close" aria-label="Stäng">×</button>
-  <button class="lb-nav prev" aria-label="Föregående bild" onclick="event.stopPropagation();moveLightbox(-1)">‹</button>
-  <img id="lightboxImg" src="" alt="Förstorad bild">
-  <button class="lb-nav next" aria-label="Nästa bild" onclick="event.stopPropagation();moveLightbox(1)">›</button>
+  <button class="lightbox-close" aria-label="Stäng"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+  <button class="lb-nav prev" aria-label="Föregående bild" onclick="event.stopPropagation();moveLightbox(-1)"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button>
+  <div class="lb-stage" id="lbStage"><img id="lightboxImg" src="" alt="Förstorad bild"></div>
+  <button class="lb-nav next" aria-label="Nästa bild" onclick="event.stopPropagation();moveLightbox(1)"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button>
   <div class="lightbox-bar">
-    <span id="lightboxDate"></span>
-    <span class="lb-btns"><button class="lightbox-edit lb-share" onclick="event.stopPropagation();lightboxShare()">Dela</button>
-    <button class="lightbox-edit" onclick="event.stopPropagation();lightboxEdit()">Redigera</button></span>
+    <div class="lb-text"><b id="lightboxDate"></b><span id="lightboxNote"></span></div>
+    <span class="lb-btns"><button class="lightbox-edit lb-share" aria-label="Dela bilden" onclick="event.stopPropagation();lightboxShare()"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg></button>
+    <button class="lightbox-edit" aria-label="Redigera bilden" onclick="event.stopPropagation();lightboxEdit()"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button></span>
   </div>
 </div>
 
@@ -95,31 +102,24 @@
 <dialog id="photoDialog">
   <div class="modal">
     <h2 id="photoDialogTitle">Ny bild</h2>
-    <p id="photoHint"></p>
-    <label for="photoFile">Bild</label>
-    <label class="drop" for="photoFile" style="margin:0">
-      <strong>Välj bild</strong>
-      <span>Tryck här för att välja från telefonen eller datorn</span>
-      <input id="photoFile" type="file" accept="image/*">
-    </label>
-    <button type="button" class="compare-btn" id="openCameraBtn" style="width:100%;margin-top:10px"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg> Ta bild med spöke-överlägg</button>
-    <img id="preview" class="preview" alt="Förhandsvisning">
-    <button type="button" class="link-btn" id="turnPhoto" hidden>Rotera bilden</button>
+    <div class="photo-box" id="photoBox" hidden>
+      <img id="preview" class="preview" alt="Förhandsvisning">
+      <button type="button" id="turnPhoto" aria-label="Rotera bilden" hidden><svg class="ic" aria-hidden="true"><use href="#i-turn"/></svg></button>
+    </div>
+    <div class="pick" id="photoPick">
+      <button type="button" class="pick-btn main" id="openCameraBtn"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg><b>Ta bild</b><span>Med förra bilden som spöke</span></button>
+      <label class="pick-btn" for="photoFile"><svg class="ic" aria-hidden="true"><use href="#i-gallery"/></svg><b>Välj bild</b><span id="pickHint">En eller flera</span><input id="photoFile" type="file" accept="image/*"></label>
+    </div>
+    <p id="photoHint" class="field-hint"></p>
     <label for="photoDate">Datum</label>
     <input id="photoDate" type="date">
 
-    <label class="check-row">
-      <input id="newLeafPending" type="checkbox">
-      <svg class="ic" aria-hidden="true"><use href="#i-shoot"/></svg> Nytt blad på väg
-    </label>
-    <label class="check-row">
-      <input id="newLeaf" type="checkbox">
-      <svg class="ic" aria-hidden="true"><use href="#i-leaf"/></svg> Ett nytt blad syns på bilden
-    </label>
-    <label class="check-row">
-      <input id="rootPhoto" type="checkbox">
-      <svg class="ic" aria-hidden="true"><use href="#i-root"/></svg> Detta är en rotbild
-    </label>
+    <label id="photoSeesLabel">Markera det som syns</label>
+    <div class="tri" role="group" aria-labelledby="photoSeesLabel">
+      <label class="tick"><input id="newLeafPending" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-shoot"/></svg><span>Blad på väg</span></label>
+      <label class="tick"><input id="newLeaf" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-leaf"/></svg><span>Nytt blad</span></label>
+      <label class="tick"><input id="rootPhoto" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-root"/></svg><span>Rötter</span></label>
+    </div>
 
     <label for="photoNote">Anteckning (valfritt)</label>
     <input id="photoNote" type="text" maxlength="180" placeholder="T.ex. första dagen synligt">
@@ -139,56 +139,56 @@
 <dialog id="documentationDialog">
   <div class="modal">
     <h2 id="docTitle">Ny dokumentation</h2>
-    <p>Registrera växtens utveckling utan att lägga till en ny bild i tidslinjen.</p>
+    <p>Fyll i det du har mätt eller gjort. Resten kan vara tomt.</p>
 
     <label for="docDate">Datum</label>
     <input id="docDate" type="date">
 
-    <label>Tillväxt</label>
+    <h3 class="grp display">Tillväxt</h3>
     <div class="edit-grid">
       <div>
-        <label for="docHeight">Höjd (cm)</label>
+        <label class="with-ic" for="docHeight"><svg class="ic" aria-hidden="true"><use href="#i-height"/></svg>Höjd (cm)</label>
         <input id="docHeight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="82">
       </div>
       <div>
-        <label for="docLeaves">Antal blad</label>
+        <label class="with-ic" for="docLeaves"><svg class="ic" aria-hidden="true"><use href="#i-leaf"/></svg>Antal blad</label>
         <input id="docLeaves" type="number" min="0" step="1" inputmode="numeric" placeholder="8">
       </div>
       <div>
-        <label for="docShoots">Nya skott</label>
+        <label class="with-ic" for="docShoots"><svg class="ic" aria-hidden="true"><use href="#i-shoot"/></svg>Nya skott</label>
         <input id="docShoots" type="number" min="0" step="1" inputmode="numeric" placeholder="1">
       </div>
       <div>
-        <label for="docLargestLeaf">Största blad (cm)</label>
+        <label class="with-ic" for="docLargestLeaf"><svg class="ic" aria-hidden="true"><use href="#i-leafsize"/></svg>Största blad (cm)</label>
         <input id="docLargestLeaf" type="number" min="0" step="0.1" inputmode="decimal" placeholder="35">
       </div>
     </div>
 
-    <label>Miljö</label>
+    <h3 class="grp display">Miljö</h3>
     <div class="edit-grid">
       <div>
-        <label for="docPpfd">PPFD (µmol/m²/s)</label>
+        <label class="with-ic" for="docPpfd"><svg class="ic" aria-hidden="true"><use href="#i-light"/></svg>Ljus (PPFD)</label>
         <input id="docPpfd" type="number" min="0" step="1" inputmode="numeric" placeholder="280">
       </div>
       <div>
-        <label for="docHumidity">Luftfuktighet (%)</label>
+        <label class="with-ic" for="docHumidity"><svg class="ic" aria-hidden="true"><use href="#i-humidity"/></svg>Luftfuktighet (%)</label>
         <input id="docHumidity" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="68">
       </div>
       <div>
-        <label for="docTemperature">Temperatur (°C)</label>
+        <label class="with-ic" for="docTemperature"><svg class="ic" aria-hidden="true"><use href="#i-temp"/></svg>Temperatur (°C)</label>
         <input id="docTemperature" type="number" step="0.1" inputmode="decimal" placeholder="22">
       </div>
     </div>
 
-    <label>Skötsel</label>
+    <h3 class="grp display">Skötsel</h3>
     <div class="edit-grid">
-      <label class="check-row"><input id="docWatered" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-water"/></svg> Vattnad</label>
-      <label class="check-row"><input id="docFertilized" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-feed"/></svg> Gödslad</label>
-      <label class="check-row"><input id="docRepotted" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-pot"/></svg> Omplanterad</label>
-      <label class="check-row"><input id="docPruned" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-scissors"/></svg> Beskuren</label>
+      <label class="tick"><input id="docWatered" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-water"/></svg><span>Vattnad</span></label>
+      <label class="tick"><input id="docFertilized" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-feed"/></svg><span>Gödslad</span></label>
+      <label class="tick"><input id="docRepotted" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-pot"/></svg><span>Omplanterad</span></label>
+      <label class="tick"><input id="docPruned" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-scissors"/></svg><span>Beskuren</span></label>
     </div>
 
-    <label>Skadat blad (valfritt)</label>
+    <h3 class="grp display">Skadat blad</h3>
     <div class="dmg">
       <p class="dmg-hint">Fota ett skadat blad. Bilden visas bara här under Dokumentation, aldrig i tidslinjen.</p>
       <img id="docPreview" class="preview" alt="Förhandsvisning av skadat blad">
@@ -213,21 +213,19 @@
 <dialog id="backupDialog">
   <div class="modal">
     <h2>Backup och inställningar</h2>
-    <p>Spara alla växter, bilder och dokumentation i en fil, eller återställ från en tidigare backup.</p>
-    <div class="note-box">
-      <strong>Senaste backup</strong>
-      <span id="lastBackupText">Ingen backup gjord ännu</span>
+    <p>Allt du lägger in finns bara på den här enheten. En backup är en fil med alla växter och bilder.</p>
+    <div class="note-box bk">
+      <div><strong>Senaste backup</strong><span id="lastBackupText">Ingen backup gjord ännu</span></div>
+      <button class="primary" id="exportBackupBtn">Spara backup</button>
     </div>
-    <button class="primary" id="exportBackupBtn" style="width:100%;margin-top:16px">Spara backup</button>
-    <label class="drop" for="importFile" style="margin-top:12px">
-      <strong>Återställ från backup</strong>
-      <span id="importText">Välj en .json-fil. Inget du har i appen tas bort. Finns växten redan slås den ihop med den i filen.</span>
-      <input id="importFile" type="file" accept="application/json,.json">
-    </label>
-    <button type="button" class="link-btn" id="exportCsv" style="margin-top:14px">Exportera mätvärden till Excel</button>
-    <label id="themeLabel">Utseende</label>
-    <div class="water-presets" id="themeChoice" role="group" aria-labelledby="themeLabel" style="margin-top:0"></div>
-    <div class="bk-more"><button type="button" class="link-btn" id="openTrash">Papperskorg</button><span id="storageText"></span></div>
+    <div class="acts">
+      <label class="act" for="importFile"><i><svg class="ic" aria-hidden="true"><use href="#i-restore"/></svg></i><span><b>Återställ från backup</b><span id="importText">Slås ihop med det du har, inget tas bort</span></span><input id="importFile" type="file" accept="application/json,.json"></label>
+      <button type="button" class="act" id="exportCsv"><i><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg></i><span><b>Exportera mätvärden till Excel</b><span>All dokumentation som en tabell</span></span></button>
+      <button type="button" class="act" id="openTrash"><i><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></i><span><b>Papperskorg</b><span id="trashCount"></span></span></button>
+    </div>
+    <h3 class="grp display" id="themeLabel">Utseende</h3>
+    <div class="seg" id="themeChoice" role="group" aria-labelledby="themeLabel"></div>
+    <p id="storageText" class="field-hint"></p>
     <div class="modal-actions">
       <button class="secondary" id="closeBackup">Stäng</button>
     </div>
@@ -325,8 +323,8 @@
 
 <dialog id="splitDialog">
   <div class="modal">
-    <h2 id="splitTitle">Sticklingar</h2>
-    <p>Nya sticklingar kopplas till växten och får sin egen tidslinje och rotguide.</p>
+    <h2 id="splitTitle">Nya sticklingar</h2>
+    <p>De kopplas till växten och får sin egen tidslinje och rotguide.</p>
     <div class="info-grid">
       <div><label for="splitCount">Antal</label><input id="splitCount" type="number" min="1" max="12" step="1" inputmode="numeric"></div>
       <div><label for="splitDate">Startdatum</label><input id="splitDate" type="date"></div>
@@ -431,7 +429,7 @@
     </div>
     <div class="water-presets" id="feedPresets" aria-label="Förslag"></div>
     <div class="note-box">
-      <strong>Blandning</strong>
+      <h3 class="grp display">Blandning</h3>
       <div class="info-grid">
         <div><label for="doseMl">Dos (ml per liter)</label><input id="doseMl" type="number" min="0" max="100" step="0.1" inputmode="decimal"></div>
         <div><label for="doseLiter">Vatten (liter)</label><input id="doseLiter" type="number" min="0" max="100" step="0.1" inputmode="decimal"></div>
@@ -450,7 +448,7 @@
 <dialog id="infoDialog">
   <div class="modal">
     <h2 id="infoTitle">Växtkort</h2>
-    <p>Växtkort. Allt är valfritt, och platsen kan du sedan filtrera på i samlingen.</p>
+    <p>Allt är valfritt. Platsen kan du sedan filtrera på i samlingen.</p>
     <label for="info_sort">Sort</label>
     <input id="info_sort" type="text" maxlength="60" autocomplete="off" placeholder="T.ex. Monstera Albo Variegata">
     <label for="info_plats">Plats</label>
@@ -483,13 +481,14 @@
     <p>Logga samma skötsel eller mätning på flera växter samtidigt.</p>
     <label for="bulkDate">Datum</label>
     <input id="bulkDate" type="date">
-    <label>Skötsel</label>
+    <h3 class="grp display">Skötsel</h3>
     <div class="edit-grid">
-      <label class="check-row"><input id="bulk_watered" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-water"/></svg> Vattnad</label>
-      <label class="check-row"><input id="bulk_fertilized" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-feed"/></svg> Gödslad</label>
-      <label class="check-row"><input id="bulk_repotted" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-pot"/></svg> Omplanterad</label>
-      <label class="check-row"><input id="bulk_pruned" type="checkbox"> <svg class="ic" aria-hidden="true"><use href="#i-scissors"/></svg> Beskuren</label>
+      <label class="tick"><input id="bulk_watered" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-water"/></svg><span>Vattnad</span></label>
+      <label class="tick"><input id="bulk_fertilized" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-feed"/></svg><span>Gödslad</span></label>
+      <label class="tick"><input id="bulk_repotted" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-pot"/></svg><span>Omplanterad</span></label>
+      <label class="tick"><input id="bulk_pruned" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-scissors"/></svg><span>Beskuren</span></label>
     </div>
+    <h3 class="grp display">Mätvärden</h3>
     <div class="reading-grid">
       <div><label for="bulkPpfd">PPFD</label><input id="bulkPpfd" type="number" min="0" step="1" inputmode="decimal"></div>
       <div><label for="bulkHumidity">Fukt (%)</label><input id="bulkHumidity" type="number" min="0" max="100" step="1" inputmode="decimal"></div>
@@ -497,7 +496,7 @@
     </div>
     <label for="bulkNote">Anteckning (valfritt)</label>
     <input id="bulkNote" type="text" maxlength="300" autocomplete="off">
-    <div class="bulk-head"><label>Växter</label><button type="button" class="link-btn" id="bulkAll">Markera alla</button></div>
+    <div class="bulk-head"><h3 class="grp display">Växter</h3><button type="button" class="link-btn" id="bulkAll">Markera alla</button></div>
     <div class="water-presets" id="bulkPlaces" aria-label="Välj alla på en plats"></div>
     <div class="bulk-list" id="bulkList"></div>
     <label for="bulkPlace">Flytta de valda till plats (valfritt)</label>
@@ -522,7 +521,7 @@
     </select>
     <div class="modal-actions">
       <button class="secondary" id="filmClose">Stäng</button>
-      <button class="secondary" id="filmMake">Skapa film</button>
+      <button class="primary" id="filmMake">Skapa film</button>
       <button class="primary" id="filmSave" style="display:none">Spara film</button>
     </div>
   </div>
@@ -558,7 +557,7 @@
       </div>
       <div class="cam-buttons">
         <button type="button" class="cam-sec" id="camClose">Avbryt</button>
-        <button type="button" class="cam-shutter" id="camShutter" aria-label="Ta bild"></button>
+        <button type="button" class="cam-shutter" id="camShutter" aria-label="Ta bild" autofocus></button>
         <button type="button" class="cam-sec" id="camFlip"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg> Vänd</button>
       </div>
       <button type="button" class="cam-skip" id="camSkip" hidden>Hoppa över växten</button>
@@ -595,6 +594,7 @@
 <script src="js/21-vaxtaret.js"></script>
 <script src="js/22-halsa.js"></script>
 <script src="js/23-onskelista.js"></script>
+<script src="js/24-bildvisare.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

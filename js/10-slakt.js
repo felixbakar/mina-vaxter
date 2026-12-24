@@ -94,7 +94,7 @@ function openCuttingDialog(id,startTracking=false){
   cutDraftLogs=(c?c.logs||[]:[]).map(x=>({...x}));
   $("cutLogDate").value=today();
   $("cutLogRoots").value="";
-  $("cutDialogTitle").textContent=p.name;
+  sheetFor("cuttingDialog",p);
   syncCutFields();
   renderCutLogs();
   $("cuttingDialog").showModal();
@@ -160,7 +160,7 @@ function openSplitDialog(id){
   const p=plants.find(x=>x.id===id);
   if(!p)return;
   splitFrom=id;
-  $("splitTitle").textContent=p.name;
+  sheetFor("splitDialog",p);
   $("splitCount").value=1;
   $("splitDate").value=today();
   $("splitDate").max=today();

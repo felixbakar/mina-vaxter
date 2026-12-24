@@ -2,6 +2,31 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.1.0 – 2026-12-24
+
+The forms, the image viewer and the first page get the look of version 3.
+
+**Forms**
+
+- Every form is named after what it does ("Vattning", "Näring", "Växtkort") and shows the photo and name of the plant below. Before, the heading was only the name of the plant. `sheetFor` in `js/03-navigering.js`, `css/forms.css`
+- "Ny bild" starts with two large buttons, "Ta bild" and "Välj bild". Once a photo is chosen they shrink, and the photo is shown with a turn button in its corner.
+- What the photo shows ("Blad på väg", "Nytt blad", "Rötter") and the care log ("Vattnad", "Gödslad") are tiles that fill with green when tapped. Checkboxes are small leaves.
+- "Dokumentera" is divided under headings and has an icon for each measurement.
+- "Logga flera" shows the photo of every plant in the list.
+- "Backup och inställningar" shows the latest backup next to the button that makes a new one, and explains that everything is stored on the device only.
+
+**Image viewer**
+
+- The photo follows the finger. Swiping shows the next photo beside the current one, and pulling down closes the viewer. `js/24-bildvisare.js`
+- The date is followed by the position in the timeline, the number of days since the first photo and the note.
+
+**Other**
+
+- The first page of an empty collection opens with a large leaf that draws itself.
+- The film preview no longer has green bars on both sides.
+- Reopening a photo form immediately after closing it could clear the new form. `js/02-bilder.js`
+- All form styles have moved to `css/forms.css`.
+
 ## 3.0.0 – 2026-12-24
 
 A new layout. The colours, the typeface and the leaf-shaped corners are the same, but photos now come first and everything around them is quieter. The previous look is kept in the branch `version-2.15`.

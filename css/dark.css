@@ -13,7 +13,7 @@ html[data-theme=dark]{
   --on-lime:#0F3D2C;
   --line:#2F4036;
   --danger:#F39A86;
-  --wait:#22312A;--bar:#1F2D25;
+  --wait:#22312A;--bar:#1F2D25;--field:#0D1611;--soft:#1F2D25;
   --water-soft:#132C3B;
   --water-deep:#8CC8F0;
   --cmp1:#1F8659;--cmp2:#F0559F;--cmp3:#4A9FE0;--cmp4:#D98A1E;
@@ -21,17 +21,17 @@ html[data-theme=dark]{
 html[data-theme=dark] :is(.leafmark,.back,.lnk,.link-btn,.compare-btn,.sale-price,.sale-btn,.due-btn.ghost,.rg-labels .rg-zone,.rg-verdict strong,.gswitch,.tool,.gc-sum strong,.chip.sold){color:var(--leaf-text)}
 html[data-theme=dark] :is(.link-btn.danger,.menu-danger){color:var(--danger)}
 html[data-theme=dark] .fold summary .chev{stroke:var(--leaf-text)}
-html[data-theme=dark] :is(.fallback,.hero.empty,.next-leaf) .leafmark{color:var(--lime)}
+html[data-theme=dark] :is(.fallback,.hero.empty,.next-leaf,.no-pic) .leafmark{color:var(--lime)}
 
 /* Text on lime stays dark */
 html[data-theme=dark] :is(.chip.lime,.tab.on i,.update .due-btn){color:var(--on-lime)}
 
 /* Surfaces that are white or pale green in the light theme */
-html[data-theme=dark] :is(input[type=text],input[type=date],input[type=number],input[type=search],select,textarea,.check-row,.drop,.cut-log,.cut-select){background:var(--ground);color:var(--ink)}
+html[data-theme=dark] :is(input[type=text],input[type=date],input[type=number],input[type=search],select,textarea,.cut-log,.cut-select){background:var(--ground);color:var(--ink)}
 html[data-theme=dark] :is(.secondary,.compare-btn,.sale-btn,.preset){background:var(--raised)}
 html[data-theme=dark] :is(.preset.on,.sale-btn.solid){background:var(--leaf);color:#fff}
 html[data-theme=dark] .primary.danger{background:#B3402E}
-html[data-theme=dark] :is(.pill,.chip.sold,.note-box,.sale-empty){background:var(--raised)}
+html[data-theme=dark] :is(.pill,.chip.sold,.sale-empty){background:var(--raised)}
 html[data-theme=dark] .pill.do{background:var(--leaf)}
 html[data-theme=dark] .tab:not(.on) i{background:rgba(233,241,232,.14)}
 html[data-theme=dark] .chip.line{background:rgba(13,22,17,.86);color:var(--leaf-text)}
@@ -59,7 +59,6 @@ html[data-theme=dark] .issue-card h3{color:#FFC2B4}
 html[data-theme=dark] :is(.ev.issue .dot,.tab .dot){background:#E5765F}
 
 /* Version 3 components */
-html[data-theme=dark] .edit-grid .check-row:has(input:checked){background:var(--leaf);color:#fff}
 html[data-theme=dark] .leaf-year{background:#14402F}
 html[data-theme=dark] .tools select.sort{color:transparent;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23BDE5CC' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5v14M8 19l-3.2-3.2M8 19l3.2-3.2M16 19V5M16 5l-3.2 3.2M16 5l3.2 3.2'/%3E%3C/svg%3E")!important}
 html[data-theme=dark] .tools select.sort.on{background-color:#4A5C27;border-color:#4A5C27}

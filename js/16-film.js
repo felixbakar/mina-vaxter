@@ -11,7 +11,7 @@ function openFilmDialog(id){
   if(mainPhotos(p).length<2){toast("Det behövs minst två bilder för en film");return}
   if(!filmMime()){toast("Den här webbläsaren kan inte spela in film");return}
   film={id,blob:null,run:0};
-  $("filmTitle").textContent=`${p.name}, film`;
+  sheetFor("filmDialog",p);
   $("filmStatus").textContent=`${mainPhotos(p).length} bilder. Låt appen vara öppen medan filmen skapas.`;
   $("filmMake").style.display="";
   $("filmMake").disabled=false;
@@ -118,4 +118,4 @@ async function saveFilm(){
 $("filmMake").onclick=makeFilm;
 $("filmSave").onclick=saveFilm;
 $("filmClose").onclick=()=>$("filmDialog").close();
-$("filmDialog").addEventListener("close",()=>{film=null});
+$("filmDialog").addEventListener("close",()=>{if(!$("filmDialog").open)film=null});

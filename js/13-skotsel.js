@@ -114,7 +114,7 @@ function openFeedDialog(id){
   const p=plants.find(x=>x.id===id);
   if(!p)return;
   feedTarget=id;
-  $("feedTitle").textContent=p.name;
+  sheetFor("feedDialog",p);
   $("feedEvery").value=p.feed?p.feed.every:30;
   $("feedOff").style.display=p.feed?"":"none";
   $("feedSave").textContent=p.feed?"Spara":"Starta påminnelse";
@@ -203,7 +203,7 @@ function openInfoDialog(id){
   if(!p)return;
   infoTarget=id;
   const v=p.info||{};
-  $("infoTitle").textContent=p.name;
+  sheetFor("infoDialog",p);
   INFO_KEYS.forEach(k=>$("info_"+k).value=v[k]===undefined||v[k]===null?"":v[k]);
   fillPlaceList();
   $("infoDialog").showModal();
@@ -283,7 +283,7 @@ function openBulkDialog(place=null){
   $("bulkDate").max=today();
   $("bulkNote").value="";
   CARE.forEach(c=>$("bulk_"+c.key).checked=false);
-  $("bulkList").innerHTML=list.map(p=>`<label class="check-row"><input type="checkbox" value="${p.id}"> ${escapeHtml(p.name)}</label>`).join("");
+  $("bulkList").innerHTML=list.map(p=>`<label class="check-row"><input type="checkbox" value="${p.id}"><span class="prow-pic">${plantPic(p)}</span>${escapeHtml(p.name)}</label>`).join("");
   for(const k in BULK_READINGS)$(BULK_READINGS[k]).value="";
   $("bulkPlace").value="";
   fillPlaceList();
