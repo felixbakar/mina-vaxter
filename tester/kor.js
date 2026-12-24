@@ -96,11 +96,16 @@ test("search, filter and sort",async p=>{
   await p.click(".filters >> text=Kök");eq((await names()).length,1);
 });
 test("long reminder lists collapse",async p=>{
-  const s=seed();for(let i=0;i<8;i++)s.plants.push({id:"x"+i,name:"Extra "+i,createdAt:iso(-30),group:"monstera",photos:[],documents:[]});
+  const s=seed();for(let i=0;i<8;i++)s.plants.push({id:"x"+i,name:"Extra "+i,createdAt:iso(-30),group:"monstera",photos:[],documents:[],remind:false,feed:{every:10,since:iso(-30)}});
   await load(p,s);
   eq(await p.$$eval(".due-row",e=>e.length),3);
-  await p.click(".due-more");eq(await p.$$eval(".due-row",e=>e.length),12);
+  await p.click(".due-more");eq(await p.$$eval(".due-row",e=>e.length),11);
   await p.click(".due-more");eq(await p.$$eval(".due-row",e=>e.length),3);
+});
+test("overdue photos share one reminder that can be expanded",async p=>{
+  await load(p);ok((await text(p,".due")).includes("2 växter behöver ny bild"),await text(p,".due"));
+  await p.click(".due-row >> text=En i taget");eq(await p.$$eval(".due-row strong",e=>e.filter(x=>/^Ny bild för/.test(x.textContent)).length),2);
+  await p.click(".due-row >> text=Dölj");eq(await p.$$eval(".due-row strong",e=>e.filter(x=>/^Ny bild för/.test(x.textContent)).length),0);
 });
 /* ── Care ── */
 test("quick log records and undoes",async p=>{
@@ -468,7 +473,7 @@ test("logging care does not rewrite images",async p=>{
   eq(n,0);
 });
 test("a new day is shown without a reload",async p=>{
-  await load(p);
+  await load(p);await p.evaluate(()=>togglePhotoDue());
   await p.evaluate(()=>{const o=today;const d=plusDays(o(),3);window.today=today=()=>d;return refreshIfOld()});
   ok((await text(p,"#app")).includes("23 dagar gammal"),"stale day shown");
 });
@@ -547,6 +552,37 @@ test("two-finger pinch, including outside the image",async(p,c)=>{
 test("playback runs to the last photo",async p=>{
   await load(p);await p.evaluate(()=>go("del"));await p.click("#playBtn");
   await p.waitForFunction(()=>!ui.playTimer,null,{timeout:6000});eq(await text(p,"#heroDay"),"Dag 70");
+});
+/* ── Camera ── */
+const live=p=>p.waitForFunction(()=>$("camVideo").videoWidth>0&&$("camBox").classList.contains("live"));
+test("camera with ghost takes a photo",async p=>{
+  await load(p);await p.evaluate(()=>{go("albo1");openPhotoDialog("albo1")});await p.click("#openCameraBtn");await live(p);
+  eq(await p.evaluate(()=>[$("camRound").hidden,$("camSkip").hidden,$("camGhost").style.display]),[true,true,"block"]);
+  await p.click("#camShutter");await p.waitForFunction(()=>!$("cameraDialog").open&&$("preview").naturalWidth>0);
+  await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);
+  eq(await p.evaluate(()=>[currentPlant().photos.length,camStream]),[8,null]);
+});
+test("photo round: shoot, skip, mark a new leaf and remove a bad shot",async p=>{
+  const s=seed();s.plants[1].photos=[];s.plants[1].createdAt=iso(-30);
+  await load(p,s);await p.click(".due-row >> text=Fotorunda");await live(p);
+  const name=()=>text(p,"#camRound strong");
+  eq([await name(),await text(p,"#camRound span"),await text(p,"#camClose")],["Thai Constellation","1 av 3","Avbryt"]);
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"runda.png")});
+  await p.click("#camShutter");await p.waitForFunction(()=>/Deliciosa/.test($("camRound").textContent));eq(await text(p,"#camClose"),"Klar");
+  await p.click("#camSkip");eq(await name(),"Albo #1");
+  await p.click("#camShutter");await p.waitForFunction(()=>$("roundDialog").open);
+  eq(await p.$$eval(".round-row b",e=>e.map(x=>x.textContent)),["Thai Constellation","Albo #1"]);
+  await p.waitForFunction(()=>[...document.querySelectorAll(".round-row img")].every(i=>i.naturalWidth>50));
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"runda-klar.png")});
+  await p.check(".round-row >> nth=1 >> input");await p.click(".round-row >> nth=0 >> text=Ta bort bilden");await p.waitForFunction(()=>$("roundList").children.length===1);
+  await p.click("#roundDone");await p.waitForFunction(()=>plants.find(x=>x.id==="albo1").photos.some(x=>x.newLeaf&&x.date===today()));
+  eq(await p.evaluate(async()=>{await saveChain;const a=await getAll(),by=id=>a.find(x=>x.id===id);return [by("thai").photos.length,by("albo1").photos.length,by("del").photos.length,camStream]}),[0,8,3,null]);
+});
+test("cancelling a photo round keeps the shots already taken",async p=>{
+  await load(p);await p.click(".due-row >> text=Fotorunda");await live(p);
+  await p.click("#camShutter");await p.waitForFunction(()=>/2 av 2/.test($("camRound").textContent));await p.click("#camClose");
+  await p.waitForFunction(()=>$("roundDialog").open);await p.click("#roundDone");
+  eq(await p.evaluate(()=>[plants.find(x=>x.id==="del").photos.length,plants.find(x=>x.id==="albo1").photos.length,round]),[4,7,null]);
 });
 /* ── Film ── */
 test("timeline film",async p=>{
@@ -633,7 +669,7 @@ test("starts offline and updates itself",async(p,c)=>{
 
 (async()=>{
   if(SHOTS)fs.mkdirSync(SHOTS,{recursive:true});
-  const b=await pw.chromium.launch();let bad=0;
+  const b=await pw.chromium.launch({args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});let bad=0;
   for(const t of tests.filter(t=>!only||t.name.includes(only))){
     const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:SHOTS?2:1,serviceWorkers:t.opt.sw?"allow":"block",hasTouch:!!t.opt.touch,userAgent:t.opt.ua,...(t.opt.ctx||{})});
     await c.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());

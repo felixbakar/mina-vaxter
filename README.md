@@ -26,7 +26,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `css/dark.css` | Colour overrides for the dark theme |
 | `js/00-tema.js` | Theme selection, loaded before the first paint |
 | `js/01` to `js/12` | The original app, one file per area |
-| `js/13` to `js/19` | Features added in version 2 |
+| `js/13` to `js/20` | Features added in version 2 |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

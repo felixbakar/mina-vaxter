@@ -80,12 +80,8 @@ function cameraFailed(e){
     ? "Kameran är blockerad. Tillåt kamera för sidan och försök igen."
     : "Kunde inte starta kameran. Använd Välj bild i stället.");
 }
-async function openCamera(target){
-  camTarget=target==="doc"?"doc":"photo";
-  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){
-    toast("Kameran går inte att använda här. Använd Välj bild i stället.");
-    return;
-  }
+/* Shows the latest photo of the active plant as a transparent overlay */
+function showGhost(){
   const ref=camTarget==="doc"?null:ghostReference();
   const g=$("camGhost");
   if(ref){
@@ -100,6 +96,17 @@ async function openCamera(target){
     $("camRefText").textContent=camTarget==="doc"?"Ta en närbild av det skadade bladet":"Ingen tidigare bild att visa som spöke";
   }
   applyGhostOpacity();
+}
+/* target: "photo" (photo dialog), "doc" (damaged leaf) or "round" (photo round) */
+async function openCamera(target){
+  camTarget=["doc","round"].includes(target)?target:"photo";
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){
+    round=null;
+    toast("Kameran går inte att använda här. Använd Välj bild i stället.");
+    return;
+  }
+  showGhost();
+  paintRound();
   $("camBox").style.width="0px";$("camBox").style.height="0px";
   $("camBox").classList.remove("live");
   $("cameraDialog").showModal();
@@ -113,6 +120,7 @@ function takeShot(){
   c.getContext("2d").drawImage(v,0,0,c.width,c.height);
   c.toBlob(blob=>{
     if(!blob){toast("Kunde inte ta bilden");return}
+    if(camTarget==="round"){if(round)roundShot(blob);return}
     const file=new File([blob],"kamera-"+Date.now()+".jpg",{type:"image/jpeg"});
     $("cameraDialog").close();
     if(camTarget==="doc"){

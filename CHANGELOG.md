@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 2.8.0 – 2026-12-24
+
+- **Photo round** ("Fotorunda"): photograph every plant with an overdue photo without leaving the camera. Each plant shows its own ghost image, shots are saved immediately, and the summary is where new leaves are marked and bad shots are removed. `js/20-fotorunda.js`
+- Overdue photos share one reminder instead of one per plant. "En i taget" shows them individually. `js/04-hem.js`
+- The camera is now covered by automated tests that use a simulated camera. `tester/kor.js`
+
 ## 2.7.0 – 2026-12-24
 
 - **Dark theme**: choose light, dark or the system setting ("Utseende") in the backup and settings dialog. Light remains the default. `css/dark.css`, `js/00-tema.js`

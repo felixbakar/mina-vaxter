@@ -84,12 +84,12 @@ function renderHome(root){
   const rdue=mine.map(p=>({p,i:rootDue(p)})).filter(x=>x.i).sort((a,b)=>b.i.days-a.i.days);
   const wdue=mine.map(p=>({p,i:waterDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
   const fdue=mine.map(p=>({p,i:feedDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
-  const dueRows=[...wdue.map(x=>waterDueRow(x.p,x.i)),...rdue.map(x=>rootDueRow(x.p,x.i)),...fdue.map(x=>feedDueRow(x.p,x.i)),...due.map(x=>dueRow(x.p,x.i))];
+  const dueRows=[...wdue.map(x=>waterDueRow(x.p,x.i)),...rdue.map(x=>rootDueRow(x.p,x.i)),...fdue.map(x=>feedDueRow(x.p,x.i)),...(due.length>1?[photoDueRow(due)]:[]),...(due.length<2||ui.open.photoDue?due.map(x=>dueRow(x.p,x.i)):[])];
   const backupRow=backupRowHtml();
   if(backupRow)dueRows.push(backupRow);
   /* Collapse long reminder lists so that the collection is not pushed far down. A single extra row is shown instead of hidden. */
-  const few=ui.open.due||dueRows.length<=DUE_SHOWN+1?dueRows:dueRows.slice(0,DUE_SHOWN);
-  const moreDue=dueRows.length>DUE_SHOWN+1?`<button class="link-btn due-more" onclick="toggleDue()">${ui.open.due?"Visa färre":`Visa alla ${dueRows.length} påminnelser`}</button>`:"";
+  const few=ui.open.due||ui.open.photoDue||dueRows.length<=DUE_SHOWN+1?dueRows:dueRows.slice(0,DUE_SHOWN);
+  const moreDue=dueRows.length>DUE_SHOWN+1&&!ui.open.photoDue?`<button class="link-btn due-more" onclick="toggleDue()">${ui.open.due?"Visa färre":`Visa alla ${dueRows.length} påminnelser`}</button>`:"";
   const dueHtml=dueRows.length?`<section class="due" aria-label="Påminnelser">${few.join("")}${moreDue}</section>`:"";
   const body=mine.length
     ? `${toolsHtml(mine)}<div id="gridWrap">${gridHtml(mine)}</div>`

@@ -227,6 +227,17 @@
   </div>
 </dialog>
 
+<dialog id="roundDialog">
+  <div class="modal">
+    <h2 id="roundTitle">Nya bilder</h2>
+    <p>Bilderna är sparade. Kryssa i där du ser ett nytt blad.</p>
+    <ul class="round-list" id="roundList"></ul>
+    <div class="modal-actions">
+      <button class="primary" id="roundDone">Klar</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="splitDialog">
   <div class="modal">
     <h2 id="splitTitle">Sticklingar</h2>
@@ -438,6 +449,7 @@
 <dialog id="cameraDialog">
   <div class="cam-wrap">
     <div class="cam-stage" id="camStage">
+      <div class="cam-round" id="camRound" hidden></div>
       <div class="cam-box" id="camBox">
         <video id="camVideo" playsinline muted autoplay></video>
         <canvas id="camLive"></canvas>
@@ -455,6 +467,7 @@
         <button type="button" class="cam-shutter" id="camShutter" aria-label="Ta bild"></button>
         <button type="button" class="cam-sec" id="camFlip">🔄 Vänd</button>
       </div>
+      <button type="button" class="cam-skip" id="camSkip" hidden>Hoppa över växten</button>
       <div class="cam-ref" id="camRefText"></div>
     </div>
   </div>
@@ -484,6 +497,7 @@
 <script src="js/17-papperskorg.js"></script>
 <script src="js/18-app.js"></script>
 <script src="js/19-platser.js"></script>
+<script src="js/20-fotorunda.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>
