@@ -2,6 +2,8 @@
    The changelog is for developers. This is for the user: what can be done, and where it is. The latest first.
    v is the version a thing arrived in. After an update a message offers the list, if there is something new in it. */
 const NEWS=[
+  {v:"3.52.0",icon:"light",title:"Mät ljuset, växt för växt",text:"Tryck på Ljus under kartan. Växter där ljuset inte är mätt får ett frågetecken, och appen går igenom dem i hyllans ordning."},
+  {v:"3.52.0",icon:"move",title:"Blev det bättre av flytten?",text:"När växten fått några blad på sin nya plats säger Att tänka på om de kommer snabbare eller långsammare än förut."},
   {v:"3.51.0",icon:"restore",title:"Hämta en enda växt ur en backup",text:"Välj Återställ från backup och sedan Välj vilka växter. Allt annat i appen är som förut."},
   {v:"3.50.0",icon:"water",title:"Vattna hyllan från kartan",text:"Tryck på Vatten under kartan. Då ser du hur många dagar varje växt har kvar och kan logga alla som behöver vatten på en gång."},
   {v:"3.49.0",icon:"bell",title:"Lista till en växtvakt",text:"Ska du resa? Välj datum, så skrivs en lista dag för dag att skicka, med bilder och namn. Finns under Översikt, Planering."},

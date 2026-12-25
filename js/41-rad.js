@@ -41,7 +41,7 @@ function climateHtml(readings){
 function hintsOf(p){
   if(isGone(p))return [];
   const out=[],add=(kind,icon,title,text)=>out.push({kind,icon,title,text});
-  const winter=[11,0,1].includes(+today().slice(5,7)-1);
+  const winter=[11,0,1].includes(+today().slice(5,7)-1),nth=n=>`var ${n}:${ordinalEnd(n)} dag`;
   if(groupOf(p)==="monstera"){
     ["temperature","humidity"].forEach(key=>{
       const q=freshReading(p,key),x=q&&climateRemark(key,q.v);
@@ -51,7 +51,9 @@ function hintsOf(p){
     if(l.dli!==null&&l.dli<CLIMATE.dark&&daysBetween(l.date,today())<=HINT_FRESH)add("dark","light",`${dec(l.dli)} mol ljus per dygn är lågt`,"Flytta växten närmare lampan eller fönstret, eller låt lampan lysa längre.");
   }
   const f=leafForecast(p);
-  if(f&&f.daysLeft<-14&&-f.daysLeft>f.avg/2)add("late","leaf",`Nästa blad är ${-f.daysLeft} dagar sent`,`Växten brukar få ett blad var ${f.avg}:${ordinalEnd(f.avg)} dag. ${winter?"På vintern är det vanligt att det går långsammare.":"Titta på ljuset och på rötterna."}`);
+  if(f&&f.daysLeft<-14&&-f.daysLeft>f.avg/2)add("late","leaf",`Nästa blad är ${-f.daysLeft} dagar sent`,`Växten brukar få ett blad ${nth(f.avg)}. ${winter?"På vintern är det vanligt att det går långsammare.":"Titta på ljuset och på rötterna."}`);
+  const m=moveEffect(p);
+  if(m)add("move-"+m.move.date,"move",`Nya blad kommer ${m.after<m.before?"snabbare":"långsammare"} sedan flytten`,`Ett blad ${nth(m.after)} i ${m.move.to}, mot ${nth(m.before)} i ${m.move.from}. Årstiden kan också spela in.`);
   const pot=lastRepotted(p),months=pot?Math.floor(daysBetween(pot,today())/MONTH):0;
   if(months>=24&&!p.repot)add("pot","pot",`Samma kruka i ${plural(Math.floor(months/12),"år","år")}`,"Kika under krukan. Sticker rötterna ut är det dags för en större.");
   activeIssues(p).filter(i=>i.treatments.length>=3&&daysBetween(i.since,today())>=30)

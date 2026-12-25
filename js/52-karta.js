@@ -32,11 +32,12 @@ function mapUrl(m){
   return url;
 }
 function plantsAt(place){return scope().filter(p=>!isGone(p)&&p.info&&p.info.plats===place).sort(byOwnOrder)}
-/* What the pins show, as [label, value, explanation]. Without a value for any plant on the map a view is left out. */
+/* What the pins show, as [label, value, explanation]. Without a value for any plant on the map a view is left out. Light
+   always has one, so that the map says where it has not been measured. */
 const MAP_VIEWS={
   pic:["Växt"],
   name:["Namn",p=>p.name],
-  light:["Ljus",p=>{const q=readingHere(p,"ppfd");return q?dec(q.v):""},"Senast uppmätta PPFD för varje växt"],
+  light:["Ljus",p=>{const q=readingHere(p,"ppfd");return q?dec(q.v):"?"},"Senast uppmätta PPFD där varje växt står nu"],
   water:["Vatten",p=>{const i=waterInfo(p);return !i?"":i.daysLeft>0?plural(i.daysLeft,"dag","dagar"):"Nu"},"Tid till nästa vattning"],
   leaves:["Blad",p=>{const n=leavesNow(p);return n?dec(n.n):""},"Så många blad varje växt har nu"]
 };
@@ -49,7 +50,7 @@ function pinsHtml(m,action,current,view="pic"){
     const p=here.get(q.id),due=needsCare(p),text=value&&value(p);
     if(value&&!text)return "";
     const edge=view==="name"?21:value?9:0,left=Math.max(edge,Math.min(100-edge,q.x*100));   /* text is wider than a picture */
-    return `<button type="button" class="pin${value?" text":""}${due?" due":""}${p===current?" on":""}" data-id="${p.id}" style="left:${left.toFixed(1)}%;top:${(q.y*100).toFixed(1)}%" aria-label="${escapeHtml(p.name)}${value&&view!=="name"?", "+escapeHtml(text):""}${due?", har något att göra":""}"${action?` onclick="${action}('${p.id}')"`:""}>${value?`<span>${escapeHtml(text)}</span>`:plantPic(p)}</button>`;
+    return `<button type="button" class="pin${value?" text":""}${due?" due":""}${p===current?" on":""}" data-id="${p.id}" style="left:${left.toFixed(1)}%;top:${(q.y*100).toFixed(1)}%" aria-label="${escapeHtml(p.name)}${value&&view!=="name"?", "+(text==="?"?"inte mätt här":escapeHtml(text)):""}${due?", har något att göra":""}"${action?` onclick="${action}('${p.id}')"`:""}>${value?`<span>${escapeHtml(text)}</span>`:plantPic(p)}</button>`;
   }).join("");
 }
 function mapHtml(place){
@@ -66,8 +67,9 @@ function mapPicture(m,current){
   const views=Object.keys(MAP_VIEWS).filter(k=>pinned.length&&(k==="pic"||pinned.some(MAP_VIEWS[k][1]))),view=views.includes(ui.mapView)?ui.mapView:"pic";
   return `<div class="map${current?" where":""}" style="aspect-ratio:${m.ratio.toFixed(3)}"><img src="${mapUrl(m)}" alt="Foto av ${name}" loading="lazy">${pinsHtml(m,"openPlant",current,view)}
     <button type="button" class="map-edit" data-place="${name}" aria-label="Ändra kartan över ${name}" onclick="openMap(this.dataset.place)">${ic("pencil")}</button></div>${views.length?`
-    <div class="map-views"><div class="metric-row" role="group" aria-label="Visa på kartan">${views.map(k=>`<button class="preset${k===view?" on":""}" aria-pressed="${k===view}" onclick="setMapView('${k}')">${MAP_VIEWS[k][0]}</button>`).join("")}</div>${MAP_VIEWS[view][2]?`<p>${MAP_VIEWS[view][2]}</p>`:""}${view==="water"?waterHereHtml(m.place):""}</div>`:""}`;
+    <div class="map-views"><div class="metric-row" role="group" aria-label="Visa på kartan">${views.map(k=>`<button class="preset${k===view?" on":""}" aria-pressed="${k===view}" onclick="setMapView('${k}')">${MAP_VIEWS[k][0]}</button>`).join("")}</div>${MAP_VIEWS[view][2]?`<p>${MAP_VIEWS[view][2]}</p>`:""}${view==="water"?waterHereHtml(m.place):view==="light"?`<button class="due-btn" data-place="${name}" onclick="lightTour(this.dataset.place)">Mät ljuset, växt för växt</button>`:""}</div>`:""}`;
 }
+function lightTour(place){startTour(plantsAt(place).map(p=>p.id),TOUR_LIGHT)}
 /* The plants at a place that need water are logged with one tap */
 function waterHereHtml(place){
   const n=plantsAt(place).filter(waterDue).length;

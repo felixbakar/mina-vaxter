@@ -32,6 +32,16 @@ function readingHere(p,key){
   const moved=(p.moves||[]).map(m=>m.date).pop()||"";
   return metricPoints(p,key).filter(q=>q.date>=moved).pop()||null;
 }
+/* Whether new leaves have come clearly faster or slower since the latest move: {move, before, after} in days per leaf, or
+   null. A leaf that was on its way during the move counts for neither place. */
+const MOVE_SHOWN=180,MOVE_DIFF=.25;
+function moveEffect(p){
+  const move=(p.moves||[]).slice(-1)[0],prev=(p.moves||[]).slice(-2,-1)[0];
+  if(!move||!move.to||daysBetween(move.date,today())>MOVE_SHOWN)return null;
+  const pace=list=>list.length>=GAPS_NEEDED?Math.round(list.reduce((s,g)=>s+g.days,0)/list.length):null,gaps=gapsOf(p);
+  const before=pace(gaps.filter(g=>g.to<=move.date&&(!prev||g.from>=prev.date))),after=pace(gaps.filter(g=>g.from>=move.date));
+  return before&&after&&Math.abs(after-before)>=before*MOVE_DIFF?{move,before,after}:null;
+}
 function moveEvents(p){
   return (p.moves||[]).map(m=>({date:m.date,k:"",icon:"move",type:m.to?`Flyttad till ${m.to}`:`Flyttad från ${m.from}`,note:m.to?`Från ${m.from}`:""}));
 }

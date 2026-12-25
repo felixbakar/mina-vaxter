@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.52.0 – 2026-12-25
+
+- The light is measured plant by plant from the map of a place: "Ljus" marks plants without a reading where they stand with a question mark, and "Mät ljuset, växt för växt" goes through them in the order of the shelves. `lightTour` in `js/52-karta.js`, `startTour` in `js/47-matrunda.js`
+- "Att tänka på" tells whether new leaves come clearly faster or slower since a plant was moved, once there are two gaps between leaves on both sides of the move. `moveEffect` in `js/53-flyttar.js`
+
 ## 3.51.1 – 2026-12-25
 
 - A plant that has been moved is judged by its new place. Remarks, the daily light, the care card and the map used the last reading from the old place. The air is now taken from the latest reading at the new place, and the light has to be measured again. `readingHere` in `js/53-flyttar.js`, `latestClimate` in `js/41-rad.js`

@@ -28,12 +28,11 @@ const LEAF_FACTORS={
     return !fed.length||fed[0]>g.to?null:fed.some(d=>d>=g.from&&d<=g.to)?"Fick näring":"Utan näring";
   }}
 };
-function leafGaps(){
-  return scope().flatMap(p=>{
-    const dates=plantPhotos(p).filter(x=>x.newLeaf).map(x=>x.date);
-    return dates.slice(1).map((to,i)=>({p,from:dates[i],to,days:daysBetween(dates[i],to)})).filter(g=>g.days>0);
-  });
+function gapsOf(p){
+  const dates=plantPhotos(p).filter(x=>x.newLeaf).map(x=>x.date);
+  return dates.slice(1).map((to,i)=>({p,from:dates[i],to,days:daysBetween(dates[i],to)})).filter(g=>g.days>0);
 }
+function leafGaps(){return scope().flatMap(gapsOf)}
 /* Groups with enough gaps, fastest first. A single group has nothing to be compared with. */
 function leafGroups(gaps,key){
   const by=new Map();

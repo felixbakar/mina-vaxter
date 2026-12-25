@@ -54,13 +54,13 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/44-paminnelser.js` | The user's own reminders, for a plant or the whole collection |
 | `js/45-ekonomi.js` | What the plants have cost and brought in |
 | `js/46-sensor.js` | Reads the log of a thermometer or hygrometer (CSV) for a place |
-| `js/47-matrunda.js` | Measures several plants, one after the other |
+| `js/47-matrunda.js` | Measures the size of several plants, or the light where they stand, one after the other |
 | `js/48-vitt.js` | How much of a variegated leaf is white |
 | `js/49-nytt.js` | "Nytt i appen": what is new, for the user |
 | `js/50-sortera.js` | Photos of several plants from the phone, sorted in one tap at a time |
 | `js/51-ljus.js` | Evens out the light between the photos of a film |
 | `js/52-karta.js` | A photo of a place with a pin for every plant |
-| `js/53-flyttar.js` | Remembers when a plant was moved, and renames places |
+| `js/53-flyttar.js` | Remembers when a plant was moved, whether that helped, and renames places |
 | `js/54-dubbletter.js` | Finds photos and entries that are there twice |
 | `js/55-annons.js` | Writes an ad from what has been logged |
 | `js/56-vaxtvakt.js` | A list of what to do, for whoever looks after the plants |

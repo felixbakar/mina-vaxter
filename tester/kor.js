@@ -708,7 +708,7 @@ test("a place gets a map: a photo with a pin for every plant",async p=>{
   await p.click("#mapDone");await p.waitForSelector(".place .map .pin");await shot(p,"karta");
   /* The pins can show something else than the plant. A view without any values is not offered. */
   await p.evaluate(async()=>{const x=plantsAt("Växtskåpet")[0];x.documents.push({id:"lj",date:today(),ppfd:"234"});await put(x);repaintMaps()});
-  eq(await p.$$eval(".place .map-views .preset",e=>e.map(x=>x.textContent)),["Växt","Namn","Ljus","Blad"]);await p.click(".place .map-views >> text=Ljus");eq(await p.$$eval(".place .map .pin",e=>e.map(x=>x.textContent)),["234"]);ok(/234/.test(await p.getAttribute(".place .map .pin","aria-label")));
+  eq(await p.$$eval(".place .map-views .preset",e=>e.map(x=>x.textContent)),["Växt","Namn","Ljus","Blad"]);await p.click(".place .map-views >> text=Ljus");eq(await p.$$eval(".place .map .pin",e=>e.map(x=>x.textContent).sort()),["234","?"]);eq(await p.$$eval(".place .map .pin",e=>e.map(x=>/, (234|inte mätt här)/.exec(x.getAttribute("aria-label"))[1]).sort()),["234","inte mätt här"]);
   await p.click(".place .map-views >> text=Namn");eq(await p.$$eval(".place .map .pin",e=>e.map(x=>x.textContent).sort()),await p.evaluate(()=>plantsAt("Växtskåpet").map(x=>x.name).sort()));await p.click(".place .map-views >> text=Växt");
   /* With the days to the next watering shown, everything at the place that needs water is logged at once */
   eq(await p.evaluate(async()=>{const old=[plants,maps,activeGroup],mk=(id,plats,ago)=>normalizePlant({id,name:id,createdAt:plusDays(today(),-60),photos:[],documents:[],group:"other",info:{plats},water:{every:5,season:false,log:[plusDays(today(),-ago)],since:plusDays(today(),-60)}});
@@ -851,6 +851,28 @@ test("light from a sensor is used for the daily light of the plants at the place
   /* A newer reading of the plant itself wins */
   await p.evaluate(async()=>{const x=plantById("albo1");x.documents.push({id:"n",date:today(),ppfd:"150"});await put(x)});eq(await p.evaluate(()=>dliInfo(plantById("albo1")).ppfd),150);
   await p.evaluate(async()=>{const x=plantById("albo1");delete x.info.plats;x.documents=[];await put(x)});eq(await p.evaluate(()=>dliInfo(plantById("albo1")).ppfd),null);
+});
+test("the light is measured plant by plant from the map",async p=>{
+  await load(p);await p.evaluate(async()=>{for(const id of ["albo1","del"]){const x=plantById(id);x.info={plats:"Skåpet"};x.documents=[];await put(x)}lightTour("Skåpet")});
+  eq(await p.evaluate(()=>[$("tourTitle").textContent,document.activeElement.id,...Object.values(TOUR_FIELDS).filter(id=>$(id).offsetParent)]),["Mät ljuset","tourPpfd","tourPpfd"]);await shot(p,"mat-ljuset");
+  await p.fill("#tourPpfd","210");await p.keyboard.press("Enter");await p.waitForFunction(()=>/2 av 2/.test($("tourCount").textContent));eq(await p.evaluate(()=>document.activeElement.id),"tourPpfd");
+  await p.fill("#tourPpfd","95");await p.keyboard.press("Enter");await p.waitForFunction(()=>!$("tourDialog").open&&/2 växter mättes/.test($("toast").textContent));
+  eq(await p.evaluate(()=>["albo1","del"].map(id=>latestClimate(plantById(id),"ppfd").v).sort((a,b)=>a-b)),[95,210]);eq(await p.evaluate(()=>plantById("del").documents.length),1);
+  /* The ordinary round still asks for the size, and not for the light */
+  await p.evaluate(()=>startTour(["albo1"]));eq(await p.evaluate(()=>[$("tourTitle").textContent,document.activeElement.id,$("tourPpfd").offsetParent===null,$("tourLeaves").offsetParent!==null]),["Mätrunda","tourHeight",true,true]);
+});
+test("a remark tells whether leaves come faster since the plant was moved",async p=>{
+  const s=seed(),a=s.plants.find(x=>x.id==="albo1"),img=a.photos[0].data;
+  /* 40 days between leaves before the move, one leaf on its way during it, 21 days after */
+  a.info={plats:"Skåpet"};a.documents=[];a.issues=[];a.moves=[{date:iso(-60),from:"Fönstret",to:"Skåpet"}];
+  a.photos=[-160,-120,-80,-50,-29,-8].map((d,i)=>({id:"r"+i,date:iso(d),data:img,newLeaf:true}));
+  await load(p,s);const hint=()=>p.evaluate(()=>{const h=hintsOf(plantById("albo1")).find(x=>/^move-/.test(x.kind));return h?[h.title,h.text]:null});
+  eq(await hint(),["Nya blad kommer snabbare sedan flytten","Ett blad var 21:a dag i Skåpet, mot var 40:e dag i Fönstret. Årstiden kan också spela in."]);
+  await p.evaluate(()=>{ui.tab="skotsel";go("albo1")});ok(/snabbare sedan flytten/.test(await text(p,"#hints")));await shot(p,"rad-flytt");
+  /* A small difference, too few leaves and a move that was long ago say nothing */
+  const set=js=>p.evaluate(async js=>{const x=plantById("albo1");eval(js);await put(x)},js);
+  await set('x.photos=mainPhotos(x).slice(0,5)');eq(await hint(),null,"one gap after the move");
+  await set('x.moves[0].date=plusDays(today(),-200)');eq(await hint(),null,"long ago");
 });
 test("a plant that has been moved is judged by its new place",async p=>{
   await load(p);await p.evaluate(async()=>{const x=plantById("albo1"),y=plantById("del");x.info={plats:"Fönstret",lampa:"12"};x.documents=[{id:"o",date:plusDays(today(),-10),ppfd:"300",temperature:"12",humidity:"30"}];x.moves=undefined;y.info={plats:"Skåpet"};y.documents=[{id:"y",date:plusDays(today(),-2),temperature:"24",humidity:"70",ppfd:"500"}];await put(x);await put(y)});
