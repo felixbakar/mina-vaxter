@@ -60,7 +60,7 @@ async function quickLog(id,key){
 
 /* Logs watering or feeding for every plant that needs it right now */
 async function careAllDue(kind){
-  const list=scope().filter(p=>!isSold(p)&&(kind==="water"?waterDue(p):feedDue(p))),undo=[];
+  const list=scope().filter(p=>!isGone(p)&&(kind==="water"?waterDue(p):feedDue(p))),undo=[];
   if(!list.length)return;
   for(const p of list){
     const old=p[kind].snooze||null;
@@ -93,7 +93,7 @@ async function careAllDue(kind){
 /* Feeding: one interval per plant, available in both collections */
 function feedInfo(p){
   const f=p&&p.feed;
-  if(!f||!(f.every>0)||isSold(p))return null;
+  if(!f||!(f.every>0)||isGone(p))return null;
   const last=lastCare(p,"fertilized")||f.since||today();
   const due=plusDays(last,f.every);
   return {last,due,daysLeft:dayNum(due)-dayNum(today()),logged:!!lastCare(p,"fertilized")};
@@ -283,7 +283,7 @@ function lightHtml(p){
 let bulkSel=new Set(),bulkPlants=[];
 const BULK_READINGS={ppfd:"bulkPpfd",humidity:"bulkHumidity",temperature:"bulkTemperature"};
 function openBulkDialog(place=null){
-  const list=scope().filter(p=>!isSold(p));
+  const list=scope().filter(p=>!isGone(p));
   if(!list.length)return;
   bulkSel=new Set();
   bulkPlants=list;

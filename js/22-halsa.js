@@ -12,7 +12,7 @@ function issueInfo(i){
 }
 function activeIssues(p){return (p.issues||[]).filter(i=>!i.solved)}
 function issuesDue(p){
-  if(isSold(p))return [];
+  if(isGone(p))return [];
   return activeIssues(p).filter(i=>{const d=issueInfo(i).due;return d&&d<=today()&&!(i.snooze&&i.snooze>today())});
 }
 function issueDueRow(p,i){
@@ -53,7 +53,7 @@ function issueCard(p,i){
   const x=issueInfo(i),facts=[`Upptäckt ${dm(i.since)}, ${agoText(i.since)}`];
   facts.push(i.treatments.length?`Behandlad ${plural(i.treatments.length,"gång","gånger")}, senast ${dm(x.last)}`:"Inte behandlad ännu");
   if(x.due)facts.push(x.due<=today()?"Dags att behandla nu":`Nästa behandling ${dm(x.due)}`);
-  const place=p.info&&p.info.plats,near=PESTS.has(i.type)&&place?scope().filter(q=>q.id!==p.id&&!isSold(q)&&q.info&&q.info.plats===place):[];
+  const place=p.info&&p.info.plats,near=PESTS.has(i.type)&&place?scope().filter(q=>q.id!==p.id&&!isGone(q)&&q.info&&q.info.plats===place):[];
   return `<article class="issue-card"><div class="issue-head"><i>${ic("bug")}</i><h3>${escapeHtml(i.type)}</h3><button class="link-btn" onclick="openIssueDialog('${p.id}','${i.id}')">Ändra</button></div><p>${facts.join(". ")}.</p>${i.note?`<p>${escapeHtml(i.note)}</p>`:""}
     ${near.length?`<p>På samma plats står ${near.map(plantLink).join(", ")}. Titta på dem också.</p>`:""}
     <div class="issue-btns"><button class="due-btn" onclick="treatIssue('${p.id}','${i.id}')">Behandlad idag</button><button class="due-btn ghost" onclick="solveIssue('${p.id}','${i.id}')">Löst</button></div></article>`;

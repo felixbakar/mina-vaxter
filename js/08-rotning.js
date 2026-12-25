@@ -26,7 +26,7 @@ function rootStats(exceptId){
 }
 /* Reminder: a cutting has reached the start of its rooting window and no roots have been recorded */
 function rootDue(p){
-  if(isSold(p))return null;
+  if(isGone(p))return null;
   const ci=cuttingInfo(p);
   if(!ci||ci.potted||ci.firstRootDay!==null)return null;
   const w=rootWindow(ci.medium);

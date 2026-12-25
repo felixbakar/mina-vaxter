@@ -372,6 +372,7 @@ function normalizePlant(p){
     feed:normalizeInterval(p.feed,p.createdAt),
     repot:normalizeInterval(p.repot,p.createdAt),
     sale:normalizeSale(p.sale,p.createdAt),
+    left:normalizeLeft(p.left,p.createdAt),
     info:normalizeInfo(p.info)
   };
   if(parts.water)parts.water.log=(Array.isArray(p.water.log)?p.water.log:[]).filter(goodDate);

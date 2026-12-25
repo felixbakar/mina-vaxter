@@ -329,3 +329,22 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .leaf-row .next .leafmark{position:absolute;right:16px;top:20px;width:58px;height:58px;color:var(--lime);--slit:var(--leaf);opacity:.35}
 .next-leaf{margin:18px 0 0;color:var(--muted)}
 .gc-pot{stroke:#A07C48;stroke-width:2;stroke-dasharray:3 3}
+
+/* ── Milestones: a wall of small leaf-shaped signs ── */
+.marks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;list-style:none;margin:0;padding:0}
+.marks :is(button,li>div){display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;width:100%;min-height:118px;padding:12px 12px 11px;border-radius:30px 6px 30px 6px;background:var(--leaf);color:#fff;text-align:left}
+.marks b{margin-bottom:auto;color:var(--lime);font-size:38px;line-height:1;white-space:nowrap}
+.marks small{margin-left:-5px;font-size:20px}
+.marks b .ic{display:block;width:36px;height:36px}
+.marks li{display:grid}
+.marks span{font-size:14px;font-weight:650;line-height:1.2}
+.marks time{margin-top:3px;color:#D5E5D6;font-size:13px}
+.marks .next>div{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.marks .next b{color:var(--leaf2)}
+.marks .next time{color:var(--muted)}
+#milestones{margin-bottom:46px}
+.cheer{display:flex;align-items:center;gap:14px;width:100%;margin-top:22px;padding:10px 18px 10px 10px;border-radius:26px 6px 26px 6px;background:var(--lime);color:#0F3D2C;text-align:left}
+.cheer>:last-child{min-width:0;overflow-wrap:anywhere}
+.cheer+.cheer{margin-top:8px}
+.cheer+.todo{margin-top:34px}
+.left-note{margin:6px 0 0;color:var(--muted)}

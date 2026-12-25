@@ -1087,6 +1087,39 @@ test("theme is remembered, applied before first paint and can follow the system"
   await p.evaluate(()=>openBackupDialog());await p.click("#themeChoice >> text=Som telefonen");eq((await bg())[0],"light");
   await p.emulateMedia({colorScheme:"dark"});await p.waitForFunction(()=>document.documentElement.dataset.theme==="dark");
 });
+test("milestones are worked out from what is already there",async p=>{
+  const s=seed(),a=s.plants.find(x=>x.id==="albo1");a.createdAt=iso(-400);a.info={kopt:iso(-370)};
+  a.photos=[0,1,2,3,4,5].map(i=>({id:"m"+i,date:iso(-300+i*40),data:a.photos[0].data,newLeaf:true}));
+  a.documents=[{id:"h1",date:iso(-300),height:"60",largestLeaf:"18"},{id:"h2",date:iso(-90),height:"104",largestLeaf:"31"}];a.issues=[];
+  await load(p,s);const list=()=>p.evaluate(()=>milestonesOf(plants.find(x=>x.id==="albo1")).map(m=>[m.date,markText(m)]));
+  const kid=await p.evaluate(()=>{const k=childrenOf("albo1").filter(x=>x.cutting);return k.length?k.map(x=>x.cutting.startDate).sort()[0]:null});
+  const wanted=[[iso(-300),"1 första bladet"],[iso(-270),"100 dagar hemma"],[iso(-140),"5 nya blad"],[iso(-90),"20 cm största blad"],[iso(-90),"30 cm största blad"],[iso(-90),"1 m på höjden"]].concat(kid?[[kid,"första sticklingen"]]:[]);
+  const got=await list(),year=got.find(x=>x[1]==="1 år hemma");ok(year&&year[0]<=iso(-3)&&year[0]>=iso(-6),"one year at home");
+  eq(got.filter(x=>x!==year).map(x=>x.join()).sort(),wanted.map(x=>x.join()).sort(),"a height it already had is not a milestone");
+  eq(got.map(x=>x[0]),got.map(x=>x[0]).sort().reverse(),"latest first");
+  eq(await p.evaluate(()=>{const n=nextMilestone(plants.find(x=>x.id==="albo1"));return [markText(n),n.left]}),["10 nya blad","4 kvar"]);
+  await p.evaluate(()=>{ui.tab="om";go("albo1")});if(SHOTS)await p.locator("#milestones").screenshot({path:path.join(SHOTS,"milstolpar.png")});
+  await p.click("#milestones >> text=Visa alla");eq(await p.locator("#milestones li").count(),got.length+1);
+  await p.locator("#milestones button >> text=första bladet").click();eq(await p.evaluate(()=>lightboxPhotoId),"m0");await p.evaluate(()=>closeLightbox());
+  /* The day itself is mentioned on the home page. 29 February is moved to 1 March in ordinary years. */
+  eq(await p.evaluate(()=>[yearsLater("2024-02-29",1),yearsLater("2024-02-29",4),yearsLater("2025-12-31",1)]),["2025-03-01","2028-02-29","2026-12-31"]);
+  await p.evaluate(async()=>{const x=plants.find(q=>q.id==="albo1");x.info.kopt=plusDays(today(),-100);await put(x);go("home")});ok(/Albo #1\s*100 dagar hemma idag/.test(await text(p,".cheer")),await text(p,".cheer"));
+});
+test("a plant that died leaves the collection and the reminders but keeps its history",async p=>{
+  const s=seed();s.plants.find(x=>x.id==="del").feed={every:30,since:iso(-90)};await load(p,s);
+  const before=await p.locator(".tile").count(),photos=await p.evaluate(()=>plants.find(x=>x.id==="del").photos.length);
+  await p.evaluate(()=>{go("del");toggleMenu()});await p.click("#plantMenu >> text=Dött eller bortskänkt");
+  await p.fill("#leftDate",iso(-2));await p.fill("#leftNote","Rotröta");await p.click("#leftSave");await p.waitForFunction(()=>view==="home"&&!$("leftDialog").open);
+  eq([await p.locator(".tile").count(),await p.evaluate(()=>document.querySelector(".due").textContent.includes("Deliciosa"))],[before-1,false]);
+  eq(await p.evaluate(()=>{const x=plants.find(q=>q.id==="del");return [feedInfo(x),reminderInfo(x),leafForecast(x),agendaItems().some(i=>i.p===x),isForSale(x),x.photos.length]}),[null,null,null,false,false,photos]);
+  await p.evaluate(()=>go("stats"));ok(/Deliciosa\s*Dog .+, efter \d+ dagar\. Rotröta/.test(await text(p,"#former")),await text(p,"#former"));
+  await p.evaluate(async()=>{await saveChain;await loadPlants();go("del")});ok((await text(p,".head-sale")).startsWith("Dog"),"kept after a reload");
+  await p.click(".head-sale >> text=Ångra");await p.evaluate(()=>go("home"));eq(await p.locator(".tile").count(),before);
+  /* Undo right away also brings back a sale */
+  await p.evaluate(async()=>{const x=plants.find(q=>q.id==="del");x.sale={price:300,note:"",since:today(),sold:false};await put(x);openLeftDialog("del")});
+  await p.click("#leftReasons >> text=Bortskänkt");await p.click("#leftSave");await p.click("#toast button");await p.waitForFunction(()=>plants.find(q=>q.id==="del").sale);
+  eq(await p.evaluate(()=>[plants.find(q=>q.id==="del").left===undefined,plants.find(q=>q.id==="del").sale.price]),[true,300]);
+});
 test("the mark for a problem has the warning colour in both themes",async p=>{
   const s=seed();s.plants[0].issues=[{id:"i1",type:"Trips",since:iso(-9),every:7,treatments:[],solved:null}];await load(p,s);await p.evaluate(()=>{ui.tab="tillvaxt";go(plants.find(x=>activeIssues(x).length).id)});
   for(const t of ["light","dark"])for(const tab of ["tillvaxt","skotsel"]){

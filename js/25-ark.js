@@ -3,7 +3,7 @@
    and by pulling the handle at the top down. Closing always goes through close(), so the close events still run. */
 const SHEET_PULL=110;   /* px the handle must be pulled before the sheet closes */
 /* Forms that can be opened again with everything still filled in. The photo form clears the chosen photo, so it asks first instead. */
-const RESUMABLE=["plantDialog","documentationDialog","infoDialog","issueDialog","wishDialog","cuttingDialog","splitDialog","waterDialog","saleDialog","bulkDialog","repotDialog"];
+const RESUMABLE=["plantDialog","documentationDialog","infoDialog","issueDialog","wishDialog","cuttingDialog","splitDialog","waterDialog","saleDialog","bulkDialog","repotDialog","leftDialog"];
 const NOT_SAVED="Du stängde utan att spara";
 let resumable=null;
 /* Closing by accident is easy, so a form with changes can be brought back for as long as the message is shown */

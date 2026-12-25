@@ -2,6 +2,13 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.12.0 – 2026-12-25
+
+- "Milstolpar" under "Om växten": leaves, size, height, roots, cuttings and time at home, worked out from what is already stored. The next one is shown first, and the home page mentions a milestone on the day itself. `js/31-milstolpar.js`
+- "Dött eller bortskänkt" in the plant menu: the plant leaves the collection, the reminders and the averages, but keeps its photos and history under "Tidigare växter" in the overview. Until now the only choice was to delete it. `js/30-tidigare.js`
+- The rooting section says how many cuttings survived, when some did not.
+- Declarations that later rules always override were removed from the stylesheets.
+
 ## 3.11.0 – 2026-12-25
 
 - "Planta om" is new: old and new pot size with a pot drawn to scale, how much soil is needed, and a soil mix in parts that is remembered and converted to decilitres. It updates the plant card and is saved as documentation. A reminder after one to three years is optional. `js/29-omplantering.js`

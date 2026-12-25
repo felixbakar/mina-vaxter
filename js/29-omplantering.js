@@ -27,7 +27,7 @@ function lastRepotted(p){
 }
 function repotInfo(p){
   const r=p&&p.repot;
-  if(!r||isSold(p))return null;
+  if(!r||isGone(p))return null;
   const last=lastRepotted(p),due=plusDays(last||r.since,Math.round(r.every*MONTH));
   return {last,due,daysLeft:dayNum(due)-dayNum(today())};
 }

@@ -56,7 +56,7 @@ function readingsText(rs){
   return rs.map(r=>readingText(r)+(same?"":` (${dm(r.date)})`)).join(", ")+(same?` (${dm(rs[0].date)})`:"");
 }
 function placesHtml(){
-  const mine=scope().filter(p=>!isSold(p)),places=placesOf(mine);
+  const mine=scope().filter(p=>!isGone(p)),places=placesOf(mine);
   if(mine.length<2)return "";
   const head='<section class="sec" id="places"><div class="sec-head"><h2 class="display">Platser</h2></div>';
   if(!places.length)return `${head}<p class="muted" style="margin:0 0 14px">Ge växterna en plats, till exempel Växtskåpet. Då kan du mäta ljus, fukt och temperatur en gång och logga det på alla som står där.</p>
@@ -100,7 +100,7 @@ const CMP_COLORS=[1,2,3,4].map(i=>`var(--cmp${i})`);   /* defined per theme and 
 const CMP_ROWS=8;
 const CMP_METRICS=["height","leaves","largestLeaf"];
 function compareCandidates(key){
-  return scope().filter(p=>!isSold(p)).map(p=>({p,pts:metricPoints(p,key)})).filter(x=>x.pts.length>1);
+  return scope().filter(p=>!isGone(p)).map(p=>({p,pts:metricPoints(p,key)})).filter(x=>x.pts.length>1);
 }
 /* A plant keeps its colour for as long as it is selected */
 function compareSlots(key,list){

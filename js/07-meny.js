@@ -29,7 +29,7 @@ function renderMenu(){
   const cp=currentPlant();
   if(!cp){m.innerHTML="";return}
   const item=(icon,label,action,cls="")=>`<button class="menu-item${cls}" onclick="closeMenu();${action}">${ic(icon)}${label}</button>`;
-  const sale=isSold(cp)?[item("tag","Till salu igen","unsell(view)")]
+  const sale=cp.left?[]:isSold(cp)?[item("tag","Till salu igen","unsell(view)")]
     :isForSale(cp)?[item("check","Markera som såld","markSold(view)"),item("tag","Ändra försäljning","openSaleDialog(view)")]
     :[item("tag","Sätt till salu","openSaleDialog(view)")];
   const other=GROUPS[groupOf(cp)==="other"?"monstera":"other"].name;
@@ -53,6 +53,7 @@ function renderMenu(){
       item("bell",cp.remind===false?"Slå på påminnelse":"Stäng av påminnelse","toggleRemind(view)"),
       item("move",`Flytta till ${other}`,"movePlant(view)"),
       item("pencil","Byt namn","renamePlant(view)"),
+      cp.left?item("restore","Tillbaka i samlingen","bringBack(view)"):item("archive","Dött eller bortskänkt","openLeftDialog(view)"),
       item("trash","Ta bort växt","deletePlant(view)"," menu-danger")]]
   ];
   m.innerHTML=groups.map(([title,items])=>`<section><h3>${title}</h3><div class="menu-grid">${items.join("")}</div></section>`).join("");
@@ -85,7 +86,7 @@ async function renamePlant(id){
 async function deletePlant(id){
   const plant=plants.find(p=>p.id===id);
   if(!plant)return;
-  const yes=await ask({title:`Ta bort ${plant.name}?`,text:"Växten flyttas till papperskorgen. Du kan återställa den i 30 dagar under Backup.",ok:"Ta bort",danger:true});
+  const yes=await ask({title:`Ta bort ${plant.name}?`,text:"Växten flyttas till papperskorgen. Du kan återställa den i 30 dagar under Backup. Har den dött eller fått ett nytt hem? Välj det i menyn i stället, så finns bilderna kvar.",ok:"Ta bort",danger:true});
   if(!yes)return;
   plant.trashedAt=today();
   await put(plant);

@@ -1,10 +1,10 @@
 /* ───────── For sale ───────── */
-function isForSale(p){return !!(p.sale&&!p.sale.sold)}
+function isForSale(p){return !!(p.sale&&!p.sale.sold)&&!p.left}
 function isSold(p){return !!(p.sale&&p.sale.sold)}
 function kr(n){return dec(n,3)+" kr"}
 function tabsHtml(on){
   const pool=scope();
-  const mine=pool.filter(p=>!isSold(p)).length;
+  const mine=pool.filter(p=>!isGone(p)).length;
   const sale=pool.filter(isForSale).length;
   const tab=(id,label,n)=>`<button class="tab${on===id?" on":""}" role="tab" aria-selected="${on===id}" onclick="if(view!=='${id}')go('${id}')">${label}${n===null?"":`<i>${n}</i>`}</button>`;
   return `<nav class="tabs" role="tablist" aria-label="Växtlistor">${tab("home","Samling",mine)}${tab("sale","Till salu",sale)}${tab("stats","Översikt",null)}</nav>`;
@@ -13,6 +13,8 @@ function tabsHtml(on){
 function saleChipHtml(p){
   if(isForSale(p))
     return `<div class="head-sale"><span class="chip sale">Till salu${p.sale.price!=null?" · "+kr(p.sale.price):""}</span><button class="link-btn" onclick="openSaleDialog('${p.id}')">Ändra</button></div>`;
+  if(p.left)
+    return `<div class="head-sale"><span class="chip sold">${LEFT_REASONS[p.left.reason].done} ${escapeHtml(shortDate(p.left.date))}</span><button class="link-btn" onclick="openLeftDialog('${p.id}')">Ändra</button><button class="link-btn" onclick="bringBack('${p.id}')">Ångra</button></div>${p.left.note?`<p class="left-note">${escapeHtml(p.left.note)}</p>`:""}`;
   if(isSold(p))
     return `<div class="head-sale"><span class="chip sold">Såld ${escapeHtml(shortDate(p.sale.soldDate))}${p.sale.soldPrice!=null?" · "+kr(p.sale.soldPrice):""}</span><button class="link-btn" onclick="unsell('${p.id}')">Ångra</button></div>`;
   return "";
@@ -69,7 +71,7 @@ function openSaleDialog(id){
   if(p){
     wrap.style.display="none";
   }else{
-    const cands=scope().filter(x=>!x.sale);
+    const cands=scope().filter(x=>!x.sale&&!x.left);
     if(!cands.length){toast("Alla växter är redan till salu eller sålda");return}
     $("salePick").innerHTML=cands.map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join("");
     wrap.style.display="";

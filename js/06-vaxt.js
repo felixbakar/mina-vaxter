@@ -33,6 +33,7 @@ function eventsOf(p){
     if(p.cutting.pottedDate)ev.push({date:p.cutting.pottedDate,k:"cut",icon:"pot",type:"Planterad",note:"Flyttad till kruka"});
   }
   ev.push(...issueEvents(p));
+  if(p.left)ev.push({date:p.left.date,k:"",icon:LEFT_REASONS[p.left.reason].icon,type:LEFT_REASONS[p.left.reason].done,note:p.left.note});
   ev.push({date:p.createdAt||today(),k:"",icon:"shoot",type:"Tillagd i appen",note:""});
   ev.sort((a,b)=>b.date.localeCompare(a.date));
   return ev;
@@ -200,6 +201,7 @@ function renderPlant(root,p){
       ${roots.length?`<div><dt>Rotbilder</dt><dd>${roots.length}</dd></div>`:""}
     </dl>
     ${familyHtml(p)}
+    ${milestonesHtml(p)}
     <div class="sec-head events-head"><h2 class="display">Händelser</h2></div>
     ${eventsHtml(p)}
   </section>`;
@@ -336,7 +338,7 @@ function lightboxEdit(){
 const SHELF_MAX=12;
 function shelfHtml(p){
   const place=q=>(q.info&&q.info.plats||"").trim().toLowerCase(),here=place(p);
-  const list=scope().filter(q=>q!==p&&!isSold(q)).sort((a,b)=>(here?(place(b)===here)-(place(a)===here):0)||a.name.localeCompare(b.name,"sv")).slice(0,SHELF_MAX);
+  const list=scope().filter(q=>q!==p&&!isGone(q)).sort((a,b)=>(here?(place(b)===here)-(place(a)===here):0)||a.name.localeCompare(b.name,"sv")).slice(0,SHELF_MAX);
   if(!list.length)return "";
   return `<section class="sec"><div class="sec-head"><h2 class="display">Fler växter</h2></div>
     <div class="shelf">${list.map(q=>`<button onclick="openPlant('${q.id}')"><span class="prow-pic">${plantPic(q)}</span><b>${escapeHtml(q.name)}</b></button>`).join("")}</div></section>`;

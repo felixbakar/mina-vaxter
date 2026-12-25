@@ -50,7 +50,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .info-grid input[type=date]{min-width:0;-webkit-appearance:none;appearance:none}
 .info-grid label{margin:16px 0 6px}
-.bulk-head{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+.bulk-head{display:flex;justify-content:space-between;margin-top:18px}
 .bulk-head label{margin:0}
 
 /* Plant menu: grouped in two columns so that every choice fits on the screen */
@@ -81,7 +81,7 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .gc-hit{fill:var(--glow);stroke:var(--ground);stroke-width:2.5}
 .gc-tip{position:absolute;top:-10px;padding:6px 12px;border-radius:14px 4px 14px 4px;background:var(--ink);color:#fff;font-size:13px;white-space:nowrap;pointer-events:none}
 .sub-h{margin:0;font-size:30px}
-.light{margin-top:36px}
+
 .light .rg-verdict{margin:10px 0 14px}
 .light .rg-verdict span{color:var(--muted)}
 .rg-track .rg-zone.big{background:#A9CF3A}
@@ -162,7 +162,6 @@ html[data-theme=dark] .toast .leafmark{--slit:#33463B}
 .round-row{display:flex;gap:16px;align-items:center;padding:12px 0;border-top:1.5px solid var(--line)}
 .round-row img{flex:none;width:76px;height:95px;object-fit:cover;border-radius:18px 5px 18px 5px;background:var(--leaf)}
 
-
 /* Film, trash and updates */
 .update{position:fixed;z-index:30;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;align-items:center;width:min(420px,calc(100% - 24px));padding:10px 10px 10px 20px;border-radius:26px 6px 26px 6px;background:var(--ink);color:#fff;font-weight:650;box-shadow:0 14px 34px rgba(8,30,21,.35)}
 .update.show{display:flex}
@@ -173,7 +172,7 @@ html[data-theme=dark] .toast .leafmark{--slit:#33463B}
 
 /* Narrow phones */
 @media(max-width:359px){
-  .sec-head h2,.fold summary h2{font-size:32px}
+
   .ql-btn{gap:7px;padding:0 11px;font-size:15px}
   .tab{font-size:14px;padding:0 4px;gap:5px}
   .mbars>div:nth-child(odd) span{color:transparent}

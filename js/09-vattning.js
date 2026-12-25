@@ -25,7 +25,7 @@ function longNameStyle(name){
   return sizes.length?` style="font-size:min(${[...sizes,"80px"].join(",")})"`:"";
 }
 /* The watering drop is only available for the "other" collection, not for monsteras */
-function waterAllowed(p){return groupOf(p)==="other"&&!isSold(p)}
+function waterAllowed(p){return groupOf(p)==="other"&&!isGone(p)}
 function waterSuggestion(name){
   return WATER_PRESETS.find(x=>x.re&&x.re.test(name||""))||null;
 }

@@ -7,7 +7,7 @@ function agendaItems(){
     const n=Math.max(t,dayNum(iso));
     if(n<=t+AGENDA_DAYS)out.push({n,p,type,cls});
   };
-  scope().filter(p=>!isSold(p)).forEach(p=>{
+  scope().filter(p=>!isGone(p)).forEach(p=>{
     const snoozed=(s,iso)=>s&&s>today()&&s>iso?s:iso;
     const w=waterInfo(p);
     if(w)add(p,snoozed(p.water.snooze,w.dueDate),"Vattna","water");
@@ -77,7 +77,7 @@ function monthBarsHtml(){
   return `<div class="mbars"${max<=LEAF_STACK?` style="--max:${max}"`:""} role="img" aria-label="Nya blad per månad: ${ms.map(x=>`${MON[x.m]} ${x.n}`).join(", ")}">${ms.map(x=>`<div${max<=LEAF_STACK&&x.n?` style="--n:${x.n}"`:""}>${col(x)}<span>${MON[x.m]}</span></div>`).join("")}</div>`;
 }
 function rankingHtml(){
-  const list=scope().filter(p=>!isSold(p)).map(p=>{
+  const list=scope().filter(p=>!isGone(p)).map(p=>{
     const v=leafIntervalList(mainPhotos(p)).filter(x=>x>0);
     return v.length?{p,avg:Math.round(v.reduce((a,b)=>a+b,0)/v.length)}:null;
   }).filter(Boolean).sort((a,b)=>a.avg-b.avg);
@@ -89,16 +89,17 @@ function rankingHtml(){
 }
 /* How quickly cuttings root in different media */
 function rootingHtml(){
-  const list=scope().map(p=>cuttingInfo(p)).filter(Boolean);
+  const cuttings=scope().filter(p=>cuttingInfo(p)),list=cuttings.map(p=>cuttingInfo(p)),lost=cuttings.filter(p=>p.left&&p.left.reason==="dead").length;
   if(!list.length)return "";
   const by=new Map();
   list.filter(c=>c.firstRootDay!==null).forEach(c=>{const k=c.medium||"Okänt medium";by.set(k,[...(by.get(k)||[]),c.firstRootDay])});
   const rows=[...by].map(([k,v])=>({k,n:v.length,avg:Math.round(v.reduce((a,b)=>a+b,0)/v.length)})).sort((a,b)=>a.avg-b.avg);
-  const waiting=list.filter(c=>c.firstRootDay===null&&!c.potted).length;
+  const waiting=cuttings.filter(p=>!isGone(p)).map(p=>cuttingInfo(p)).filter(c=>c.firstRootDay===null&&!c.potted).length;
   return `<section class="sec"><div class="sec-head"><h2 class="display">Rotning</h2></div>
     ${rows.length?'<p class="sec-sub">Dagar till första rötterna, i snitt per medium</p>':""}
     <dl class="facts">${rows.map(r=>`<div><dt>${escapeHtml(r.k)}, ${plural(r.n,"stickling","sticklingar")}</dt><dd>${plural(r.avg,"dag","dagar")}</dd></div>`).join("")}
-      <div><dt>Väntar på rötter</dt><dd>${waiting}</dd></div></dl></section>`;
+      <div><dt>Väntar på rötter</dt><dd>${waiting}</dd></div>
+      ${lost?`<div><dt>Klarade sig</dt><dd>${list.length-lost} av ${list.length}</dd></div>`:""}</dl></section>`;
 }
 function economyHtml(){
   const pool=scope();
@@ -133,7 +134,7 @@ function paintShortcuts(root){
   root.querySelector(".leaf-year").after(nav);
 }
 function renderStats(root){
-  const pool=scope(),mine=pool.filter(p=>!isSold(p));
+  const pool=scope(),mine=pool.filter(p=>!isGone(p));
   const yearAgo=plusDays(today(),-365);
   let leafYear=0,photos=0;
   const gaps=[];
@@ -158,6 +159,7 @@ function renderStats(root){
   ${rootingHtml()}
   ${wishesHtml()}
   ${economyHtml()}
+  ${formerHtml()}
   ${recentHtml()}</div>`;
   paintShortcuts(root);
 }

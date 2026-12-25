@@ -5,7 +5,7 @@ const orderOf=p=>Number.isFinite(p.order)?p.order:Infinity;
 function byOwnOrder(a,b){return orderOf(a)===orderOf(b)?0:orderOf(a)-orderOf(b)}
 const GRIP=(name,i,n)=>`Flytta ${name}, plats ${i+1} av ${n}`;
 function openOrderDialog(){
-  const list=scope().filter(p=>!isSold(p)).sort(byOwnOrder);
+  const list=scope().filter(p=>!isGone(p)).sort(byOwnOrder);
   $("orderList").innerHTML=list.map(p=>`<li data-id="${p.id}"><span class="prow-pic">${plantPic(p)}</span><b>${escapeHtml(p.name)}</b><button type="button" class="order-grip">${ic("grip")}</button></li>`).join("");
   labelGrips();
   $("orderDialog").showModal();

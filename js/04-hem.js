@@ -59,7 +59,7 @@ function todoHtml(cards,many){
   return `<section class="todo"><div class="sec-head"><h2 class="display">Att göra${cards.length?` <small>${cards.length}</small>`:""}</h2>${many?`<button class="link-btn" onclick="openBulkDialog()">Logga flera</button>`:""}</div>${body}</section>`;
 }
 function reminderInfo(p){
-  if(p.remind===false||isSold(p))return null;
+  if(p.remind===false||isGone(p))return null;
   const dates=(p.photos||[]).map(x=>x.date).filter(Boolean).sort();
   const base=dates.length?dates[dates.length-1]:p.createdAt;
   if(!base)return null;
@@ -121,7 +121,7 @@ function renderHome(root){
     </section>`;
     return;
   }
-  const mine=pool.filter(p=>!isSold(p));
+  const mine=pool.filter(p=>!isGone(p));
   const due=mine.map(p=>({p,i:reminderInfo(p)})).filter(x=>x.i).sort((a,b)=>b.i.days-a.i.days);
   const rdue=mine.map(p=>({p,i:rootDue(p)})).filter(x=>x.i).sort((a,b)=>b.i.days-a.i.days);
   const wdue=mine.map(p=>({p,i:waterDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
@@ -132,8 +132,8 @@ function renderHome(root){
   const backup=backupRowHtml();
   if(backup)cards.splice(Math.min(1,cards.length),0,backup);   /* second, so that it is visible without swiping past everything else */
   const body=mine.length
-    ? `${todoHtml(cards,mine.length>1)}${toolsHtml(mine)}<div id="gridWrap">${gridHtml(mine)}</div>${holdHintHtml()}${thenNowHtml(mine)}`
-    : `${cards.length?todoHtml(cards,false):""}<section class="sale-empty"><strong>Alla dina växter är sålda.</strong>De ligger kvar under Till salu, och du kan lägga till en ny växt med knappen nedan.</section>`;
+    ? `${celebrateHtml(mine)}${todoHtml(cards,mine.length>1)}${toolsHtml(mine)}<div id="gridWrap">${gridHtml(mine)}</div>${holdHintHtml()}${thenNowHtml(mine)}`
+    : `${cards.length?todoHtml(cards,false):""}<section class="sale-empty"><strong>Samlingen är tom just nu.</strong>Sålda växter ligger kvar under Till salu och andra tidigare växter under Översikt. Du kan lägga till en ny växt med knappen nedan.</section>`;
   root.innerHTML=`${mastHtml(groupTitle())}${tabsHtml("home")}${installHtml()}${body}`;
 }
 
@@ -227,7 +227,7 @@ function toolsHtml(mine){
 function toggleSearch(){
   ui.search=!ui.search;
   if(!ui.search)ui.q="";
-  $("tools").outerHTML=toolsHtml(scope().filter(p=>!isSold(p)));
+  $("tools").outerHTML=toolsHtml(scope().filter(p=>!isGone(p)));
   if(ui.search)$("plantSearch").focus();   /* directly in the tap, otherwise the iPhone keyboard stays closed */
   else repaintGrid();
 }
@@ -239,7 +239,7 @@ function gridHtml(mine){
 /* Redraws only the grid so that the search field keeps its focus and caret position */
 function repaintGrid(){
   const w=$("gridWrap");
-  if(w)w.innerHTML=gridHtml(scope().filter(p=>!isSold(p)));
+  if(w)w.innerHTML=gridHtml(scope().filter(p=>!isGone(p)));
 }
 function setSearch(v){ui.q=v;repaintGrid()}
 function setSort(v){try{localStorage.setItem(SORT_KEY,v)}catch(e){}repaintGrid()}

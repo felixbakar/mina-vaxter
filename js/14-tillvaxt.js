@@ -71,7 +71,7 @@ function growthSummary(mt,pts){
 function leafForecast(p){
   const photos=mainPhotos(p);
   const vals=leafIntervalList(photos).filter(v=>v>0).slice(-3);
-  if(!vals.length||isSold(p))return null;
+  if(!vals.length||isGone(p))return null;
   const last=photos.filter(x=>x.newLeaf).map(x=>x.date).sort().pop();
   const avg=Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
   const date=plusDays(last,avg);
@@ -93,7 +93,7 @@ function leavesHtml(p){
   return `<section class="sec" id="leaves"><div class="sec-head"><h2 class="display">Blad för blad</h2>${avg?`<span class="count">${plural(avg,"dag","dagar")} i snitt</span>`:""}</div>
     <ol class="leaf-row" id="leafRow">${cards.join("")}</ol>
     ${f?`<p class="next-leaf">${span}Räknat på ${f.n===1?"ditt senaste intervall":`dina ${f.n} senaste intervall`}.${pend?" Ett blad är redan på väg.":""}</p>`
-      :isSold(p)?"":`<p class="next-leaf">Markera nästa nya blad också, så räknar appen ut när det brukar komma ett till.</p>`}</section>`;
+      :isGone(p)?"":`<p class="next-leaf">Markera nästa nya blad också, så räknar appen ut när det brukar komma ett till.</p>`}</section>`;
 }
 function growthHtml(p){
   const avail=METRICS.map(m=>({m,pts:metricPoints(p,m.key)})).filter(x=>x.pts.length);

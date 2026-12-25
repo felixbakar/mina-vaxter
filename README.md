@@ -37,6 +37,8 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/27-ordning.js` | The user's own order of the plants |
 | `js/28-snabbval.js` | Hold a plant in the collection to log care |
 | `js/29-omplantering.js` | Repotting: pot size, soil mix and reminder |
+| `js/30-tidigare.js` | Plants that died or were given away |
+| `js/31-milstolpar.js` | Milestones, worked out from what is already stored |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

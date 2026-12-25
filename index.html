@@ -64,6 +64,7 @@
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 14.5V4M8 7.8 12 4l4 3.8M5.5 12v7.8h13V12"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.6l4.2 4.2 8.8-9"/></symbol>
   <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M6 20v-9.3a6 6 0 0 1 12 0V20l-2-1.7L14 20l-2-1.7L10 20l-2-1.7zM10 11v.4M14 11v.4"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><path d="M3.5 5h17v4h-17zM5 9v10.5h14V9M10 13h4"/></symbol>
   <symbol id="i-grip" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol>
   <symbol id="i-torch" viewBox="0 0 24 24"><path d="M13.5 3 6 13.5h5L10.5 21 18 10.5h-5z"/></symbol>
   <symbol id="i-flip" viewBox="0 0 24 24"><path d="M5 9.6A7.4 7.4 0 0 1 18.4 8M18.9 4.3V8.4h-4.1M19 14.4A7.4 7.4 0 0 1 5.6 16M5.1 19.7v-4.1h4.1"/></symbol>
@@ -470,6 +471,22 @@
   </div>
 </dialog>
 
+<dialog id="leftDialog">
+  <div class="modal">
+    <h2 id="leftTitle">Inte kvar längre</h2>
+    <p>Växten lämnar samlingen och påminnelserna. Bilder och historik finns kvar under Översikt, Tidigare växter.</p>
+    <div class="seg" id="leftReasons" role="group" aria-label="Vad hände?"></div>
+    <label for="leftDate">Datum</label>
+    <input id="leftDate" type="date">
+    <label for="leftNote">Anteckning</label>
+    <input id="leftNote" type="text" maxlength="300" autocomplete="off">
+    <div class="modal-actions">
+      <button class="secondary" id="leftCancel">Avbryt</button>
+      <button class="primary" id="leftSave">Spara</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="repotDialog">
   <div class="modal">
     <h2 id="repotTitle">Planta om</h2>
@@ -664,6 +681,8 @@
 <script src="js/27-ordning.js"></script>
 <script src="js/28-snabbval.js"></script>
 <script src="js/29-omplantering.js"></script>
+<script src="js/30-tidigare.js"></script>
+<script src="js/31-milstolpar.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>
