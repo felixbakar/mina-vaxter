@@ -433,6 +433,22 @@
   </div>
 </dialog>
 
+<dialog id="adDialog">
+  <div class="modal">
+    <h2 id="adDialogTitle">Annons</h2>
+    <p>Texten bygger på det du har loggat. Läs igenom och ändra det du vill.</p>
+    <div class="ad-label"><label for="adTitle">Rubrik</label><span id="adCount"></span><button type="button" class="link-btn" id="adCopyTitle">Kopiera rubrik</button></div>
+    <input id="adTitle" type="text" maxlength="120" autocomplete="off">
+    <label for="adText">Text</label>
+    <textarea id="adText" rows="11"></textarea>
+    <div id="adPhotosRow"><h3 class="grp display">Bilder</h3><div class="ad-photos" id="adPhotos" role="group" aria-label="Bilder till annonsen"></div></div>
+    <div class="modal-actions">
+      <button class="secondary" id="adCopy">Kopiera text</button>
+      <button class="primary" id="adShare">Dela</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="newsDialog">
   <div class="modal">
     <h2 id="newsTitle">Nytt i appen</h2>
@@ -967,6 +983,7 @@
 <script src="js/52-karta.js"></script>
 <script src="js/53-flyttar.js"></script>
 <script src="js/54-dubbletter.js"></script>
+<script src="js/55-annons.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

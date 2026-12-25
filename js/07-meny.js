@@ -30,7 +30,7 @@ function renderMenu(){
   if(!cp){m.innerHTML="";return}
   const item=(icon,label,action,cls="")=>`<button class="menu-item${cls}" onclick="closeMenu();${action}">${ic(icon)}${label}</button>`;
   const sale=cp.left?[]:isSold(cp)?[item("tag","Till salu igen","unsell(view)")]
-    :isForSale(cp)?[item("check","Markera som såld","markSold(view)"),item("tag","Ändra försäljning","openSaleDialog(view)")]
+    :isForSale(cp)?[item("check","Markera som såld","markSold(view)"),item("doc","Skriv annons","openAd(view)"),item("tag","Ändra försäljning","openSaleDialog(view)")]
     :[item("tag","Sätt till salu","openSaleDialog(view)")];
   const other=GROUPS[groupOf(cp)==="other"?"monstera":"other"].name;
   const groups=[

@@ -1117,12 +1117,17 @@ test("overview shows rooting time per medium",async p=>{
   await load(p,s);await p.evaluate(()=>{ui.part="alla";go("stats")});
   const t=await text(p,"#app");ok(/Vatten, 2 sticklingar\s+25 dagar/.test(t),t.slice(t.indexOf("Rotning"),t.indexOf("Rotning")+200));
 });
-test("share an ad",async p=>{
-  await load(p);
-  await p.evaluate(async()=>{const d=plants.find(x=>x.id==="del");d.info={sort:"Monstera",kruka:"17"};d.documents.push({id:"z",date:today(),leaves:"3",height:"45,5"});await put(d);
-    navigator.canShare=()=>true;navigator.share=async x=>{window._ad=x}});
-  await p.evaluate(()=>go("sale"));await p.click(".sale-btn >> text=Dela");await p.waitForFunction(()=>window._ad);
-  eq(await p.evaluate(()=>[_ad.text.replace(/\u00a0/g," "),_ad.files.length]),["Deliciosa, Monstera\n3 blad, 45,5 cm hög, 17 cm kruka\n3 blad\nPris: 450 kr",1]);
+test("an ad is written from the log, can be changed, and is shared with the chosen photos",async p=>{
+  await load(p);await p.evaluate(async()=>{const d=plantById("del");d.info={sort:"Monstera deliciosa",kruka:"17"};d.documents=[{id:"z",date:today(),leaves:"3",height:"45,5",largestLeaf:"22"}];d.issues=[{id:"q",type:"Trips",since:plusDays(today(),-20),every:7,treatments:[plusDays(today(),-3)]},{id:"r",type:"Sorgmyggor",since:plusDays(today(),-90),every:7,treatments:[],solved:plusDays(today(),-70)}];
+    d.photos.sort(byDate);d.photos[0].closeUp=true;await put(d);go("sale")});
+  await p.locator(".sale-card",{hasText:"Deliciosa"}).locator("text=Annons").click();await still(p,"adDialog");eq(await p.inputValue("#adTitle"),"Monstera deliciosa, 3 blad");
+  const t=await p.inputValue("#adText"),day=await p.evaluate(()=>dm(plusDays(today(),-3)));for(const x of ["3 blad, det största är 22 cm. 45,5 cm hög.","Står i en kruka på 17 cm.",`Har trips just nu och behandlas. Senast behandlad ${day}.`,"Pris: 450 kr"])ok(t.replace(/\u00a0/g," ").includes(x),`${x} is missing in ${t}`);ok(!/orgmyggor/.test(t),"a problem solved long ago is left out");await shot(p,"annons");
+  /* The latest photo of the plant and the close-up are chosen, and one more is added */
+  eq(await text(p,"#adShare"),"Dela med 2 bilder");await p.locator("#adPhotos button[aria-pressed=false]").first().click();eq(await text(p,"#adShare"),"Dela med 3 bilder");await p.fill("#adTitle","Fin planta");eq(await text(p,"#adCount"),"10 tecken");
+  await p.evaluate(()=>{navigator.canShare=()=>true;navigator.share=async x=>{window._ad=x}});await p.click("#adShare");await p.waitForFunction(()=>window._ad);const ids=await p.evaluate(()=>{const q=plantById("del");return [_ad.files.length,_ad.text.startsWith("Fin planta\n\n3 blad"),_ad.files[0].name]});eq(ids,[3,true,"Deliciosa-1.jpg"]);
+  /* Without sharing the text is copied */
+  await p.evaluate(()=>{navigator.share=undefined;navigator.clipboard.writeText=async t=>{window._copy=t}});await p.click("#adShare");await p.waitForFunction(()=>window._copy&&_copy.startsWith("Fin planta"));await p.click("#adCopyTitle");await p.waitForFunction(()=>_copy==="Fin planta");await p.click("#adCopy");await p.waitForFunction(()=>_copy.startsWith("3 blad"));
+  eq(await p.evaluate(()=>[adTitle(normalizePlant({id:"x",name:"Albo #3",createdAt:today(),photos:[],documents:[],group:"monstera",cutting:{startDate:today(),medium:"Vatten",firstRoots:today(),logs:[]}})),adTitle(normalizePlant({id:"y",name:"Ormbunke",createdAt:today(),photos:[],documents:[],group:"other"}))]),["Monstera Albo, rotad stickling","Ormbunke"]);
 });
 test("everything for sale, and the whole collection, are shared as one picture",async p=>{
   const s=seed();s.plants.forEach((x,i)=>{if(i<3){x.sale={price:i?100*i:null,note:"",since:iso(-3),sold:false};delete x.left}});await load(p,s);await p.evaluate(()=>{navigator.canShare=undefined;go("sale")});

@@ -2,6 +2,7 @@
    The changelog is for developers. This is for the user: what can be done, and where it is. The latest first.
    v is the version a thing arrived in. After an update a message offers the list, if there is something new in it. */
 const NEWS=[
+  {v:"3.48.0",icon:"tag",title:"Annonsen skriver sig själv",text:"Tryck på Annons under Till salu. Du får rubrik, text och bilder från din logg att ändra, kopiera och dela."},
   {v:"3.47.0",icon:"camera",title:"Fotorundan följer hyllan",text:"Fotorundan och mätrundan går plats för plats. Har platsen en karta går de hylla för hylla från vänster."},
   {v:"3.46.0",icon:"light",title:"Ljuskarta över skåpet",text:"Tryck på Ljus under kartan, så syns senaste PPFD vid varje växt. Du kan också visa namn, vattning och antal blad."},
   {v:"3.45.0",icon:"search",title:"Leta efter dubbletter",text:"Hittar samma bild på två växter och sådant som sparats två gånger. Finns under Backup."},

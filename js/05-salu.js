@@ -36,7 +36,7 @@ function saleCard(p){
       <div class="sale-actions">
         <button class="sale-btn solid" onclick="markSold('${p.id}')">Såld</button>
         <button class="sale-btn" onclick="openSaleDialog('${p.id}')">Ändra</button>
-        <button class="sale-btn" onclick="shareAd('${p.id}')">Dela</button>
+        <button class="sale-btn" onclick="openAd('${p.id}')">Annons</button>
       </div>
     </div>
   </article>`;
@@ -136,29 +136,3 @@ async function unsell(id){
 $("saleCancel").onclick=()=>$("saleDialog").close();
 savesForm("saleSave",saveSale,["salePrice","saleNote"]);
 $("saleRemove").onclick=removeSale;
-
-/* ───────── Share as an ad: photo and text for a marketplace or a message ───────── */
-function adText(p){
-  const latest=k=>{const a=metricPoints(p,k);return a.length?a[a.length-1].v:null};
-  const facts=[],now=leavesNow(p),leaves=now&&now.n,height=latest("height"),pot=num(p.info&&p.info.kruka);
-  if(leaves)facts.push(`${dec(leaves)} blad`);
-  if(height)facts.push(`${dec(height)} cm hög`);
-  if(pot)facts.push(`${dec(pot)} cm kruka`);
-  const ci=cuttingInfo(p);
-  if(ci&&!ci.potted&&ci.firstRootDay!==null)facts.push("rotad stickling");
-  const sort=p.info&&p.info.sort;
-  return [sort&&!p.name.toLowerCase().includes(sort.toLowerCase())?`${p.name}, ${sort}`:p.name,facts.length?cap(facts.join(", ")):"",
-    p.sale&&p.sale.note||"",p.sale&&p.sale.price!=null?`Pris: ${kr(p.sale.price)}`:""].filter(Boolean).join("\n");
-}
-async function shareAd(id){
-  const p=plantById(id);
-  if(!p)return;
-  const text=adText(p),photo=mainPhotos(p).pop();
-  try{
-    const b=photo?await imageBlob(photo.id):null;
-    const data=b?{text,files:[new File([b],`${fileNameOf(p)}.jpg`,{type:b.type})]}:{text};
-    if(navigator.share&&(!data.files||navigator.canShare&&navigator.canShare(data))){await navigator.share(data);return}
-  }catch(e){if(e&&e.name==="AbortError")return}
-  try{await navigator.clipboard.writeText(text);toast("Annonstexten är kopierad")}
-  catch(e){toast("Kunde inte dela annonsen")}
-}
