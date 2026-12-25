@@ -1,14 +1,16 @@
 /* Usage: node tester/kor.js [filter]   (requires playwright). Screenshots: BILDER=dir node tester/kor.js
    BROWSER=webkit runs the same tests in the engine used by Safari and all browsers on iPhone.
-   WORKERS=1 runs one test at a time, which is easier to follow. The default is 3. */
+   WORKERS=1 runs one test at a time, which is easier to follow. The default is 3, but 1 in WebKit,
+   which only draws the page in front. */
 let pw;try{pw=require("playwright")}catch(e){pw=require("/opt/node22/lib/node_modules/playwright")}
 const fs=require("fs"),path=require("path"),os=require("os");
-const WORKERS=Number(process.env.WORKERS)||3;
+const BROWSER=process.env.BROWSER||"chromium";
+const WORKERS=Number(process.env.WORKERS)||(BROWSER==="webkit"?1:3);
 const ROOT=path.join(__dirname,".."),PORT=8123,URL0=`http://localhost:${PORT}/mina-vaxter/`;
 const seed=()=>JSON.parse(JSON.stringify(require("./testvaxter.js")()));
 let versionOverride=null,workerOverride=null,files=0;
 const server=require("./server.js")(PORT,u=>u==="/version.js"&&versionOverride?Buffer.from(versionOverride):u==="/sw.js"&&workerOverride?Buffer.from(workerOverride):null);
-const SHOTS=process.env.BILDER,BROWSER=process.env.BROWSER||"chromium";
+const SHOTS=process.env.BILDER;
 const tests=[],only=process.argv[2];
 const test=(name,fn,opt={})=>tests.push({name,fn,opt});
 const eq=(a,b,m="")=>{if(JSON.stringify(a)!==JSON.stringify(b))throw new Error(`${m} got ${String(JSON.stringify(a)).slice(0,300)}, expected ${String(JSON.stringify(b)).slice(0,300)}`)};
@@ -1074,7 +1076,7 @@ test("photo round: shoot, skip, mark a new leaf and remove a bad shot",async p=>
   eq(await p.evaluate(async()=>{await saveChain;const a=await getAll(),by=id=>a.find(x=>x.id===id);return [by("thai").photos.length,by("albo1").photos.length,by("del").photos.length,camStream]}),[0,8,3,null]);
 },{camera:true});
 test("chosen plants can be photographed one after the other",async p=>{
-  await load(p);await p.evaluate(()=>openBulkDialog());eq(await p.evaluate(()=>$("bulkPhotos").disabled),true);
+  await load(p);await p.evaluate(()=>openBulkDialog());eq(await p.evaluate(()=>$("bulkPhotos").hidden),true);
   const names=await p.$$eval("#bulkList label",e=>e.slice(0,2).map(x=>x.textContent.trim()));
   for(const i of [1,0])await p.locator("#bulkList input").nth(i).check({force:true});eq(await text(p,"#bulkPhotos"),"Fotografera 2 växter");
   await p.click("#bulkPhotos");await live(p);eq([await text(p,"#camName"),(await text(p,"#camRefText")).slice(0,6)],[names[0],"1 av 2"]);

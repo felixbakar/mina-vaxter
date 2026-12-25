@@ -302,7 +302,7 @@ function openBulkDialog(place=null){
 function paintBulk(){
   const n=bulkSel.size,all=$("bulkList").querySelectorAll("input").length;
   $("bulkSave").textContent=n?`Logga ${plural(n,"växt","växter")}`:"Logga";
-  $("bulkPhotos").disabled=!n;
+  $("bulkPhotos").hidden=!n;
   $("bulkPhotos").querySelector("span").textContent=n<2?"Fotografera vald växt":`Fotografera ${n} växter`;
   $("bulkAll").textContent=n===all?"Avmarkera alla":"Markera alla";
   /* One chip per location. It is active when every plant at the location is selected. */

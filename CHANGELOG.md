@@ -5,8 +5,9 @@ Newest version first. The app's user interface is in Swedish, so Swedish UI labe
 ## 3.17.0 – 2026-12-25
 
 - The camera says how to move to repeat the previous photo ("Gå närmare", "Rikta åt höger", "Luta åt vänster"), and the frame turns green when it is right. Nothing is said when the two cannot be compared. `js/37-sikte.js`
+- "Logga flera" can photograph the chosen plants one after the other. `js/13-skotsel.js`
 - Fitting a photo to the previous one takes about half the time, with the same accuracy in the test pictures. `js/34-passa-in.js`
-- Tests run three at a time, and corrupt data is tried in the new fields, forms and tabs as well. `tester/kor.js`, `tester/fuzz.js`
+- Tests run three at a time in Chromium, and corrupt data is tried in the new fields, forms and tabs as well. `tester/kor.js`, `tester/fuzz.js`
 
 ## 3.16.0 – 2026-12-25
 

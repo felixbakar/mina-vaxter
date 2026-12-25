@@ -410,4 +410,3 @@ html[data-theme=dark] .cal .now b{color:#FF8ACB}
 .root-line .rooted{background:var(--leaf2)}
 .root-row+.rg-note{margin:0 0 22px 58px}
 #bulkPhotos{margin-top:14px}
-#bulkPhotos:disabled{opacity:.45}
