@@ -78,26 +78,6 @@ function showPlace(name){
   go("home");
 }
 
-/* Recent events across the collection. The same event on several plants the same day becomes one row. */
-const RECENT_ROWS=6;
-function recentHtml(){
-  const t=today(),rows=new Map();
-  scope().forEach(p=>eventsOf(p).forEach(e=>{
-    if(e.date>t)return;
-    const text=e.short||e.type,key=e.date+"|"+text;
-    if(!rows.has(key))rows.set(key,{n:dayNum(e.date),date:e.date,text,k:e.k,list:[]});
-    const r=rows.get(key);
-    if(!r.list.includes(p))r.list.push(p);
-  }));
-  const list=[...rows.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,RECENT_ROWS);
-  if(!list.length)return "";
-  const days=new Map();
-  list.forEach(r=>{if(!days.has(r.n))days.set(r.n,[]);days.get(r.n).push(r)});
-  return `<section class="sec"><div class="sec-head"><h2 class="display">Senaste</h2></div>
-    <div class="agenda">${[...days].map(([n,rs])=>`<ul class="ag-day" aria-label="${dayLabel(n)}">${rs.map((r,i)=>`<li>${r.list.length===1?plantRow(r.list[0],r.text,i?"":dayLabel(n))
-      :`<div class="prow"><span class="prow-pic stack">${r.list.slice(0,3).map(plantPic).join("")}</span><span class="prow-text"><b>${r.list.length} växter</b><span>${escapeHtml(r.text)}</span></span>${i?"":`<strong>${dayLabel(n)}</strong>`}</div>`}</li>`).join("")}</ul>`).join("")}</div></section>`;
-}
-
 /* ── Growth comparison: up to four plants, aligned by days since their first measurement ── */
 const CMP_COLORS=[1,2,3,4].map(i=>`var(--cmp${i})`);   /* defined per theme and validated for colour vision deficiency */
 const CMP_ROWS=8;

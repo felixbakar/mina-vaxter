@@ -152,6 +152,7 @@ function renderStats(root){
     ${monthBarsHtml()}
     <dl class="kpis">${facts.map(k=>`<div><dt>${k[1]}</dt><dd class="display">${k[0]}</dd></div>`).join("")}</dl></section>
   <div class="cols"><section class="sec"><div class="sec-head"><h2 class="display">Kommande</h2><span class="count">två veckor</span></div>${agendaHtml()}</section>
+  ${calendarHtml()}
   ${placesHtml()}
   ${yearReviewHtml()}
   ${compareGrowthHtml()}
@@ -161,6 +162,6 @@ function renderStats(root){
   ${wishesHtml()}
   ${economyHtml()}
   ${formerHtml()}
-  ${recentHtml()}</div>`;
+  </div>`;
   paintShortcuts(root);
 }

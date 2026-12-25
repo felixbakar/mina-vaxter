@@ -170,6 +170,18 @@ async function undoWater(){
     });
   },"Vattningen är tillbaka")});
 }
+/* What the user really does: the average of the latest gaps between waterings, turned into the interval for spring
+   and autumn if the season is taken into account. Null until there are three gaps. */
+function ownInterval(p,season=p.water.season!==false){
+  const ds=waterDates(p).filter(x=>x<=today()).slice(-7).map(dayNum),gaps=[];
+  for(let i=1;i<ds.length;i++){
+    let every=0;   /* the interval that would have made the drop empty on exactly that day, see waterInfo */
+    for(let n=ds[i-1];n<ds[i];n++)every+=1/(season?seasonFactor(n):1);
+    gaps.push(every);
+  }
+  if(gaps.length<3)return null;
+  return Math.max(1,Math.min(90,Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length)));
+}
 function paintWaterDialog(){
   const p=plants.find(x=>x.id===waterTarget);
   if(!p)return;
@@ -207,7 +219,8 @@ function paintWaterPresets(){
   const cur=Math.round(Number($("waterEvery").value));
   const p=plants.find(x=>x.id===waterTarget);
   const sug=p?waterSuggestion(p.name):null;
-  $("waterPresets").innerHTML=WATER_PRESETS.map((x,k)=>`<button type="button" class="preset${x.days===cur?" on":""}${sug&&sug===x?" sug":""}" data-k="${k}">${escapeHtml(x.name)} <small>${plural(x.days,"dag","dagar")}</small></button>`).join("");
+  const own=p&&p.water?ownInterval(p,$("waterSeason").checked):null;
+  $("waterPresets").innerHTML=(own?`<button type="button" class="preset own${own===cur?" on":""}" data-days="${own}">Som du brukar <small>${plural(own,"dag","dagar")}</small></button>`:"")+WATER_PRESETS.map(x=>`<button type="button" class="preset${x.days===cur?" on":""}${sug&&sug===x?" sug":""}" data-days="${x.days}">${escapeHtml(x.name)} <small>${plural(x.days,"dag","dagar")}</small></button>`).join("");
 }
 function openWaterDialog(id,ev){
   if(ev){ev.preventDefault();ev.stopPropagation()}
@@ -280,11 +293,11 @@ $("waterUndo").onclick=undoWater;
 $("waterCancel").onclick=()=>$("waterDialog").close();
 $("waterEvery").addEventListener("input",()=>{paintWaterPresets();updateWaterPreview()});
 $("waterEvery").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();saveWater()}});
-$("waterSeason").addEventListener("change",updateWaterPreview);
+$("waterSeason").addEventListener("change",()=>{paintWaterPresets();updateWaterPreview()});
 $("waterPresets").addEventListener("click",e=>{
   const b=e.target.closest(".preset");
   if(!b)return;
-  $("waterEvery").value=WATER_PRESETS[Number(b.dataset.k)].days;
+  $("waterEvery").value=b.dataset.days;
   paintWaterPresets();
   updateWaterPreview();
 });

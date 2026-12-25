@@ -215,6 +215,16 @@ test("one tap on a reminder can be undone, and an empty list says what is next",
   await p.click("#toast button");await p.waitForSelector(".due-row.water");
   eq(await p.evaluate(()=>plants.find(x=>x.id==="hoya").water.log),[iso(-30)]);
 });
+test("the watering form suggests the interval the user really keeps",async p=>{
+  const s=seed(),h=s.plants.find(x=>x.group==="other");h.documents=[];h.water={every:14,season:false,log:[-41,-31,-22,-12,-2].map(iso),since:iso(-60)};
+  await load(p,s);await p.evaluate(id=>{setGroup("other");openWaterDialog(id)},h.id);
+  ok(/Som du brukar 10 dagar/.test((await text(p,"#waterPresets")).replace(/\s+/g," ")),await text(p,"#waterPresets"));
+  await p.click("#waterPresets .own");eq(await p.inputValue("#waterEvery"),"10");await p.click("#waterSave");await p.waitForFunction(()=>!$("waterDialog").open);
+  eq(await p.evaluate(id=>plants.find(x=>x.id===id).water.every,h.id),10);
+  /* With the season included, waterings that follow the reminder exactly give back the same interval, whatever the time of year */
+  eq(await p.evaluate(id=>{const x=plants.find(q=>q.id===id);return [3,8,14].map(every=>{x.water={every,season:true,since:plusDays(today(),-300),log:[plusDays(today(),-300)]};for(let i=0;i<60;i++){const w=waterInfo(x);if(!w||w.dueDate>today())break;x.water.log.push(w.dueDate)}return Math.abs(ownInterval(x)-every)<=1})},h.id),[true,true,true]);
+  eq(await p.evaluate(id=>{const x=plants.find(q=>q.id===id);x.water={every:7,season:true,since:today(),log:[plusDays(today(),-9),today()]};return ownInterval(x)},h.id),null,"too few waterings to say");
+});
 test("quick log records and undoes",async p=>{
   await load(p);await p.evaluate(()=>go("albo1"));await tab(p,"skotsel");
   await p.click(".ql-btn >> text=Gödslad");await p.waitForSelector(".ql-btn.on");
@@ -518,10 +528,27 @@ test("the other plants are at the end of the plant page, neighbours first",async
   ok(names.length>1&&!names.includes("Albo #1"),names.join());ok(here.every(n=>names.indexOf(n)<here.length),`${names} / ${here}`);
   await p.click(".shelf button >> nth=0");eq(await text(p,"#app h1"),names[0]);eq(await p.evaluate(()=>scrollY),0,"the next plant must start at the top");
 });
-test("recent events are grouped per day",async p=>{
-  await load(p);await p.evaluate(async()=>{for(const id of ["albo1","thai"])await quickLog(id,"watered");go("stats")});
-  const t=await p.evaluate(()=>[...document.querySelectorAll("#app .sec")].find(x=>x.innerText.startsWith("Senaste")).innerText.replace(/\s+/g," "));
-  ok(/2 växter Vattnad Idag/.test(t),t.slice(0,160));
+test("calendar: photos and care per day, planned days, and browsing by month",async p=>{
+  const s=seed();s.plants.find(x=>x.group==="other").water={every:7,season:false,log:[iso(-1)],since:iso(-20)};
+  await load(p,s);await p.evaluate(async()=>{for(const id of ["albo1","thai"])await quickLog(id,"watered");go("stats")});
+  const list=async()=>(await text(p,"#calendar .cal-list")).replace(/\s+/g," ");
+  eq(await p.evaluate(()=>document.querySelector(".cal-day").textContent),"Idag");ok(/2 växter Vattnad: Thai Constellation, Albo #1|2 växter Vattnad: Albo #1, Thai Constellation/.test(await list()),await list());
+  ok(await p.evaluate(()=>!!document.querySelector(".cal .now.on i.water")&&/Vatten/.test(document.querySelector(".cal-key").textContent)));
+  /* The first of the month stands under the right weekday */
+  eq(await p.evaluate(()=>{const c=[...document.querySelector(".cal").children].slice(7),k=c.findIndex(x=>x.querySelector("b")?.textContent==="1"),t=today();return k===(new Date(t.slice(0,8)+"01T12:00:00").getDay()+6)%7}),true);
+  /* The month of the oldest photo is where browsing ends, and the month after the planned days */
+  const first=await p.evaluate(()=>monthOf(scope().flatMap(q=>[q.createdAt,...q.photos.map(x=>x.date),...q.documents.map(x=>x.date)]).sort()[0]));
+  for(let i=0;i<30&&await p.locator('[aria-label="Förra månaden"]').isEnabled();i++)await p.click('[aria-label="Förra månaden"]');
+  eq(await p.evaluate(()=>ui.month),first);
+  /* A day with a photo shows it, and tapping it lists what happened */
+  const day=await p.evaluate(()=>{const d=mainPhotos(plants.find(q=>q.id==="albo1"))[2];ui.month=monthOf(d.date);ui.day="";go("stats");return d.date});
+  const cell=p.locator(".cal button.pic").filter({has:p.locator(`b:text-is("${+day.slice(8)}")`)});eq(await cell.count(),1);await cell.click();ok((await list()).includes("Albo #1"),await list());
+  if(SHOTS)await p.locator("#calendar").screenshot({path:path.join(SHOTS,"kalender.png")});
+  eq(await p.evaluate(()=>[monthOf("2026-01-31",-1),monthOf("2026-12-31",1),monthOf("2026-05-01")]),["2025-12","2027-01","2026-05"]);
+  /* Waterings from the drop are included, and planned days can be opened */
+  const w=await p.evaluate(()=>{setGroup("other");go("stats");const d=plusDays(today(),-1);return eventsPerDay(d,d).get(d)?.some(x=>x.text==="Vattnad")});eq(w,true);
+  const plan=await p.evaluate(()=>{const i=agendaItems().find(x=>x.n>dayNum(today()));if(!i)return null;showMonth(monthOf(numIso(i.n)));showDay(numIso(i.n));return [i.p.name,i.type]});
+  if(plan)ok((await list()).includes(plan[0]),`${plan} / ${await list()}`);
 });
 test("year in review: season, figures and shareable image",async p=>{
   eq(await p.evaluate(()=>["2026-12-09","2026-12-10","2026-12-31","2027-01-01","2027-01-31","2027-02-01"].map(d=>reviewYear(d))),[null,2026,2026,2026,2026,null]);
@@ -1219,7 +1246,7 @@ test("text meets a 4.5:1 contrast in both themes",async p=>{
       const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
       const out=[];
       for(const e of document.querySelectorAll("#app *,#dock *")){
-        if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||!e.getBoundingClientRect().width||e.closest("svg,.hero,.tn-pair,.leaf-row button,.tile-photo,.sale-photo,.cmp"))continue;
+        if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||!e.getBoundingClientRect().width||e.closest("svg,.hero,.cal .pic,.tn-pair,.leaf-row button,.tile-photo,.sale-photo,.cmp"))continue;
         const layers=[];let img=false;
         for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(s.backgroundImage!=="none"&&n!==document.documentElement)img=true;const c=parse(s.backgroundColor);if(c[3])layers.push(c);if(c[3]===1)break}
         if(img)continue;

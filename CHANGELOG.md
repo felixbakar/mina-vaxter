@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.15.0 – 2026-12-25
+
+- "Kalender" in the overview: one month at a time with photos, watering, feeding and problems per day, and what is planned ahead. Tapping a day lists it. It replaces the short list "Senaste". Waterings from the drop are included. `js/35-kalender.js`
+- The watering form suggests "Som du brukar", the interval that matches the latest waterings, with the season taken into account. `ownInterval` in `js/09-vattning.js`
+- The film form could show black corners in Chrome, and its choices are now visible without scrolling on most phones.
+
 ## 3.14.0 – 2026-12-25
 
 - A photo can be fitted to the previous one: drag, pinch and turn it under the previous photo, or let the app find the place. The button is on the photo in "Ny bild" and "Redigera bild". Edges the photo does not reach are filled with its own blurred colours. `js/34-passa-in.js`

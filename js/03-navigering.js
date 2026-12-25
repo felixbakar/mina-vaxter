@@ -146,7 +146,7 @@ function switchGroup(g){
   if(g===activeGroup)return;
   activeGroup=g;
   saveGroup();
-  ui.q="";ui.filter="";ui.search=false;   /* a search in one collection says nothing about the other */
+  ui.q="";ui.filter="";ui.search=false;ui.month="";ui.day="";   /* a search in one collection says nothing about the other */
 }
 function setGroup(g){
   switchGroup(g);
