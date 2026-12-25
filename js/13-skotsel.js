@@ -66,9 +66,9 @@ async function quickLog(id,key){
   toast(on?`${label} idag, loggat`:`${label} idag är ångrat`,on&&key==="repotted"?{label:"Ange kruka",run:()=>openRepotDialog(id)}:null);
 }
 
-/* Logs watering or feeding for every plant that needs it right now */
-async function careAllDue(kind){
-  const list=scope().filter(p=>!isGone(p)&&(kind==="water"?waterDue(p):feedDue(p))),undo=[];
+/* Logs watering or feeding for every plant that needs it right now, everywhere or at one place */
+async function careAllDue(kind,place=""){
+  const list=scope().filter(p=>!isGone(p)&&(!place||p.info&&p.info.plats===place)&&(kind==="water"?waterDue(p):feedDue(p))),undo=[];
   if(!list.length)return;
   for(const p of list){
     const old=p[kind].snooze||null;
@@ -88,7 +88,7 @@ async function careAllDue(kind){
   }
   await putTogether(list);
   render();
-  toast(`${plural(list.length,"växt","växter")} ${kind==="water"?"vattnade":"gödslade"}`,{label:"Ångra",run:async()=>{
+  toast(list.length===1?`${list[0].name} ${kind==="water"?"vattnad":"gödslad"}`:`${list.length} växter ${kind==="water"?"vattnade":"gödslade"}`,{label:"Ångra",run:async()=>{
     const steps=new Map(list.map((p,i)=>[p.id,undo[i]]));
     await changeTogether(list.map(p=>plantById(p.id)),q=>{steps.get(q.id)(q)});
     render();

@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.50.0 – 2026-12-25
+
+- When the map of a place shows the days to the next watering, all plants there that need water can be logged with one tap. `waterHereHtml` in `js/52-karta.js`
+
 ## 3.49.2 – 2026-12-25
 
 - The collection can be sorted by "Där de står": place by place, and along the shelves where a place has a map. `visiblePlants` in `js/04-hem.js`

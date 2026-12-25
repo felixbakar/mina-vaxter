@@ -66,7 +66,12 @@ function mapPicture(m,current){
   const views=Object.keys(MAP_VIEWS).filter(k=>pinned.length&&(k==="pic"||pinned.some(MAP_VIEWS[k][1]))),view=views.includes(ui.mapView)?ui.mapView:"pic";
   return `<div class="map${current?" where":""}" style="aspect-ratio:${m.ratio.toFixed(3)}"><img src="${mapUrl(m)}" alt="Foto av ${name}" loading="lazy">${pinsHtml(m,"openPlant",current,view)}
     <button type="button" class="map-edit" data-place="${name}" aria-label="Ändra kartan över ${name}" onclick="openMap(this.dataset.place)">${ic("pencil")}</button></div>${views.length?`
-    <div class="map-views"><div class="metric-row" role="group" aria-label="Visa på kartan">${views.map(k=>`<button class="preset${k===view?" on":""}" aria-pressed="${k===view}" onclick="setMapView('${k}')">${MAP_VIEWS[k][0]}</button>`).join("")}</div>${MAP_VIEWS[view][2]?`<p>${MAP_VIEWS[view][2]}</p>`:""}</div>`:""}`;
+    <div class="map-views"><div class="metric-row" role="group" aria-label="Visa på kartan">${views.map(k=>`<button class="preset${k===view?" on":""}" aria-pressed="${k===view}" onclick="setMapView('${k}')">${MAP_VIEWS[k][0]}</button>`).join("")}</div>${MAP_VIEWS[view][2]?`<p>${MAP_VIEWS[view][2]}</p>`:""}${view==="water"?waterHereHtml(m.place):""}</div>`:""}`;
+}
+/* The plants at a place that need water are logged with one tap */
+function waterHereHtml(place){
+  const n=plantsAt(place).filter(waterDue).length;
+  return n?`<button class="due-btn" data-place="${escapeHtml(place)}" onclick="careAllDue('water',this.dataset.place)">${n===1?"Vattnad":`Alla ${n} vattnade`}</button>`:"";
 }
 /* Everywhere a map can be shown */
 function repaintMaps(){
