@@ -742,6 +742,22 @@ test("writing plants together keeps their images, also one that cannot be read",
     await putTogether([a,b]);await loadPlants();const x=plantById("albo1").photos.find(q=>q.id==="fresh"),y=plantById("thai").photos.find(q=>q.id==="broken");return [!!x&&!x.data,!!await imageBlob("fresh"),!!y&&y.data]});
   eq(n,[true,true,"data:image/png;base64,%%%"]);
 });
+/* Lets a number of plants be written, and then says that the phone is full */
+const fullAfter=(p,n)=>p.evaluate(n=>{const o=IDBObjectStore.prototype.put;let k=0;window._put=o;IDBObjectStore.prototype.put=function(...a){if(this.name===STORE&&++k>n)throw new DOMException("full","QuotaExceededError");return o.apply(this,a)}},n);
+test("photos that were saved before the phone got full are kept and counted",async p=>{
+  await load(p);const jpg=await jpegWithDate(p,"2026-03-05"),files=[1,2,3,4].map(i=>({name:i+".jpg",mimeType:"image/jpeg",buffer:jpg})),n=()=>p.evaluate(async()=>{await saveChain;return (await getAll()).find(x=>x.id==="albo1").photos.length}),before=await n();
+  await p.evaluate(()=>openPhotoDialog("albo1"));await p.setInputFiles("#photoFile",files);await p.waitForFunction(()=>/4 bilder/.test($("savePhoto").textContent));await fullAfter(p,2);await p.click("#savePhoto");
+  await p.waitForFunction(()=>/2 av 4 bilder lades till\. Telefonen har slut på utrymme/.test($("toast").textContent));eq([await p.evaluate(()=>$("photoDialog").open),await n()],[false,before+2]);
+  /* When not even the first one could be saved, the form stays open so that it can be tried again */
+  await p.evaluate(()=>{IDBObjectStore.prototype.put=_put;openPhotoDialog("albo1")});await p.setInputFiles("#photoFile",files);await p.waitForFunction(()=>/4 bilder/.test($("savePhoto").textContent));await fullAfter(p,0);await p.click("#savePhoto");
+  await p.waitForFunction(()=>/Ändringen sparades inte/.test($("toast").textContent));eq([await p.evaluate(()=>{IDBObjectStore.prototype.put=_put;return $("photoDialog").open}),await n()],[true,before+2]);
+});
+test("a backup that only fits in part says how much was restored, and can be restored again",async p=>{
+  await load(p);const f=await exportFile(p),whole=await dump(p);await p.evaluate(async()=>{for(const x of [...plants])await remove(x.id);await loadPlants();go("home")});
+  await fullAfter(p,3);await p.evaluate(()=>openBackupDialog());await p.setInputFiles("#importFile",f);await p.click("#askOk");await p.waitForFunction(()=>/3 av 6 växter återställdes.+Telefonen har slut på utrymme/.test($("toast").textContent));eq(await p.evaluate(()=>plants.length),3);
+  await p.evaluate(()=>{IDBObjectStore.prototype.put=_put});await p.setInputFiles("#importFile",f);await p.click("#askOk");await p.waitForFunction(()=>plants.length===6&&!$("backupDialog").open);
+  const ids=x=>JSON.parse(x).map(q=>[q.x.id,q.x.photos.length,Object.keys(q.im).length]).sort();eq(ids(await dump(p)),ids(whole),"nothing is doubled");
+});
 test("the screen is kept on while a backup is made and let go afterwards",async p=>{
   await load(p);await p.evaluate(()=>{window._lock=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async t=>{_lock.push("on "+t);return {release:async()=>{_lock.push("off")}}}}})});
   await exportFile(p);await p.waitForFunction(()=>_lock.length>=2);const l=await p.evaluate(()=>_lock);eq([l[0],l.filter(x=>x==="off").length],["on screen",l.length/2]);

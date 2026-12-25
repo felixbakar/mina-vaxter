@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.37.0 – 2026-12-25
+
+- When the phone gets full while several photos are added, the app says how many were saved and closes the form. It used to say that nothing had been saved and keep the form open, so trying again added the first photos twice. `saveMany` in `js/02-bilder.js`
+- When the phone gets full while a backup is restored, the app says how many plants were restored and that the same file can be restored again. `js/11-backup.js`
+
 ## 3.36.0 – 2026-12-25
 
 - Changes to several plants are written in one transaction, so that all of them are saved or none: "Logga flera", watering and feeding everything that is due, new water for cuttings, the order of the plants, the leaves marked after a photo round, and moving a family to the other collection. If the phone ran out of space half way, some plants used to be changed and others not, while the message said that nothing had been saved. `changeTogether` and `putTogether` in `js/01-databas.js`

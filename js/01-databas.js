@@ -264,9 +264,11 @@ function queueSave(run){
     console.warn("Saving failed",e);
     toast(e&&e.name==="QuotaExceededError"?"Telefonen har slut på utrymme. Ändringen sparades inte.":"Kunde inte spara. Försök igen.");
     try{await loadPlants();render()}catch(_){}
-    throw Object.assign(new Error("Save failed"),{shown:true});
+    throw Object.assign(new Error("Save failed"),{shown:true,full:!!e&&e.name==="QuotaExceededError"});
   });
 }
+/* When a long job stops half way, what has been saved so far stays. This replaces the message that says nothing was saved. */
+function savedPartly(text,e){toast(`${text} ${e.full?"Telefonen har slut på utrymme.":"Sedan gick det inte att spara mer."}`)}
 window.addEventListener("unhandledrejection",e=>{if(e.reason&&e.reason.shown)e.preventDefault()});
 
 /* Permanently deletes a plant and all of its images */

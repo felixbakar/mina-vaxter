@@ -258,6 +258,7 @@ async function mergePlant(local,file,fileTime){
 async function importBackup(file){
   if(!file)return;
   const box=$("importText"),before=box.textContent,letGo=keepScreenOn();
+  let k=0,total=0;   /* the plant being restored, and how many there are */
   try{
     /* The first pass validates the entire file, so that nothing is written from a corrupt backup */
     let n=0,photos=0;
@@ -276,7 +277,8 @@ async function importBackup(file){
     /* The same image ID in two different plants would mix up their images */
     const owner=new Map(),have=new Map([...plants,...trash].map(p=>[p.id,p]));
     have.forEach(p=>imageIds(p).forEach(k=>owner.set(k,p.id)));
-    let k=0,added=0;
+    let added=0;
+    total=n;
     for await(const x of readPlants(file)){
       box.textContent=`Återställer ${++k} av ${n}`;
       x.id=ids.get(x.id);
@@ -304,6 +306,7 @@ async function importBackup(file){
     toast(`${plural(n,"växt","växter")} återställdes, ${plural(added,"ny bild","nya bilder")}`);
   }catch(e){
     if(!e||!e.shown)toast("Kunde inte läsa backupfilen");
+    else if(k>1)savedPartly(`${k-1} av ${total} växter återställdes. Du kan återställa samma fil igen, inget blir dubbelt.`,e);
   }finally{
     letGo();
     box.textContent=before;

@@ -352,6 +352,13 @@ async function saveMany(plant,files,fields,btn){
       await put(plant);
       done++;
     }
+  }catch(e){
+    if(!e||!e.shown||!done)throw e;
+    /* The form is closed, since saving again would add the first photos twice */
+    closePhotoDialog();
+    render();
+    savedPartly(`${done} av ${files.length} bilder lades till.`,e);
+    return;
   }finally{letGo()}
   if(fields.rootPhoto)ui.open.roots=true;else delete ui.sel[plant.id];
   closePhotoDialog();
