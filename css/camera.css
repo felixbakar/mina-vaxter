@@ -83,8 +83,8 @@
 .measure-row[hidden]{display:none}
 #measureBox #measureLoupe{inset:12px auto auto 12px;width:120px;height:120px;border-radius:50%;box-shadow:0 0 0 3px #fff,0 6px 20px rgba(0,0,0,.5)}
 #measureBox #measureLoupe.right{inset:12px 12px auto auto}
-#measureResult{margin:0;font-size:21px;font-weight:750;line-height:1.2}
-.measure-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}
+#measureResult{margin:0 0 9px;font-size:21px;font-weight:750;line-height:1.2}
+.measure-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px}
 .measure-row label{margin:0;font-size:15px}
 .measure-row input{width:96px;min-height:46px;border-color:#4B6457;background:#12241B;color:#fff;text-align:center}
 #measureKind{background:#1B2F25}
