@@ -1,4 +1,4 @@
-/* ───────── Places: latest readings per location, recent events and growth comparison ───────── */
+/* ───────── Places: latest readings per location, and curves of several plants or places in the same chart ───────── */
 const PLACE_KEYS=["ppfd","humidity","temperature"];
 function placesOf(pool){
   const map=new Map();
@@ -96,73 +96,82 @@ function showPlace(name){
   go("home");
 }
 
-/* ── Growth comparison: up to four plants, aligned by days since their first measurement ── */
+/* ── Comparison: up to four plants, or places, in the same chart ── */
 const CMP_COLORS=[1,2,3,4].map(i=>`var(--cmp${i})`);   /* defined per theme and validated for colour vision deficiency */
-const CMP_ROWS=8;
-const CMP_METRICS=["height","leaves","largestLeaf"];
-function compareCandidates(key){
-  return scope().filter(p=>!isGone(p)).map(p=>({p,pts:metricPoints(p,key)})).filter(x=>x.pts.length>1);
-}
-/* A plant keeps its colour for as long as it is selected */
-function compareSlots(key,list){
-  const id=activeGroup+key;
-  if(!ui.growthSlots[id]){
+const CMP_ROWS=8,PLACE_DAYS=90;
+/* list(key) gives what can be compared, as {id, name, pts}, and value(x) the number shown beside the name. Plants start
+   on the same day in the chart, their first measurement, while places are compared date by date. */
+const COMPARE={
+  compareGrowth:{title:"Jämför tillväxt",sub:"Dagar sedan varje växts första mätning",pick:"Välj en växt nedan.",full:"Högst fyra växter åt gången",keys:["height","leaves","largestLeaf"],
+    list:key=>scope().filter(p=>!isGone(p)).map(p=>({id:p.id,name:p.name,pts:metricPoints(p,key)})),value:x=>x.pts[x.pts.length-1].v},
+  comparePlaces:{title:"Jämför platserna",sub:"De senaste tre månaderna, med snittet för varje plats",pick:"Välj en plats nedan.",full:"Högst fyra platser åt gången",keys:PLACE_KEYS,dates:true,
+    list:key=>{
+      const log=placeLog(),from=plusDays(today(),-PLACE_DAYS);
+      return placesOf(scope().filter(p=>!isGone(p))).map(({name})=>({id:name,name,pts:placePoints(name,key,log).filter(q=>q.date>from)}));
+    },value:x=>x.pts.reduce((a,q)=>a+q.v,0)/x.pts.length}
+};
+/* Something keeps its colour for as long as it is selected */
+function compareSlots(kind,key,list){
+  const id=activeGroup+kind+key;
+  if(!ui.cmpSlots[id]){
     const slots=[null,null,null,null];
-    list.slice().sort((a,b)=>b.pts.length-a.pts.length).slice(0,4).forEach((x,i)=>{slots[i]=x.p.id});
-    ui.growthSlots[id]=slots;
+    list.slice().sort((a,b)=>b.pts.length-a.pts.length).slice(0,4).forEach((x,i)=>{slots[i]=x.id});
+    ui.cmpSlots[id]=slots;
   }
-  ui.growthSlots[id]=ui.growthSlots[id].map(v=>list.some(x=>x.p.id===v)?v:null);
-  return ui.growthSlots[id];
+  ui.cmpSlots[id]=ui.cmpSlots[id].map(v=>list.some(x=>x.id===v)?v:null);
+  return ui.cmpSlots[id];
 }
-function compareGrowthHtml(){
-  const avail=CMP_METRICS.map(k=>({m:METRICS.find(m=>m.key===k),list:compareCandidates(k)})).filter(x=>x.list.length>1);
+function comparisonHtml(kind){
+  const c=COMPARE[kind],avail=c.keys.map(k=>({m:METRICS.find(m=>m.key===k),list:c.list(k).filter(x=>x.pts.length>1)})).filter(x=>x.list.length>1);
   if(!avail.length)return "";
-  const cur=avail.find(x=>x.m.key===ui.cmpMetric)||avail[0],slots=compareSlots(cur.m.key,cur.list);
-  const shown=slots.map((id,i)=>{const x=cur.list.find(q=>q.p.id===id);return x&&{...x,color:CMP_COLORS[i]}}).filter(Boolean);
-  const tabs=avail.length>1?`<div class="metric-row" role="group" aria-label="Välj mätvärde">${avail.map(x=>`<button class="preset${x===cur?" on":""}" aria-pressed="${x===cur}" onclick="setCompareMetric('${x.m.key}')">${x.m.label}</button>`).join("")}</div>`:"";
-  /* Selected plants first. The rest are hidden behind a button when there are many. */
-  const order=cur.list.slice().sort((a,b)=>slots.includes(b.p.id)-slots.includes(a.p.id));
-  const visible=ui.open.cmpAll?order:order.slice(0,CMP_ROWS);
+  const cur=avail.find(x=>x.m.key===ui.cmpMetric[kind])||avail[0],slots=compareSlots(kind,cur.m.key,cur.list);
+  const shown=slots.map((id,i)=>{const x=cur.list.find(q=>q.id===id);return x&&{...x,color:CMP_COLORS[i]}}).filter(Boolean);
+  const tabs=avail.length>1?`<div class="metric-row" role="group" aria-label="Välj mätvärde">${avail.map(x=>`<button class="preset${x===cur?" on":""}" aria-pressed="${x===cur}" onclick="setCompareMetric('${kind}','${x.m.key}')">${x.m.label}</button>`).join("")}</div>`:"";
+  /* The selected ones first. The rest are hidden behind a button when there are many. */
+  const order=cur.list.slice().sort((a,b)=>slots.includes(b.id)-slots.includes(a.id)),all=ui.open[kind];
+  const visible=all?order:order.slice(0,CMP_ROWS);
   const legend=visible.map(x=>{
-    const i=slots.indexOf(x.p.id),last=x.pts[x.pts.length-1];
-    return `<button class="cmp-key${i<0?"":" on"}" aria-pressed="${i>=0}" onclick="toggleCompare('${cur.m.key}','${x.p.id}')"><i style="${i<0?"":`background:${CMP_COLORS[i]}`}"></i><span>${escapeHtml(x.p.name)}</span><b>${dec(last.v)} ${cur.m.unit}</b></button>`;
-  }).join("")+(order.length>CMP_ROWS?`<button class="link-btn" onclick="ui.open.cmpAll=!ui.open.cmpAll;repaintCompare()">${ui.open.cmpAll?"Visa färre":`Visa alla ${order.length}`}</button>`:"");
-  return `<section class="sec" id="compareGrowth"><div class="sec-head"><h2 class="display">Jämför tillväxt</h2></div>
-    <p class="sec-sub">Dagar sedan varje växts första mätning</p>
-    ${tabs}${shown.length?compareChart(cur.m,shown):'<p class="rg-note">Välj en växt nedan.</p>'}
+    const i=slots.indexOf(x.id);
+    return `<button class="cmp-key${i<0?"":" on"}" aria-pressed="${i>=0}" data-id="${escapeHtml(x.id)}" onclick="toggleCompare('${kind}','${cur.m.key}',this.dataset.id)"><i style="${i<0?"":`background:${CMP_COLORS[i]}`}"></i><span>${escapeHtml(x.name)}</span><b>${dec(c.value(x))} ${cur.m.unit}</b></button>`;
+  }).join("")+(order.length>CMP_ROWS?`<button class="link-btn" onclick="ui.open.${kind}=!ui.open.${kind};repaintCompare('${kind}')">${all?"Visa färre":`Visa alla ${order.length}`}</button>`:"");
+  return `<section class="sec" id="${kind}"><div class="sec-head"><h2 class="display">${c.title}</h2></div>
+    <p class="sec-sub">${c.sub}</p>
+    ${tabs}${shown.length?compareChart(cur.m,shown,c.dates):`<p class="rg-note">${c.pick}</p>`}
     <div class="cmp-keys">${legend}</div></section>`;
 }
-function compareChart(m,list){
+function compareChart(m,list,dates){
   const W=chartWidth(),H=220,L=38,R=14,T=26,B=34;
   const vals=list.flatMap(x=>x.pts.map(q=>q.v)),tk=niceTicks(Math.min(...vals),Math.max(...vals),m.whole),y0=tk[0],y1=tk[tk.length-1];
-  const maxDay=Math.max(1,...list.map(x=>dayNum(x.pts[x.pts.length-1].date)-dayNum(x.pts[0].date)));
-  const X=d=>L+d/maxDay*(W-L-R),Y=v=>T+(y1-v)/(y1-y0)*(H-T-B);
+  const starts=list.map(x=>dayNum(x.pts[0].date)),earliest=Math.min(...starts),from=i=>dates?earliest:starts[i];
+  const span=Math.max(1,...list.map((x,i)=>dayNum(x.pts[x.pts.length-1].date)-from(i)));
+  const X=d=>L+d/span*(W-L-R),Y=v=>T+(y1-v)/(y1-y0)*(H-T-B);
   const read=[];
-  const lines=list.map(x=>{
-    const first=dayNum(x.pts[0].date),P=x.pts.map(q=>({x:X(dayNum(q.date)-first),y:Y(q.v),v:q.v,d:dayNum(q.date)-first}));
-    P.forEach(q=>read.push([+q.x.toFixed(1),+q.y.toFixed(1),`${dec(q.v)} ${m.unit}`,`${x.p.name}, dag ${q.d}`]));
+  const lines=list.map((x,i)=>{
+    const P=x.pts.map(q=>{const d=dayNum(q.date)-from(i);return {x:X(d),y:Y(q.v),v:q.v,at:dates?shortDate(q.date):`dag ${d}`}});
+    P.forEach(q=>read.push([+q.x.toFixed(1),+q.y.toFixed(1),`${dec(q.v)} ${m.unit}`,`${x.name}, ${q.at}`]));
     return `<polyline class="gc-line" style="stroke:${x.color}" points="${P.map(q=>q.x.toFixed(1)+","+q.y.toFixed(1)).join(" ")}"/>${P.length>14?"":P.map(q=>`<circle class="gc-dot" style="fill:${x.color}" cx="${q.x}" cy="${q.y}" r="4"/>`).join("")}`;
   }).join("");
-  const label=list.map(x=>`${x.p.name} från ${dec(x.pts[0].v)} till ${dec(x.pts[x.pts.length-1].v)}`).join(", ");
+  const label=list.map(x=>`${x.name} från ${dec(x.pts[0].v)} till ${dec(x.pts[x.pts.length-1].v)}`).join(", "),band=goodBand(m.key,L,W-L-R,Y,y0,y1);
+  const first=list[starts.indexOf(earliest)].pts[0].date,last=plusDays(first,span);
   return `<div class="gc"><svg class="gc-read" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(`${m.label} i ${m.unit}: ${label}`)}" data-pts="${escapeHtml(JSON.stringify(read))}">
-    <g class="gc-grid">${tk.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${dec(v,2)}</text>`).join("")}</g>
+    ${band}<g class="gc-grid">${tk.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${dec(v,2)}</text>`).join("")}</g>
     ${lines}
-    <text class="gc-x" x="${L}" y="${H-6}">dag 0</text><text class="gc-x" x="${W-R}" y="${H-6}" text-anchor="end">dag ${maxDay}</text>
+    <text class="gc-x" x="${L}" y="${H-6}">${dates?escapeHtml(shortDate(first)):"dag 0"}</text><text class="gc-x" x="${W-R}" y="${H-6}" text-anchor="end">${dates?escapeHtml(shortDate(last)):`dag ${span}`}</text>
     ${chartMarker(T,H-B)}
-  </svg><div class="gc-tip" hidden></div></div>`;
+  </svg><div class="gc-tip" hidden></div></div>${band?`<div class="rg-legend">${GOOD_KEY}</div>`:""}`;
 }
-function repaintCompare(){
-  const el=$("compareGrowth");
-  if(el)el.outerHTML=compareGrowthHtml();
+function repaintCompare(kind){
+  const el=$(kind);
+  if(el)el.outerHTML=comparisonHtml(kind);
 }
-function setCompareMetric(k){ui.cmpMetric=k;repaintCompare()}
-function toggleCompare(key,id){
-  const s=ui.growthSlots[activeGroup+key],i=s.indexOf(id);
+function setCompareMetric(kind,key){ui.cmpMetric[kind]=key;repaintCompare(kind)}
+function toggleCompare(kind,key,id){
+  const s=ui.cmpSlots[activeGroup+kind+key],i=s.indexOf(id);
   if(i>=0)s[i]=null;
   else{
     const free=s.indexOf(null);
-    if(free<0){toast("Högst fyra växter åt gången");return}
+    if(free<0){toast(COMPARE[kind].full);return}
     s[free]=id;
   }
-  repaintCompare();
+  repaintCompare(kind);
 }

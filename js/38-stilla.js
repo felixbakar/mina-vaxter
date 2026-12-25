@@ -1,6 +1,6 @@
 /* ───────── A steady timeline ─────────
    Every photo is fitted to the one before, so that the plant stays in place while the days go by. The photos
-   themselves are not changed: only how they are placed when the timeline is played or made into a film.
+   themselves are not changed: only how they are placed when the timeline is played, compared, shared or made into a film.
 
    The result is kept in the META store under "fits", {plantId: {ratio, list: [[photoId, previousId, z, r, x, y]]}},
    where the numbers are those of 34-passa-in.js in a frame with the shape of the first photo. A photo that could not
@@ -69,33 +69,50 @@ function forgetFit(plantId,photoId){
   }).catch(()=>{});
 }
 /* From the frame of the first photo to a box of another shape. zoom enlarges everything equally, so that moved photos
-   reach the edges of the box. More than STEADY_ZOOM is not used, since too much of the plant would be lost. */
-function fitsInBox(fits,W,H){
-  const wide=Math.max(W,H*fits.ratio),high=wide/fits.ratio,ts=fits.list.map(fitOf);
+   reach the edges of the box. More than STEADY_ZOOM is not used, since too much of the plant would be lost. ids are the
+   photos that are shown together, when they are not all of them. */
+function fitsInBox(fits,W,H,ids){
+  const list=ids?fits.list.filter(e=>ids.includes(e[0])):fits.list;
+  const wide=Math.max(W,H*fits.ratio),high=wide/fits.ratio,ts=list.map(fitOf);
   const covers=(t,s)=>[[-1,-1],[1,-1],[-1,1],[1,1]].every(([a,b])=>{
     const dx=a*W/2-s*t.x*wide,dy=b*H/2-s*t.y*wide,c=Math.cos(t.r),n=Math.sin(t.r),k=s*t.z;
     return Math.abs(dx*c+dy*n)/k<=wide/2+.5&&Math.abs(dy*c-dx*n)/k<=high/2+.5;
   });
   let zoom=1;
   while(zoom<STEADY_ZOOM&&!ts.every(t=>covers(t,zoom)))zoom+=.01;
-  return new Map(fits.list.map((e,i)=>[e[0],{z:ts[i].z*zoom,r:ts[i].r,x:ts[i].x*zoom*wide/W,y:ts[i].y*zoom*wide/W}]));
+  return new Map(list.map((e,i)=>[e[0],{z:ts[i].z*zoom,r:ts[i].r,x:ts[i].x*zoom*wide/W,y:ts[i].y*zoom*wide/W}]));
 }
 
-/* ── In the timeline ── */
+/* The same for pictures that are drawn. Without a steady timeline there are no places, and each photo fills its box. */
+async function steadyPlaces(p,W,H,ids){return steadyOn?fitsInBox(await makeFits(p),W,H,ids):new Map()}
+
+/* ── In the timeline, and in the comparison of two photos ── */
 function steadyButton(p){
   return `<button class="steady" id="steadyBtn" aria-pressed="${steadyOn}" aria-label="Håll växten stilla" title="Håll växten stilla" onclick="toggleSteady()">${ic("still")}</button>`;
 }
-/* Places the photo that is shown. Does nothing until the fits have been made. */
-function placeHero(p,photoId){
-  const img=$("heroImg"),box=$("hero");
-  if(!img||!box)return;
-  const fits=steadyOn&&fitStore?validFits(p):null,W=box.clientWidth,H=box.clientHeight;
-  const t=fits&&fits.list.length&&W?fitsInBox(fits,W,H).get(photoId):null;
-  img.style.transform=t?`translate(${(t.x*W).toFixed(1)}px,${(t.y*W).toFixed(1)}px) rotate(${t.r.toFixed(4)}rad) scale(${t.z.toFixed(4)})`:"";
+/* Places photos in a box on the page: shown is [[image, photoId]]. Does nothing until the fits have been made.
+   Edges that a moved photo does not reach show the thumbnail of the same photo, which lies unmoved behind it. */
+function placeIn(box,p,shown,ids){
+  const fits=steadyOn&&fitStore?validFits(p):null,W=box.clientWidth;
+  const places=fits&&fits.list.length&&W?fitsInBox(fits,W,box.clientHeight,ids):new Map();
+  shown.forEach(([img,id])=>{
+    const t=places.get(id),behind=img.parentElement.style;
+    if(!t)behind.backgroundImage="";
+    else photoUrl(id,"thumb").then(u=>{if(img.dataset.pid===id&&img.style.transform)behind.backgroundImage=`url("${u}")`}).catch(()=>{});
+    img.style.transform=t?`translate(${(t.x*W).toFixed(1)}px,${(t.y*W).toFixed(1)}px) rotate(${t.r.toFixed(4)}rad) scale(${t.z.toFixed(4)})`:"";
+  });
 }
-function replaceHero(){
+function placeHero(p,photoId){
+  if($("heroImg")&&$("hero"))placeIn($("hero"),p,[[$("heroImg"),photoId]]);
+}
+function placeCompare(){
+  const p=currentPlant(),c=p&&ui.cmp[p.id];
+  if(c&&$("cmpBox"))placeIn($("cmpBox"),p,[[$("cmpA"),c.a],[$("cmpB"),c.b]],[c.a,c.b]);
+}
+function placeShown(){
   const p=currentPlant();
   if(p&&mainPhotos(p).length)placeHero(p,mainPhotos(p)[frameState(p).i].id);
+  placeCompare();
 }
 async function steadyPlant(p,tell){
   const run=++steadyRun,alive=()=>run===steadyRun&&steadyOn&&currentPlant()===p;
@@ -111,7 +128,7 @@ async function steadyPlant(p,tell){
     }catch(e){if(tell&&alive())toast("Kunde inte passa in bilderna")}
     finally{if($("steadyBtn"))$("steadyBtn").classList.remove("busy")}
   }
-  if(alive())replaceHero();
+  if(alive())placeShown();
 }
 function toggleSteady(){
   const p=currentPlant();
@@ -120,6 +137,6 @@ function toggleSteady(){
   lsSet(STEADY_KEY,steadyOn?"1":"0");
   $("steadyBtn").setAttribute("aria-pressed",steadyOn);
   if(steadyOn)steadyPlant(p,true);
-  else{steadyRun++;replaceHero()}
+  else{steadyRun++;placeShown()}
 }
-window.addEventListener("resize",replaceHero);
+window.addEventListener("resize",placeShown);

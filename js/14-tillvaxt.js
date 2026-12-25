@@ -28,6 +28,12 @@ function chartWidth(){return Math.max(280,Math.min(600,window.innerWidth-40))}
 function chartMarker(top,bottom){
   return `<g class="gc-mark" style="display:none"><line class="gc-cross" y1="${top}" y2="${bottom}"/><circle class="gc-hit" r="6"/></g>`;
 }
+/* The part of the chart where the values are good, shaded, when there is a guideline and it is in view */
+const GOOD_KEY='<span><i class="gc-band-key"></i>Bra för monstera</span>';
+function goodBand(key,left,width,Y,y0,y1){
+  const good=goodRange(key),hi=good&&Math.min(good[1],y1),lo=good&&Math.max(good[0],y0);
+  return good&&hi>lo?`<rect class="gc-band" x="${left}" width="${width}" y="${Y(hi).toFixed(1)}" height="${(Y(lo)-Y(hi)).toFixed(1)}"/>`:"";
+}
 const LEAF_PATH="M0 0C-8-4-7-12 0-17C7-12 8-4 0 0Z";   /* 17 px tall, placed between the axis and the dates */
 /* steps draws a value that stays the same until it changes, and starts from zero */
 function growthChart(mt,pts,{leafDates=[],potDates=[],W=chartWidth(),steps=false}={}){
@@ -47,8 +53,7 @@ function growthChart(mt,pts,{leafDates=[],potDates=[],W=chartWidth(),steps=false
   /* From the lowest to the highest of each day, where a sensor has said what they were */
   const edge=(k,list)=>list.map(q=>`${X(dayNum(q.date)).toFixed(1)},${Y(q[k]===undefined?q.v:q[k]).toFixed(1)}`).join(" ");
   const span=ends.length?`<polygon class="gc-span" points="${edge("hi",pts)} ${edge("lo",pts.slice().reverse())}"/>`:"";
-  const good=goodRange(mt.key),hi=good&&Math.min(good[1],y1),lo=good&&Math.max(good[0],y0);
-  const band=good&&hi>lo?`<rect class="gc-band" x="${L}" width="${W-L-R}" y="${Y(hi).toFixed(1)}" height="${(Y(lo)-Y(hi)).toFixed(1)}"/>`:"";
+  const band=goodBand(mt.key,L,W-L-R,Y,y0,y1);
   return `<div class="gc"><svg class="gc-read" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mt.label} från ${escapeHtml(formatDate(pts[0].date))} till ${escapeHtml(formatDate(last.date))}: från ${dec(pts[0].v)} till ${dec(last.v)} ${mt.unit}" data-pts="${escapeHtml(JSON.stringify(P.map(q=>[+q.x.toFixed(1),+q.y.toFixed(1),`${dec(q.v)} ${mt.unit}`,shortDate(q.date)])))}">
     ${band}<g class="gc-grid">${grid}</g>${pots}
     ${span}<polyline class="gc-line" points="${P.map((q,i)=>(steps&&i?q.x.toFixed(1)+","+P[i-1].y.toFixed(1)+" ":"")+q.x.toFixed(1)+","+q.y.toFixed(1)).join(" ")}"/>
@@ -58,7 +63,7 @@ function growthChart(mt,pts,{leafDates=[],potDates=[],W=chartWidth(),steps=false
     <text class="gc-x" x="${W-R}" y="${H-6}" text-anchor="end">${escapeHtml(shortDate(last.date))}</text>
     ${chartMarker(T,H-B)}
   </svg><div class="gc-tip" hidden></div></div>
-  ${leaves||pots||band||span?`<div class="rg-legend">${span?'<span><i class="gc-span-key"></i>Lägst till högst</span>':""}${band?'<span><i class="gc-band-key"></i>Bra för monstera</span>':""}${leaves?`<span><svg class="gc-key" viewBox="-7 -18 14 19" aria-hidden="true"><path class="gc-leaf" d="${LEAF_PATH}"/></svg>Nytt blad</span>`:""}${pots?`<span><svg class="gc-key" viewBox="0 0 14 19" aria-hidden="true"><line class="gc-pot" x1="7" x2="7" y1="1" y2="18"/></svg>Omplanterad</span>`:""}</div>`:""}`;
+  ${leaves||pots||band||span?`<div class="rg-legend">${span?'<span><i class="gc-span-key"></i>Lägst till högst</span>':""}${band?GOOD_KEY:""}${leaves?`<span><svg class="gc-key" viewBox="-7 -18 14 19" aria-hidden="true"><path class="gc-leaf" d="${LEAF_PATH}"/></svg>Nytt blad</span>`:""}${pots?`<span><svg class="gc-key" viewBox="0 0 14 19" aria-hidden="true"><line class="gc-pot" x1="7" x2="7" y1="1" y2="18"/></svg>Omplanterad</span>`:""}</div>`:""}`;
 }
 function growthSummary(mt,pts){
   const a=pts[0],b=pts[pts.length-1],days=daysBetween(a.date,b.date);
@@ -180,7 +185,7 @@ function readChart(e){
 document.addEventListener("pointerdown",readChart);
 document.addEventListener("pointermove",readChart);
 let growthW=window.innerWidth;
-window.addEventListener("resize",()=>{if(window.innerWidth!==growthW){growthW=window.innerWidth;repaintGrowth();repaintCompare();repaintPlaces()}});
+window.addEventListener("resize",()=>{if(window.innerWidth!==growthW){growthW=window.innerWidth;repaintGrowth();Object.keys(COMPARE).forEach(repaintCompare);repaintPlaces()}});
 
 /* An upcoming leaf only counts until the next new leaf has been recorded */
 function activePending(p){

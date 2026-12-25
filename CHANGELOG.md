@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.39.0 – 2026-12-25
+
+- "Jämför platserna" draws the light, humidity and temperature of up to four places in one chart, for the last three months, with the average of each place and the good range shaded. It shares its code with "Jämför tillväxt". `COMPARE` and `comparisonHtml` in `js/19-platser.js`
+- With "Håll växten stilla" turned on, the plant is also in the same place in the "Jämför" slider, in "Dela som bild" and in "Tidslinjen som bild". `steadyPlaces` and `placeIn` in `js/38-stilla.js`, `drawPhoto` in `js/26-delbilder.js`
+- Edges that a moved photo does not reach show the photo itself instead of a bright strip.
+
 ## 3.38.0 – 2026-12-25
 
 - "Nytt i appen" in the settings lists what can be done and where it is. After an update a message offers the list, with what has arrived since the version that was used before marked. `js/49-nytt.js`

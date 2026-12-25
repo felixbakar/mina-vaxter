@@ -36,12 +36,21 @@ function drawCover(ctx,img,x,y,w,h){
   const k=Math.max(w/img.width,h/img.height),sw=w/k,sh=h/k;
   ctx.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,x,y,w,h);
 }
+/* place comes from steadyPlaces. Without one the photo fills its box. */
+async function drawPhoto(ctx,photo,place,x,y,w,h){
+  const img=await loadImage(await photoUrl(photo.id));
+  ctx.save();
+  ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  ctx.translate(x,y);
+  drawFit(ctx,w,h,img,place||FIT_START,!!place);
+  ctx.restore();
+}
 /* Draws a picture and shares it. A finished picture is kept until something changes, because the phone may ask for a
    second tap: drawing takes so long that the first one no longer counts. what tells pictures with the same name apart. */
 let drawnImage=null;
 async function shareImage(btn,name,make,what=name){
   if(!btn||btn.disabled)return;
-  const key=activeGroup+what+readRevision();
+  const key=activeGroup+what+readRevision()+steadyOn;
   btn.disabled=true;
   try{
     if(!drawnImage||drawnImage.key!==key)drawnImage={key,blob:await make()};
@@ -72,17 +81,16 @@ async function pairImage(p,first,last){
   cv.width=W;cv.height=H;
   if(document.fonts&&document.fonts.ready)await document.fonts.ready;
   ctx.fillStyle="#0F3D2C";ctx.fillRect(0,0,W,H);
+  const places=await steadyPlaces(p,w,photoH,[first.id,last.id]);
   for(const [i,x] of [first,last].entries()){
     const left=i*(w+gap);
-    ctx.save();
-    drawCover(ctx,await loadImage(await photoUrl(x.id)),left,0,w,photoH);
+    await drawPhoto(ctx,x,places.get(x.id),left,0,w,photoH);
     const g=ctx.createLinearGradient(0,photoH-260,0,photoH);
     g.addColorStop(0,"rgba(8,30,21,0)");g.addColorStop(1,"rgba(8,30,21,.8)");
     ctx.fillStyle=g;ctx.fillRect(left,photoH-260,w,260);
     const day=daysBetween(start,x.date);
     ctx.fillStyle="#CDEB4B";canvasFont(ctx,800,84,true);ctx.fillText(day?`Dag ${day}`:"Start",left+40,photoH-84);
     ctx.fillStyle="#FFFFFF";canvasFont(ctx,600,32);ctx.fillText(formatDate(x.date),left+42,photoH-36);
-    ctx.restore();
   }
   const leaves=plantPhotos(p).filter(x=>x.newLeaf&&x.date>first.date&&x.date<=last.date).length,days=plural(daysBetween(first.date,last.date),"dag","dagar");
   ctx.fillStyle="#FFFFFF";
@@ -124,16 +132,14 @@ async function seriesImage(p){
   cv.width=W;cv.height=H;
   if(document.fonts&&document.fonts.ready)await document.fonts.ready;
   ctx.fillStyle="#0F3D2C";ctx.fillRect(0,0,W,H);
+  const places=await steadyPlaces(p,w,h,list.map(x=>x.id));
   for(const [i,x] of list.entries()){
     const left=i%cols*(w+gap),top=Math.floor(i/cols)*(h+gap),day=daysBetween(list[0].date,x.date);
-    ctx.save();
-    ctx.beginPath();ctx.rect(left,top,w,h);ctx.clip();
-    drawCover(ctx,await loadImage(await photoUrl(x.id)),left,top,w,h);
+    await drawPhoto(ctx,x,places.get(x.id),left,top,w,h);
     const g=ctx.createLinearGradient(0,top+h-130,0,top+h);
     g.addColorStop(0,"rgba(8,30,21,0)");g.addColorStop(1,"rgba(8,30,21,.78)");
     ctx.fillStyle=g;ctx.fillRect(left,top+h-130,w,130);
     ctx.fillStyle="#CDEB4B";canvasFont(ctx,800,cols===2?64:50,true);ctx.fillText(day?`Dag ${day}`:"Start",left+22,top+h-24);
-    ctx.restore();
   }
   const last=list[list.length-1],leaves=plantPhotos(p).filter(x=>x.newLeaf&&x.date>list[0].date).length,days=plural(daysBetween(list[0].date,last.date),"dag","dagar");
   ctx.fillStyle="#FFFFFF";ctx.fillText(shrinkText(ctx,p.name,W-270,118,60),42,photosH+142);

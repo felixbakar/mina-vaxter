@@ -1,5 +1,5 @@
 /* ───────── State and helpers ───────── */
-const ui={sel:{},cmp:{},open:{cmp:false,roots:false,sold:false},allEvents:{},allDocs:{},growthSlots:{},playTimer:null};
+const ui={sel:{},cmp:{},open:{cmp:false,roots:false,sold:false},allEvents:{},allDocs:{},cmpSlots:{},cmpMetric:{},playTimer:null};
 let view="home";
 let lastView=null;
 /* Two fully separate collections: "monstera" (Monsteror) and "other" (Andra växter). Every plant belongs

@@ -609,6 +609,15 @@ test("the good range is shaded in the climate charts of monsteras only",async p=
   const h=await band("albo1","humidity",[40,60]);eq([h[0],h[2],h[3]],[true,true,true]);ok(h[1]>60&&h[1]<90,"half of the chart, "+h[1]);
   eq(await band("albo1","humidity",[20,30]),null,"nothing to shade when every value is too low");ok((await band("albo1","temperature",[20,24]))[1]>120,"all of it");eq(await band("albo1","height",[20,24]),null);eq(await band("hoya","humidity",[40,60]),null);
 });
+test("the readings of several places are compared in one chart",async p=>{
+  const s=placed(),day=(k,at,v)=>({id:"r"+at+k,date:iso(k),place:at,humidity:String(v),temperature:"21"});s.plants.forEach(x=>{x.documents=[]});
+  for(let k=-200;k<=0;k+=10)s.plants[0].documents.push(day(k,"Växtskåpet",k<-90?20:62),day(k,'Fönstret "söder"',50));
+  await load(p,s);await p.evaluate(()=>{ui.part="plan";ui.cmpMetric.comparePlaces="humidity";go("stats")});
+  eq(await p.$$eval("#comparePlaces .gc-line",e=>e.length),2);ok(/Växtskåpet\s*62 %/.test(await text(p,"#comparePlaces"))&&/Fönstret "söder"\s*50 %/.test(await text(p,"#comparePlaces")),await text(p,"#comparePlaces"));
+  ok(await p.evaluate(()=>!!document.querySelector("#comparePlaces .gc-band")&&/Bra för monstera/.test($("comparePlaces").innerText)));await p.evaluate(()=>$("comparePlaces").scrollIntoView());await shot(p,"jamfor-platser");
+  const b=await p.locator("#comparePlaces svg").first().boundingBox();await p.mouse.click(b.x+b.width-15,b.y+30);ok(/62 % Växtskåpet, /.test(await text(p,"#comparePlaces .gc-tip")),await text(p,"#comparePlaces .gc-tip"));
+  await p.click("#comparePlaces .cmp-key >> text=Fönstret");eq(await p.$$eval("#comparePlaces .gc-line",e=>e.length),1);await p.click("#comparePlaces >> text=Temperatur");eq(await p.$$eval("#comparePlaces .gc-line",e=>e.length),2);
+});
 test("the latest photos of the collection, and all of them by month",async p=>{
   const s=seed();s.plants.push({id:"many",name:"Många",group:"monstera",createdAt:iso(-400),documents:[],photos:Array.from({length:120},(_,i)=>({id:"mm"+i,date:iso(-300+i),data:s.plants[0].photos[0].data}))});
   await load(p,s);await p.evaluate(()=>{ui.part="alla";go("stats")});eq(await p.locator("#latestPhotos .gal button").count(),6);const n=await p.evaluate(()=>allPhotos().length);
@@ -1534,7 +1543,14 @@ test("the timeline can keep the plant in place, and only new photos are placed a
   const n=await p.evaluate(async()=>{const real=matchPhotos;let n=0;matchPhotos=(...a)=>{n++;return real(...a)};const x=currentPlant();x.photos.push({id:"s2",date:today(),data:shot({z:1.05,r:-.04,x:-.06,y:.03})});await put(x);render();for(let i=0;i<200&&!validFits(x).complete;i++)await new Promise(r=>setTimeout(r,50));matchPhotos=real;return n});eq(n,1);
   eq(await p.evaluate(async()=>{fitStore=null;await loadFits();return [validFits(currentPlant()).list.length,lsGet(STEADY_KEY)]}),[3,"1"],"stored");
   await p.evaluate(()=>forgetFit("del","s1"));await p.waitForFunction(()=>validFits(currentPlant()).list.length===1);
-  await p.click("#steadyBtn");eq(await p.evaluate(()=>$("heroImg").style.transform),"");
+  /* The comparison and the shared pictures use the same places */
+  const pair=()=>p.evaluate(()=>[$("cmpA").style.transform,$("cmpB").style.transform]);
+  await p.evaluate(async()=>{const x=currentPlant();x.photos.pop();await put(x);await makeFits(x);render()});await p.click("#cmpFold summary");await p.waitForFunction(()=>$("cmpA").style.transform);
+  const [a,b]=await pair();ok(a!==b,`${a} / ${b}`);await shot(p,"stilla-jamfor");
+  const differ=()=>p.evaluate(async()=>{const i=await loadImage(URL.createObjectURL(await pairImage(currentPlant(),...mainPhotos(currentPlant())))),cv=document.createElement("canvas");cv.width=i.width;cv.height=i.height;const c=cv.getContext("2d");c.drawImage(i,0,0);
+    const d=[80,625].map(x=>c.getImageData(x,80,380,400).data);let sum=0;for(let k=0;k<d[0].length;k+=4)sum+=Math.abs(d[0][k]-d[1][k]);return sum/(d[0].length/4)});
+  const steady=await differ();await p.click("#steadyBtn");eq(await p.evaluate(()=>$("heroImg").style.transform),"");eq(await pair(),["",""]);
+  const loose=await differ();ok(steady<loose*.6,`the photos differ by ${steady} when steady and ${loose} otherwise`);
 });
 test("camera and fitting fit the screen, upright, sideways and on a tablet",async p=>{
   await load(p);

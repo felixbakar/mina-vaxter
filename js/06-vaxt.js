@@ -139,12 +139,12 @@ function compareHtml(p,photos){
   const b=(keep&&photos.find(x=>x.id===c.b))||photos[n-1];
   ui.cmp[p.id]={a:a.id,b:b.id,manual:keep};
   const opts=sideId=>photos.map(x=>`<option value="${x.id}" ${x.id===sideId?"selected":""}>${escapeHtml(shortDate(x.date))}${x.newLeaf?", nytt blad":""}</option>`).join("");
-  return `<details class="fold sec" id="cmpFold" ${ui.open.cmp?"open":""} ontoggle="ui.open.cmp=this.open">
+  return `<details class="fold sec" id="cmpFold" ${ui.open.cmp?"open":""} ontoggle="ui.open.cmp=this.open;placeCompare()">
     <summary><h2 class="display">Jämför</h2>${ICONS.chev}</summary>
     <div class="fold-body">
       <div class="cmp" id="cmpBox">
         <img id="cmpB" alt="Bild B">
-        <img id="cmpA" class="before" alt="Bild A">
+        <div class="before"><img id="cmpA" alt="Bild A"></div>
         <div class="cmp-line"></div>
         <div class="cmp-knob">${ICONS.swap}</div>
         <input class="cmp-range" id="cmpRange" type="range" min="0" max="100" value="50" aria-label="Dra för att jämföra bilderna" oninput="cmpMove(this.value)">
@@ -367,6 +367,7 @@ function paintCompare(photo,side){
   $("cmpTag"+S).classList.toggle("leaf",!!photo.newLeaf);
   const s=$("cmpSel"+S);
   if(s&&s.value!==photo.id)s.value=photo.id;
+  placeCompare();
 }
 function setCompare(side,photoId){
   const p=currentPlant();
