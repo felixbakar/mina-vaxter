@@ -57,6 +57,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/47-matrunda.js` | Measures several plants, one after the other |
 | `js/48-vitt.js` | How much of a variegated leaf is white |
 | `js/49-nytt.js` | "Nytt i appen": what is new, for the user |
+| `js/50-sortera.js` | Photos of several plants from the phone, sorted in one tap at a time |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

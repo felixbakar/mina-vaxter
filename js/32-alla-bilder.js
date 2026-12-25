@@ -76,10 +76,11 @@ function photoTile({p,x}){
   return `<button type="button" data-plant="${p.id}" data-id="${x.id}" aria-label="${escapeHtml(p.name)}, ${escapeHtml(formatDate(x.date))}"><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy">${x.newLeaf?`<i class="leaf"></i>`:""}<time>${escapeHtml(p.name)}</time></button>`;
 }
 function latestPhotosHtml(){
-  const list=allPhotos();
-  if(list.length<RECENT_SHOWN)return "";
-  return `<section class="sec" id="latestPhotos"><div class="sec-head"><h2 class="display">Senaste bilder</h2><button class="link-btn" onclick="openAllPhotos()">Alla ${list.length}</button></div>
-    <div class="gal every">${list.slice(0,RECENT_SHOWN).map(photoTile).join("")}</div></section>`;
+  const list=allPhotos(),shown=list.length>=RECENT_SHOWN,sort=plants.filter(p=>!isGone(p)).length>1;
+  if(!shown&&!sort)return "";
+  return `<section class="sec" id="latestPhotos"><div class="sec-head"><h2 class="display">${shown?"Senaste bilder":"Bilder"}</h2>${shown?`<button class="link-btn" onclick="openAllPhotos()">Alla ${list.length}</button>`:""}</div>
+    ${shown?`<div class="gal every">${list.slice(0,RECENT_SHOWN).map(photoTile).join("")}</div>`:`<p class="muted" style="margin:0">Har du fotat flera växter med telefonens kamera? Välj alla bilder på en gång och tryck på rätt växt för varje bild.</p>`}
+    ${sort?`<button class="compare-btn wide" onclick="pickSortFiles()">${ic("gallery")}Sortera in bilder</button>`:""}</section>`;
 }
 function paintAllPhotos(){
   const list=allPhotos(),months=new Map();

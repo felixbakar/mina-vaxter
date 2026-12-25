@@ -438,6 +438,22 @@
   </div>
 </dialog>
 
+<input id="sortFiles" type="file" accept="image/*" multiple hidden aria-label="Välj bilder att sortera in">
+<dialog id="sortDialog">
+  <div class="modal">
+    <h2 id="sortTitle">Vilken växt är det?</h2>
+    <div class="sort-photo"><img id="sortPhoto" alt="Bilden som ska sorteras in"><span id="sortCount" role="status"></span></div>
+    <div class="sort-day"><label for="sortDate">Datum</label><input id="sortDate" type="date"></div>
+    <p id="sortNote" class="field-hint" role="status"></p>
+    <div class="sort-grid" role="group" aria-labelledby="sortTitle" id="sortPlants"></div>
+    <div class="modal-actions">
+      <button class="secondary" id="sortDone">Avsluta</button>
+      <button class="secondary" id="sortBack">Ångra</button>
+      <button class="secondary" id="sortSkip">Hoppa över</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="roundDialog">
   <div class="modal">
     <h2 id="roundTitle">Nya bilder</h2>
@@ -917,6 +933,7 @@
 <script src="js/47-matrunda.js"></script>
 <script src="js/48-vitt.js"></script>
 <script src="js/49-nytt.js"></script>
+<script src="js/50-sortera.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

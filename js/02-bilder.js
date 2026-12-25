@@ -6,13 +6,17 @@ function openPlantDialog(){
   setTimeout(()=>$("plantName").focus(),50);
 }
 function closePlantDialog(){$("plantDialog").close()}
-async function createPlant(){
-  const name=$("plantName").value.trim();
-  if(!name){$("plantName").focus();return}
-  /* A new plant follows the same schema as a stored one, so that it can be used before the next reload */
+/* A new plant follows the same schema as a stored one, so that it can be used before the next reload */
+async function addPlant(name){
   const plant=normalizePlant({id:uid(),name,createdAt:today(),photos:[],documents:[],group:activeGroup});
   plants.push(plant);
   await put(plant);
+  return plant;
+}
+async function createPlant(){
+  const name=$("plantName").value.trim();
+  if(!name){$("plantName").focus();return}
+  const plant=await addPlant(name);
   const asCutting=$("plantIsCutting").checked;
   closePlantDialog();
   go(plant.id);

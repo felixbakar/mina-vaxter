@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.40.0 – 2026-12-25
+
+- "Sortera in bilder" in the overview, for photos taken with the phone's own camera. Choose photos of several plants at once, and tap the plant that each of them shows. The date is read from the photo, a photo that the app already has is recognised, a step can be undone, and a new plant can be created on the way. New leaves are marked in the summary at the end. `js/50-sortera.js`
+- The question that is asked before a sheet closes by accident is now chosen in one place. `closeQuestion` in `js/25-ark.js`
+
 ## 3.39.0 – 2026-12-25
 
 - "Jämför platserna" draws the light, humidity and temperature of up to four places in one chart, for the last three months, with the average of each place and the good range shaded. It shares its code with "Jämför tillväxt". `COMPARE` and `comparisonHtml` in `js/19-platser.js`

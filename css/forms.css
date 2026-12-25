@@ -167,4 +167,21 @@ input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1)}
 #filmDialog{overflow:hidden}
 #filmDialog .modal{max-height:inherit;overflow-y:auto}
 /* A button that has nothing to do yet looks like it */
-.modal-actions .primary:disabled{opacity:.45}
+.modal-actions :is(.primary,.secondary):disabled{opacity:.45}
+
+/* Sorting photos in: the photo stays in view while the plants scroll beneath it */
+.sort-photo{position:sticky;top:28px;z-index:2;height:min(34vh,340px);margin-top:12px;border-radius:28px 6px 28px 6px;overflow:hidden;background:#0F3D2C;box-shadow:0 0 0 12px var(--paper)}
+.sort-photo img{display:block;width:100%;height:100%;object-fit:contain}
+.sort-photo span{position:absolute;left:14px;bottom:14px;padding:6px 12px;border-radius:999px;background:rgba(8,30,21,.74);color:#fff;font-size:13px;font-weight:650}
+.sort-day{display:flex;align-items:center;gap:14px;margin-top:14px}
+.sort-day label{flex:none;margin:0}
+.sort-day input{flex:1;min-width:0;margin:0}
+.sort-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:14px 10px;align-items:start;margin-top:18px}
+.sort-grid button{position:relative;min-width:0;text-align:left}
+.sort-grid .prow-pic{width:100%;height:auto;aspect-ratio:4/5}
+.sort-grid .prow-pic :is(img,.no-pic){width:100%;border-radius:22px 5px 22px 5px}
+.sort-grid b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:6px;font-size:13px;line-height:1.2;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+.sort-grid i{position:absolute;top:6px;right:6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;display:grid;place-items:center;background:var(--lime);color:#0F3D2C;font-size:13px;font-style:normal;font-weight:750}
+#sortDialog .modal-actions .secondary{flex:1 1 auto;padding:0 12px}
+.sort-grid .new .no-pic{display:grid;place-items:center;background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--leaf)}
+.sort-grid .new svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}

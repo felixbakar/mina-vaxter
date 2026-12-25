@@ -664,7 +664,7 @@ test("a message with a button stays on the screen however long it is",async p=>{
 test("every form with something to fill in can be brought back after closing it by accident",async p=>{
   await load(p);
   /* The photo form asks instead, the feeding form keeps its mix when it closes, the name of a plant is asked for in a dialog of its own, measuring fills the screen, and a round keeps what has been filled in */
-  eq(await p.evaluate(()=>[...document.querySelectorAll("dialog")].filter(d=>d.querySelector("input[type=text],input[type=number],input[type=date]")&&!RESUMABLE.includes(d.id)&&!["photoDialog","feedDialog","askDialog","measureDialog","tourDialog"].includes(d.id)).map(d=>d.id)),[]);
+  eq(await p.evaluate(()=>[...document.querySelectorAll("dialog")].filter(d=>d.querySelector("input[type=text],input[type=number],input[type=date]")&&!RESUMABLE.includes(d.id)&&!["photoDialog","feedDialog","askDialog","measureDialog","tourDialog","sortDialog"].includes(d.id)).map(d=>d.id)),[]);
   eq(await p.evaluate(()=>RESUMABLE.filter(id=>!$(id))),[]);
   await p.evaluate(()=>openChoreDialog());await still(p,"choreDialog");await p.fill("#choreName","Rensa fläkten");await p.keyboard.press("Escape");await p.click("#toast button");eq(await p.evaluate(()=>[$("choreDialog").open,$("choreName").value]),[true,"Rensa fläkten"]);
 });
@@ -1301,6 +1301,23 @@ test("multiple photos get the correct dates",async p=>{
   await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);
   ok((await toastText(p)).includes("3 bilder lades till, 1 gick inte"),await toastText(p));
   eq(await p.evaluate(()=>mainPhotos(currentPlant()).map(x=>x.date)),["2026-01-02","2026-02-03",iso(-90),iso(-50),iso(-20),iso(0)]);
+});
+test("photos from the phone are sorted in by tapping the plant they show",async p=>{
+  await load(p);const jpg=async(name,d)=>({name,mimeType:"image/jpeg",buffer:await jpegWithDate(p,d)}),count=()=>text(p,"#sortCount"),tap=n=>p.click(`#sortPlants button:has(b:text-is("${n}"))`);
+  const files=[await jpg("a.jpg","2026-01-02"),await jpg("b.jpg","2026-02-03"),await jpg("c.jpg",null),{name:"d.jpg",mimeType:"image/jpeg",buffer:Buffer.from("nej")},await jpg("e.jpg","2026-03-04")];
+  await p.evaluate(()=>{ui.part="alla";go("stats")});const [chooser]=await Promise.all([p.waitForEvent("filechooser"),p.click("#latestPhotos >> text=Sortera in bilder")]);await chooser.setFiles(files);await still(p,"sortDialog");
+  eq([await count(),await p.isDisabled("#sortBack")],["Bild 1 av 5",true]);await p.waitForFunction(()=>$("sortDate").value==="2026-01-02");
+  await tap("Deliciosa");eq(await count(),"Bild 2 av 5");await tap("Albo #1");eq(await p.$$eval("#sortPlants i",e=>e.map(x=>x.parentElement.querySelector("b").textContent+x.textContent).sort()),["Albo #11","Deliciosa1"]);
+  /* The wrong plant: back one step, and the photo is taken away again */
+  await p.click("#sortBack");eq(await count(),"Bild 2 av 5");eq(await p.$$eval("#sortPlants i",e=>e.length),1);await tap("Thai Constellation");
+  await p.waitForFunction(()=>/saknar datum/.test($("sortNote").textContent));await p.fill("#sortDate","2026-02-10");await tap("Deliciosa");await tap("Deliciosa");await shot(p,"sortera");await p.click("#sortSkip");
+  await p.waitForFunction(()=>$("roundDialog").open);eq(await p.$$eval(".round-row b",e=>e.map(x=>x.textContent)),["Deliciosa","Thai Constellation","Deliciosa"]);ok(/^1 bild gick inte att läsa/.test(await toastText(p)),await toastText(p));
+  await p.check(".round-row >> nth=2 >> input");await p.click("#roundDone");await p.waitForFunction(()=>plantById("del").photos.some(x=>x.newLeaf&&x.date==="2026-02-10"));
+  eq(await p.evaluate(async()=>{await saveChain;const a=await getAll(),on=id=>a.find(x=>x.id===id).photos.filter(x=>/^2026-0[123]/.test(x.date)).map(x=>x.date),keys=await withTx(FULL,"readonly",tx=>tx.objectStore(FULL).getAllKeys());return [on("del"),on("thai"),on("albo1"),keys.filter(k=>!a.some(q=>imageIds(q).includes(k)))]}),[["2026-01-02","2026-02-10"],["2026-02-03"],[],[]]);
+  /* The same photo again is recognised. Closing half way asks first, and keeps what has been sorted. */
+  await p.setInputFiles("#sortFiles",[files[0],files[4],files[1]]);await p.waitForFunction(()=>$("sortNote").textContent==="Bilden finns redan på Deliciosa.");await p.click("#sortSkip");await p.waitForFunction(()=>$("sortDate").value==="2026-03-04");eq(await text(p,"#sortNote"),"");
+  await tap("Ny växt");await p.fill("#askInput","Gloriosum");await p.click("#askOk");await p.waitForFunction(()=>$("sortCount").textContent==="Bild 3 av 3");await p.click("#sortDone");await p.waitForFunction(()=>$("askDialog").open);ok(/1 bild är kvar/.test(await text(p,"#askDialog")));await p.click("#askCancel");eq([await count(),await p.evaluate(()=>$("sortDialog").open)],["Bild 3 av 3",true]);
+  await p.click("#sortDone");await p.click("#askOk");await p.waitForFunction(()=>$("roundDialog").open);eq(await p.$$eval(".round-row b",e=>e.map(x=>x.textContent)),["Gloriosum"]);
 });
 test("a photo of a new leaf is announced with its number",async p=>{
   await load(p);await p.evaluate(()=>go("albo1"));const n=await p.evaluate(()=>mainPhotos(currentPlant()).filter(x=>x.newLeaf).length);

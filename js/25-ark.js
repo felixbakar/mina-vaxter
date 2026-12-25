@@ -12,11 +12,17 @@ function offerResume(d){
   resumable=d;
   toast(NOT_SAVED,{label:"Fortsätt",run:()=>{if(resumable===d&&!document.querySelector("dialog[open]")){d.showModal();d.dataset.changed="1"}}});
 }
-/* A photo taken with the camera in the app exists nowhere else until it has been saved */
-function holdsNewPhoto(d){return d.id==="photoDialog"&&!!(selectedFile||selectedMany.length)}
+/* What to ask before a sheet closes by accident, or null when nothing would be lost. A photo taken with the camera in the
+   app exists nowhere else until it has been saved, and photos that are being sorted would have to be found again. */
+function closeQuestion(d){
+  if(d.id==="photoDialog"&&(selectedFile||selectedMany.length))return {title:selectedMany.length>1?"Kasta bilderna?":"Kasta bilden?",text:"Du har inte sparat än.",ok:"Kasta",cancel:"Fortsätt",danger:true};
+  const left=d.id==="sortDialog"&&sorting&&sorting.i?sorting.files.length-sorting.i:0;
+  return left?{title:"Sluta sortera?",text:`${plural(left,"bild","bilder")} är kvar. De du har sorterat är sparade.`,ok:"Sluta",cancel:"Fortsätt"}:null;
+}
 async function dismissSheet(d){
   if(!d.open)return;
-  if(holdsNewPhoto(d)&&!(await ask({title:selectedMany.length>1?"Kasta bilderna?":"Kasta bilden?",text:"Du har inte sparat än.",ok:"Kasta",cancel:"Fortsätt",danger:true})))return;
+  const question=closeQuestion(d);
+  if(question&&!(await ask(question)))return;
   if(!d.open)return;
   d.close();
   offerResume(d);
@@ -25,7 +31,7 @@ document.querySelectorAll("dialog:not(#cameraDialog,#fitDialog,#measureDialog)")
   d.addEventListener("click",e=>{if(e.target===d)dismissSheet(d)});
   d.addEventListener("cancel",e=>{
     if(e.target!==d)return;
-    if(holdsNewPhoto(d)){e.preventDefault();dismissSheet(d)}else offerResume(d);
+    if(closeQuestion(d)){e.preventDefault();dismissSheet(d)}else offerResume(d);
   });
   d.addEventListener("input",()=>{d.dataset.changed="1"});
   d.addEventListener("close",e=>{
@@ -55,7 +61,7 @@ document.querySelectorAll("dialog:not(#cameraDialog,#fitDialog,#measureDialog)")
 });
 /* Lets the sheet glide out or back from where the finger left it */
 function settleSheet(d,y,close){
-  const asks=close&&holdsNewPhoto(d);
+  const asks=close&&!!closeQuestion(d);
   if(asks)close=false;
   let move=null;
   const end=()=>{

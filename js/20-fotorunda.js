@@ -48,7 +48,10 @@ async function finishRound(){
   const saved=[];
   for(const t of r.taken)if(await t.job)saved.push(t);
   render();
-  if(!saved.length)return;
+  if(saved.length)showTaken(saved);
+}
+/* The summary: saved is [{plantId, photoId}] */
+function showTaken(saved){
   $("roundList").innerHTML=saved.map(t=>{
     const p=plantById(t.plantId);
     return `<li class="round-row" data-plant="${t.plantId}" data-photo="${t.photoId}"><img data-pid="${t.photoId}" src="${imgSrc({id:t.photoId})}" alt="">

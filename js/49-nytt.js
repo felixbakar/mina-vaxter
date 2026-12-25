@@ -2,6 +2,7 @@
    The changelog is for developers. This is for the user: what can be done, and where it is. The latest first.
    v is the version a thing arrived in. After an update a message offers the list, if there is something new in it. */
 const NEWS=[
+  {v:"3.40.0",icon:"gallery",title:"Sortera in bilder",text:"Välj alla foton från telefonen på en gång och tryck på rätt växt för varje bild. Finns under Översikt, Samlingen."},
   {v:"3.39.0",icon:"humidity",title:"Jämför platserna",text:"Ljus, fukt och temperatur på upp till fyra platser i samma kurva. Finns under Översikt, Planering."},
   {v:"3.39.0",icon:"still",title:"Växten står still när du jämför",text:"Tryck på siktet på bilden, så passas även Jämför och delade bilder in efter varandra."},
   {v:"3.35.0",icon:"leafsize",title:"Mått under varje blad",text:"Mät bladet samma dag som du fotar det, så visas storleken i Blad för blad."},
