@@ -1,6 +1,6 @@
 /* The camera. Always dark, whatever the theme, so that the picture is the only thing that shines. */
-#cameraDialog,#fitDialog{inset:0;margin:0;width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100dvh;padding:0;border-radius:0;background:#06160F;color:#fff;overflow:hidden;box-shadow:none;animation:none}
-#cameraDialog::backdrop,#fitDialog::backdrop{background:#06160F}
+#cameraDialog,#fitDialog,#measureDialog{inset:0;margin:0;width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100dvh;padding:0;border-radius:0;background:#06160F;color:#fff;overflow:hidden;box-shadow:none;animation:none}
+#cameraDialog::backdrop,#fitDialog::backdrop,#measureDialog::backdrop{background:#06160F}
 .cam-wrap{position:absolute;inset:0;display:flex;flex-direction:column}
 .cam-top{flex:none;display:grid;grid-template-columns:minmax(76px,1fr) minmax(0,auto) minmax(76px,1fr);align-items:center;gap:8px;min-height:64px;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px}
 .cam-close{justify-self:start;min-height:44px;padding:0 16px;border-radius:999px;background:#1B2F25;color:#fff;font-size:15px;font-weight:650}
@@ -59,10 +59,35 @@
 #fitCanvas:focus{outline:none}
 #fitCanvas:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
 .cam-close.on{background:var(--lime);color:#0F3D2C}
+.cam-close:disabled{opacity:.45}
 .cam-top .cam-close.on{justify-self:end}
 #fitDialog .cam-slider label{min-width:92px}
 .fit-buttons{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:8px}
 .fit-buttons .cam-close{justify-self:stretch;min-height:50px}
+
+/* ── Measuring ── */
+#measureBox{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#measureLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#measureLines line{stroke-width:3;stroke-linecap:round}
+#measureLines .under{stroke:rgba(6,22,15,.75);stroke-width:7}
+#measureLines line.pot{stroke:#fff}
+#measureLines line.leaf{stroke:var(--lime)}
+#measureLines text{font:800 19px var(--font);fill:#fff;stroke:rgba(6,22,15,.85);stroke-width:5;paint-order:stroke;stroke-linejoin:round}
+#measureLines text.leaf{fill:var(--lime)}
+.measure-end{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border:3px solid #fff;border-radius:50%;background:rgba(6,22,15,.25);box-shadow:0 0 0 2px rgba(6,22,15,.6),inset 0 0 0 2px rgba(6,22,15,.4);pointer-events:none}
+.measure-end.leaf{border-color:var(--lime)}
+#measureBox #measureLoupe{inset:12px auto auto 12px;width:120px;height:120px;border-radius:50%;box-shadow:0 0 0 3px #fff,0 6px 20px rgba(0,0,0,.5)}
+#measureBox #measureLoupe.right{inset:12px 12px auto auto}
+#measureResult{margin:0;font-size:21px;font-weight:750;line-height:1.2}
+.measure-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}
+.measure-row label{margin:0;font-size:15px}
+.measure-row input{width:96px;min-height:46px;border-color:#4B6457;background:#12241B;color:#fff;text-align:center}
+#measureKind{background:#1B2F25}
+#measureKind button{color:#D5E5D6}
+#measureKind .on{background:var(--lime);color:#0F3D2C}
+.measure-note{margin:9px 0 0;color:#B9CDBE;font-size:13px;line-height:1.35}
+
+@media(max-height:640px){.measure-note{display:none}}
 
 /* ── The phone held sideways: the picture to the left and everything else to the right ── */
 @media(max-height:520px) and (min-aspect-ratio:1/1){

@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.19.0 – 2026-12-25
+
+- "Mät i bilden" in the photo viewer: a line across the pot, whose width is known, is the ruler for a second line over a leaf or along the plant. The result is saved as "Största blad" or "Höjd" on the day of the photo. A magnifying glass shows the spot under the finger. The form says that the measure is approximate. `js/39-mata.js`
+- "Blad för blad" says how long the leaf on its way has been visible and how long leaves usually take to unfold. `unfurlTimes` in `js/14-tillvaxt.js`
+
 ## 3.18.1 – 2026-12-25
 
 - The view for fitting a photo was completely black on tablets, computers and phones held sideways. A test now opens the camera and the fitting on four screen sizes. `css/layout.css`

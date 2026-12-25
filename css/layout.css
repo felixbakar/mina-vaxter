@@ -259,7 +259,7 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 
 /* ── Tablets and computers: more columns, and the plant photo stays beside the content ── */
 @media(min-width:680px){
-  dialog:not(#cameraDialog,#fitDialog){inset-block:0;height:fit-content;margin:auto;border-radius:44px 8px 44px 8px}
+  dialog:not(#cameraDialog,#fitDialog,#measureDialog){inset-block:0;height:fit-content;margin:auto;border-radius:44px 8px 44px 8px}
 }
 @media(min-width:900px){
   #app{max-width:1120px;padding-left:36px;padding-right:36px}

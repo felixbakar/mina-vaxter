@@ -197,6 +197,7 @@ $("lightboxImg").addEventListener("dragstart",e=>e.preventDefault());
 $("lightbox").querySelector(".lightbox-close").addEventListener("click",e=>{e.stopPropagation();closeLightbox()});
 document.addEventListener("keydown",e=>{
   if(!$("lightbox").classList.contains("show"))return;
+  if(document.querySelector("dialog[open]"))return;   /* the measuring tool lies on top of the viewer */
   if(e.key==="Escape")closeLightbox();
   if(e.key==="ArrowLeft")moveLightbox(-1);
   if(e.key==="ArrowRight")moveLightbox(1);

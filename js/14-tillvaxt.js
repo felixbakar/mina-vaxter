@@ -78,6 +78,23 @@ function leafForecast(p){
   return {n:vals.length,avg,last,date,from:plusDays(last,Math.min(...vals)),to:plusDays(last,Math.max(...vals)),
     daysLeft:dayNum(date)-dayNum(today())};
 }
+/* Days from the first photo marked "Blad på väg" to the one marked "Nytt blad", for every leaf that has both */
+function unfurlTimes(p){
+  const out=[];
+  let start=null;
+  mainPhotos(p).forEach(x=>{
+    if(x.newLeaf){if(start&&start<x.date)out.push(daysBetween(start,x.date));start=null}
+    else if(x.newLeafPending&&!start)start=x.date;
+  });
+  return {times:out,start};
+}
+/* How long the leaf that is on its way has been visible, and what is usual for the plant, or else for the collection */
+function unfurlText(p){
+  const {times,start}=unfurlTimes(p);
+  if(!start)return "";
+  const days=daysBetween(start,today()),all=times.length?times:scope().flatMap(q=>unfurlTimes(q).times),avg=all.length?Math.round(all.reduce((a,b)=>a+b,0)/all.length):0;
+  return `Bladet på väg syntes ${days?`för ${plural(days,"dag","dagar")} sedan`:"idag"}.${avg?` ${times.length?"Växtens":"Dina"} blad brukar vecklas ut på ${plural(avg,"dag","dagar")}.`:""}`;
+}
 /* Every new leaf in order, each with its photo and the time since the one before. The next one is last in the row. */
 function leavesHtml(p){
   const list=mainPhotos(p).filter(x=>x.newLeaf);
@@ -92,8 +109,8 @@ function leavesHtml(p){
   const span=f&&f.from!==f.to&&dayNum(f.to)>=dayNum(today())?`Troligen mellan ${dm(f.from)} och ${dm(f.to)}. `:"";
   return `<section class="sec" id="leaves"><div class="sec-head"><h2 class="display">Blad för blad</h2>${avg?`<span class="count">${plural(avg,"dag","dagar")} i snitt</span>`:""}</div>
     <ol class="leaf-row" id="leafRow">${cards.join("")}</ol>
-    ${f?`<p class="next-leaf">${span}Räknat på ${f.n===1?"ditt senaste intervall":`dina ${f.n} senaste intervall`}.${pend?" Ett blad är redan på väg.":""}</p>`
-      :isGone(p)?"":`<p class="next-leaf">Markera nästa nya blad också, så räknar appen ut när det brukar komma ett till.</p>`}</section>`;
+    ${f?`<p class="next-leaf">${span}Räknat på ${f.n===1?"ditt senaste intervall":`dina ${f.n} senaste intervall`}.${pend?" "+unfurlText(p):""}</p>`
+      :isGone(p)?"":`<p class="next-leaf">Markera nästa nya blad också, så räknar appen ut när det brukar komma ett till.${activePending(p)?" "+unfurlText(p):""}</p>`}</section>`;
 }
 function growthHtml(p){
   const avail=METRICS.map(m=>({m,pts:metricPoints(p,m.key)})).filter(x=>x.pts.length);

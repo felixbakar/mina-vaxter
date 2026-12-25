@@ -418,6 +418,14 @@ test("every new leaf is shown in order with the next one last",async p=>{
   await p.evaluate(()=>{$("leafRow").scrollLeft=0;render()});eq(await p.evaluate(()=>$("leafRow").scrollLeft),0);
   await p.click("#leafRow button >> nth=1");eq(await p.evaluate(()=>[$("lightbox").classList.contains("show"),lightboxPhotoId===mainPhotos(currentPlant()).filter(x=>x.newLeaf)[1].id]),[true,true]);
 });
+test("the time from a leaf on its way to a new leaf is worked out",async p=>{
+  const s=seed(),a=s.plants.find(x=>x.id==="albo1"),img=a.photos[0].data,ph=(id,d,k)=>({id,date:iso(d),data:img,...(k?{[k]:true}:{})});
+  a.photos=[ph("u1",-60,"newLeafPending"),ph("u2",-55,"newLeafPending"),ph("u3",-50,"newLeaf"),ph("u4",-30,"newLeafPending"),ph("u5",-16,"newLeaf"),ph("u6",-14),ph("u7",-6,"newLeafPending")];
+  await load(p,s);eq(await p.evaluate(()=>[unfurlTimes(plantById("albo1")).times,unfurlText(plantById("albo1"))]),[[10,14],"Bladet på väg syntes för 6 dagar sedan. Växtens blad brukar vecklas ut på 12 dagar."]);
+  await p.evaluate(()=>{ui.tab="tillvaxt";go("albo1")});ok((await text(p,".next-leaf")).includes("12 dagar"),await text(p,".next-leaf"));
+  /* A plant without leaves of its own is compared with the collection */
+  eq(await p.evaluate(()=>{const x=plantById("thai");x.photos=[{id:"t9",date:today(),newLeafPending:true}];return unfurlText(x)}),"Bladet på väg syntes idag. Dina blad brukar vecklas ut på 12 dagar.");
+});
 test("repotting is marked in the growth chart",async p=>{
   await load(p);await p.evaluate(async()=>{const x=plants.find(q=>q.id==="albo1"),pts=metricPoints(x,"height");x.documents.push({id:"om9",date:plusDays(pts[0].date,3),repotted:true},{id:"om8",date:plusDays(pts[0].date,-9),repotted:true});await put(x);ui.tab="tillvaxt";ui.metric="height";go("albo1")});
   eq(await p.evaluate(()=>[document.querySelectorAll(".gc-read .gc-pot").length,/Omplanterad/.test(document.querySelector("#growth .rg-legend").textContent)]),[2,true],"only repotting within the period of the chart");
@@ -1209,9 +1217,37 @@ test("camera and fitting fit the screen, upright, sideways and on a tablet",asyn
     if(SHOTS)await p.screenshot({path:path.join(SHOTS,`kamera-${width}.png`)});
     await p.evaluate(()=>{$("cameraDialog").close();$("photoDialog").close();editPhoto("albo1",mainPhotos(plantById("albo1"))[2].id);return openFit()});await check("fitDialog","fitCanvas");
     if(SHOTS)await p.screenshot({path:path.join(SHOTS,`passa-in-${width}.png`)});
-    await p.evaluate(()=>{$("fitDialog").close();$("photoDialog").close()});
+    await p.evaluate(()=>{$("fitDialog").close();$("photoDialog").close();openPhotoById("albo1",mainPhotos(plantById("albo1"))[2].id);return openMeasure()});await p.waitForTimeout(60);await check("measureDialog","measureBox");
+    const apart=await p.evaluate(()=>{const a=$("measureBox").getBoundingClientRect(),b=$("measureResult").getBoundingClientRect(),c=$("measureSave").getBoundingClientRect(),hit=(x,y)=>x.left<y.right&&y.left<x.right&&x.top<y.bottom&&y.top<x.bottom;return [hit(a,b),hit(a,c)]});eq(apart,[false,false],`the photo covers the controls at ${width}×${height}`);
+    if(SHOTS)await p.screenshot({path:path.join(SHOTS,`mata-${width}.png`)});
+    await p.evaluate(()=>{$("measureDialog").close();closeLightbox()});
   }
 },{camera:true});
+test("a leaf is measured in a photo with the pot as the ruler",async p=>{
+  await load(p);
+  await p.evaluate(async()=>{const x=plantById("albo1");x.info={...x.info,kruka:"21"};x.documents.push({id:"o1",date:plusDays(mainPhotos(x)[1].date,-1),repotted:true,pot:"12"},{id:"o2",date:plusDays(mainPhotos(x)[3].date,-1),repotted:true,pot:"17"});await put(x);go("albo1")});
+  /* The pot is the one the plant stood in when the photo was taken */
+  eq(await p.evaluate(()=>{const x=plantById("albo1"),ph=mainPhotos(x);return [potOn(x,ph[0].date),potOn(x,ph[2].date),potOn(x,ph[4].date)]}),[21,12,17]);
+  await p.evaluate(()=>openPhotoById("albo1",mainPhotos(currentPlant())[4].id));await p.click('#lightbox [aria-label="Mät i bilden"]');await p.waitForSelector("#measureDialog[open]");
+  eq(await p.inputValue("#measurePot"),"17");
+  /* The end closest to the finger moves as far as the finger does, wherever the finger is */
+  const b=await p.locator("#measureBox").boundingBox(),before=await p.evaluate(()=>measure.pts.map(q=>[...q]));
+  await p.mouse.move(b.x+b.width*.30,b.y+b.height*.30);await p.mouse.down();await p.mouse.move(b.x+b.width*.20,b.y+b.height*.20,{steps:5});
+  eq(await p.evaluate(()=>[$("measureLoupe").hidden,$("measureLoupe").classList.contains("right"),$("measureHint").hidden]),[false,true,true]);await p.mouse.up();
+  const after=await p.evaluate(()=>[measure.pts.map(q=>[...q]),$("measureLoupe").hidden]);eq(after[1],true);
+  eq(after[0].map((q,i)=>q.map((v,k)=>Math.round((v-before[i][k])*100)/100)),[[0,0],[0,0],[-.1,-.1],[0,0]]);
+  /* 17 cm across .2 of the width, and a line of 3-4-5 in the picture */
+  const cm=await p.evaluate(()=>{const [w,h]=sizeOf(measure.img);measure.pts=[[.4,.8],[.6,.8],[.1,.1],[.1+.3,.1+.4*w/h]];paintMeasure();return measuredCm()});ok(Math.abs(cm-17*2.5)<.01,"cm "+cm);
+  ok((await text(p,"#measureResult")).includes("Bladet är ungefär 42,5 cm"));
+  await p.fill("#measurePot","");eq([await p.evaluate(()=>$("measureSave").disabled),await text(p,"#measureResult")],[true,"Skriv hur bred krukan är"]);await p.fill("#measurePot","8.5");ok((await text(p,"#measureResult")).includes("21,3 cm")||(await text(p,"#measureResult")).includes("21,2 cm"),await text(p,"#measureResult"));
+  await p.locator(".measure-end").nth(3).focus();const x0=await p.evaluate(()=>measure.pts[3][0]);await p.keyboard.press("ArrowRight");ok(await p.evaluate(x=>measure.pts[3][0]>x,x0),"arrow keys");
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"mata.png")});
+  await p.click("#measureKind >> text=Höjd");await p.click("#measureSave");await p.waitForFunction(()=>!$("measureDialog").open);
+  const saved=()=>p.evaluate(()=>{const x=plantById("albo1"),d=x.documents.find(q=>q.note==="Mätt i bilden");return d?[d.date===mainPhotos(x)[4].date,num(d.height)>21,d.largestLeaf]:null});eq(await saved(),[true,true,""]);
+  eq(await p.evaluate(()=>$("lightbox").classList.contains("show")),true,"back in the viewer");
+  await p.click("#toast button");await p.waitForFunction(()=>/borttaget/.test($("toast").textContent));eq(await saved(),null);
+  await p.click('#lightbox [aria-label="Mät i bilden"]');await p.waitForSelector("#measureDialog[open]");await p.keyboard.press("Escape");await p.waitForFunction(()=>!$("measureDialog").open);eq(await p.evaluate(()=>$("lightbox").classList.contains("show")),true,"Escape closes only the tool");
+});
 test("a film can keep the plant still",async p=>{
   await load(p);await p.evaluate(ROOM);if(!await p.evaluate(()=>filmMime()))return;
   await p.evaluate(async()=>{const x=plants.find(q=>q.id==="del"),shot=t=>{const cv=document.createElement("canvas");cv.width=600;cv.height=800;drawFit(cv.getContext("2d"),600,800,room(5),t);return cv.toDataURL("image/jpeg")};

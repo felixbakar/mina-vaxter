@@ -84,6 +84,7 @@
   <div class="lightbox-bar">
     <div class="lb-text"><b id="lightboxDate"></b><span id="lightboxNote"></span></div>
     <span class="lb-btns"><button class="lightbox-edit lb-share" aria-label="Dela bilden" onclick="event.stopPropagation();lightboxShare()"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg></button>
+    <button class="lightbox-edit" aria-label="Mät i bilden" onclick="event.stopPropagation();openMeasure()"><svg class="ic" aria-hidden="true"><use href="#i-height"/></svg></button>
     <button class="lightbox-edit" aria-label="Redigera bilden" onclick="event.stopPropagation();lightboxEdit()"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button></span>
   </div>
 </div>
@@ -638,6 +639,37 @@
   </div>
 </dialog>
 
+<dialog id="measureDialog" aria-labelledby="measureTitle">
+  <div class="cam-wrap">
+    <div class="cam-top">
+      <button type="button" class="cam-close" id="measureClose">Avbryt</button>
+      <div class="cam-title"><strong id="measureTitle">Mät i bilden</strong><span id="measureDate"></span></div>
+      <button type="button" class="cam-close on" id="measureSave">Spara</button>
+    </div>
+    <div class="cam-stage" id="measureStage">
+      <div class="cam-box" id="measureBox">
+        <img id="measureImg" alt="">
+        <svg id="measureLines" aria-hidden="true"></svg>
+        <button type="button" class="measure-end" aria-label="Krukans vänstra kant. Flytta med piltangenterna."></button>
+        <button type="button" class="measure-end" aria-label="Krukans högra kant. Flytta med piltangenterna."></button>
+        <button type="button" class="measure-end leaf" aria-label="Mätlinjens början. Flytta med piltangenterna."></button>
+        <button type="button" class="measure-end leaf" aria-label="Mätlinjens slut. Flytta med piltangenterna."></button>
+        <canvas id="measureLoupe" width="240" height="240" hidden></canvas>
+        <span class="cam-hint" id="measureHint">Dra i ändarna</span>
+      </div>
+    </div>
+    <div class="cam-panel">
+      <p id="measureResult" role="status"></p>
+      <div class="measure-row">
+        <label for="measurePot">Krukans bredd (cm)</label>
+        <input id="measurePot" type="number" min="1" max="200" step="0.5" inputmode="decimal">
+      </div>
+      <div class="seg" id="measureKind" role="group" aria-label="Vad mäter du?"></div>
+      <p class="measure-note">Lägg den vita linjen över krukan och den gröna över det du mäter. Måttet stämmer bäst när båda är lika långt från kameran.</p>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="fitDialog" aria-labelledby="fitName">
   <div class="cam-wrap">
     <div class="cam-top">
@@ -745,6 +777,7 @@
 <script src="js/36-vattenbyte.js"></script>
 <script src="js/37-sikte.js"></script>
 <script src="js/38-stilla.js"></script>
+<script src="js/39-mata.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>
