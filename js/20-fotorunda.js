@@ -71,13 +71,12 @@ async function dropRoundPhoto(btn){
 }
 /* Leaf marks are saved however the summary is closed */
 async function saveRound(){
-  for(const row of $("roundList").querySelectorAll("li")){
-    if(!row.querySelector("input").checked)continue;
-    const p=plantById(row.dataset.plant),photo=p&&p.photos.find(x=>x.id===row.dataset.photo);
-    if(!photo)continue;
-    photo.newLeaf=true;
-    await put(p);
-  }
+  const leaves=[...$("roundList").querySelectorAll("li")].filter(row=>row.querySelector("input").checked);
+  await changeTogether(leaves.map(row=>plantById(row.dataset.plant)),p=>{
+    const ids=leaves.filter(row=>row.dataset.plant===p.id).map(row=>row.dataset.photo),photos=p.photos.filter(x=>ids.includes(x.id));
+    photos.forEach(x=>{x.newLeaf=true});
+    return photos.length>0;
+  });
   $("roundList").innerHTML="";
   render();
 }

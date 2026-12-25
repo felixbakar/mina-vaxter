@@ -240,12 +240,22 @@ function addMissing(mine,file){
   return add.length?[...mine,...add]:mine;
 }
 function keepMine(mine,file){return mine||file}
-/* Writes several plants in one transaction, for changes that must never be half done.
-   Only for plants whose images are already stored. */
+/* Writes several plants in one transaction, so that a change is never half done. A plant that still holds an image is
+   saved on its own first. What is left after that is an image that cannot be read, and it stays as it is. */
 function putTogether(list){
   const now=new Date().toISOString();
   list.forEach(p=>{p.updatedAt=now});
-  return queueSave(()=>withTx(STORE,"readwrite",tx=>{list.forEach(p=>tx.objectStore(STORE).put(plantRecord(p,new Set(),new Set())))}));
+  return queueSave(async()=>{
+    for(const p of list)if(looseImages(p).length)await savePlant(p);
+    await withTx(STORE,"readwrite",tx=>{list.forEach(p=>tx.objectStore(STORE).put(plantRecord(p,new Set(),new Set(looseImages(p).map(x=>x.id)))))});
+  });
+}
+/* Changes several plants and writes them together. change gives false for a plant that is to be left as it is.
+   Gives the plants that were changed. */
+async function changeTogether(list,change){
+  const changed=list.filter(p=>p&&change(p)!==false);
+  if(changed.length)await putTogether(changed);
+  return changed;
 }
 function queueSave(run){
   const job=saveChain.then(run);

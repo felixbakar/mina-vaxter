@@ -3,7 +3,7 @@ const TRASH_DAYS=30;
 async function eraseForever(id){
   await remove(id);
   trash=trash.filter(p=>p.id!==id);
-  for(const kid of plants.filter(p=>p.parentId===id)){kid.parentId=null;await put(kid)}
+  await changeTogether(plants.filter(p=>p.parentId===id),kid=>{kid.parentId=null});
 }
 async function emptyOldTrash(){
   for(const p of trash.filter(x=>daysBetween(x.trashedAt,today())>=TRASH_DAYS))await eraseForever(p.id);

@@ -82,14 +82,12 @@ async function careAllDue(kind){
         if(q.feed)q.feed.snooze=old;
       });
     }
-    await put(p);
   }
+  await putTogether(list);
   render();
   toast(`${plural(list.length,"växt","växter")} ${kind==="water"?"vattnade":"gödslade"}`,{label:"Ångra",run:async()=>{
-    for(let i=0;i<list.length;i++){
-      const q=plantById(list[i].id);
-      if(q){undo[i](q);await put(q)}
-    }
+    const steps=new Map(list.map((p,i)=>[p.id,undo[i]]));
+    await changeTogether(list.map(p=>plantById(p.id)),q=>{steps.get(q.id)(q)});
     render();
     toast("Loggningen är ångrad");
   }});
@@ -372,24 +370,23 @@ async function saveBulk(){
       if(d.watered&&p.water)p.water.snooze=null;
       if(d.fertilized&&p.feed)p.feed.snooze=null;
     }
-    await put(p);
   }
+  await putTogether(done.map(x=>plantById(x.id)));
   $("bulkDialog").close();
   render();
   toast(`${plural(n,"växt","växter")} ${log?"loggades":"fick ny plats"}`,{label:"Ångra",run:()=>undoBulk(done,!!place)});
 }
 async function undoBulk(steps,moved){
-  for(const s of steps){
-    const p=plantById(s.id);
-    if(!p)continue;
+  const by=new Map(steps.map(s=>[s.id,s]));
+  await changeTogether(steps.map(s=>plantById(s.id)),p=>{
+    const s=by.get(p.id);
     p.documents=p.documents.filter(d=>d.id!==s.docId);
     if(moved){
       p.info=Object.assign({},p.info,{plats:s.place});
       if(!s.place)delete p.info.plats;
       if(!Object.keys(p.info).length)delete p.info;
     }
-    await put(p);
-  }
+  });
   render();
   toast("Loggningen är ångrad");
 }

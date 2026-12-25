@@ -229,10 +229,7 @@ async function movePlant(id){
     : `${p.name} försvinner från ${GROUPS[groupOf(p)].name} och finns sedan under ${GROUPS[to].name}.`;
   const yes=await ask({title:`Flytta till ${GROUPS[to].name}?`,text,ok:"Flytta"});
   if(!yes)return;
-  for(const x of fam){
-    x.group=to;
-    await put(x);
-  }
+  await changeTogether(fam,x=>{x.group=to});
   switchGroup(to);
   render();
   toast(`Flyttad till ${GROUPS[to].name}`);

@@ -79,6 +79,7 @@ Photos come first, and everything around them is quiet.
 ## Data
 
 - A plant is one record in the `plants` store and always passes through `normalizePlant` when it is read, so the rest of the app can rely on its fields. A new field needs a line there.
+- Save one plant with `put(p)`. Change several with `changeTogether(list, change)`, which saves all of them or none.
 - Images are stored separately in `photos` and `thumbs`, by the ID of the photo.
 - Data that belongs to no plant is registered with `share(key, {get, set, clean, merge})` and saved with `saveShared(key, value)`. It is then loaded at startup and included in backups automatically.
 

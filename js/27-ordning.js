@@ -72,24 +72,20 @@ $("orderList").addEventListener("keydown",e=>{
   grip.scrollIntoView({block:"nearest"});
 });
 async function saveOrder(){
-  const before=new Map(),rows=orderRows();
-  for(const [i,li] of rows.entries()){
-    const p=plantById(li.dataset.id);
-    if(!p||p.order===i)continue;
+  const before=new Map(),place=new Map([...orderRows()].map((li,i)=>[li.dataset.id,i]));
+  await changeTogether([...place.keys()].map(plantById),p=>{
+    if(p.order===place.get(p.id))return false;
     before.set(p.id,p.order);
-    p.order=i;
-    await put(p);
-  }
+    p.order=place.get(p.id);
+  });
   setSort("egen");
   $("orderDialog").close();
   render();
   if(before.size)toast("Ordningen är sparad",{label:"Ångra",run:async()=>{
-    for(const [id,order] of before){
-      const p=plantById(id);
-      if(!p)continue;
+    await changeTogether([...before.keys()].map(plantById),p=>{
+      const order=before.get(p.id);
       if(order===undefined)delete p.order;else p.order=order;
-      await put(p);
-    }
+    });
     render();
     toast("Den förra ordningen är tillbaka");
   }});

@@ -23,20 +23,18 @@ function changeDueRow(p,i){
 function allChanged(){changeWater(scope().filter(changeDue).map(p=>p.id))}
 async function changeWater(ids){
   const before=new Map();
-  for(const id of ids){
-    const p=plantById(id);
-    if(!p||!p.cutting||!p.cutting.change)continue;
-    before.set(id,{...p.cutting.change});
+  await changeTogether(ids.map(plantById),p=>{
+    if(!p.cutting||!p.cutting.change)return false;
+    before.set(p.id,{...p.cutting.change});
     Object.assign(p.cutting.change,{since:today(),snooze:null});
-    await put(p);
-  }
+  });
   if(!before.size)return;
   render();
   toast(before.size===1?"Vattnet är bytt":`Vattnet är bytt till ${before.size} sticklingar`,{label:"Ångra",run:async()=>{
-    for(const [id,old] of before){
-      const p=plantById(id);
-      if(p&&p.cutting&&p.cutting.change){p.cutting.change=old;await put(p)}
-    }
+    await changeTogether([...before.keys()].map(plantById),p=>{
+      if(!p.cutting||!p.cutting.change)return false;
+      p.cutting.change=before.get(p.id);
+    });
     render();
     toast("Vattenbytet är ångrat");
   }});

@@ -729,6 +729,19 @@ test("a measuring round only counts what was really saved",async p=>{
   await p.fill("#tourHeight","12");await p.click("#tourNext");await p.waitForFunction(()=>/1 växt mättes/.test($("toast").textContent)||/2 växter mättes/.test($("toast").textContent));ok(/1 växt mättes/.test(await toastText(p)),await toastText(p));
   await p.evaluate(()=>{IDBObjectStore.prototype.put=_put});eq(await p.evaluate(async()=>(await getAll()).filter(x=>x.documents.some(d=>d.date===today()&&["95","12"].includes(d.height))).map(x=>x.id)),["albo1"]);
 });
+test("logging for several plants is saved for all of them or none",async p=>{
+  await load(p);await p.evaluate(()=>{const o=IDBObjectStore.prototype.put;let n=0;window._put=o;IDBObjectStore.prototype.put=function(...a){if(this.name===STORE&&++n===2)throw new DOMException("full","QuotaExceededError");return o.apply(this,a)}});
+  await p.click("text=Logga flera");await still(p,"bulkDialog");await p.click("#bulkAll");await p.check("#bulk_pruned");await p.click("#bulkSave");await p.waitForFunction(()=>/slut på utrymme/.test($("toast").textContent));
+  eq(await p.evaluate(async()=>{IDBObjectStore.prototype.put=_put;await saveChain;return (await getAll()).filter(x=>x.documents.some(d=>d.pruned&&d.date===today())).length}),0,"the first plant must not be logged on its own");
+  await p.evaluate(()=>{$("bulkDialog").close();hideToast()});await p.click("text=Logga flera");await still(p,"bulkDialog");await p.click("#bulkAll");await p.check("#bulk_pruned");await p.click("#bulkSave");await p.waitForFunction(()=>/loggades/.test($("toast").textContent));
+  eq(await p.evaluate(async()=>(await getAll()).filter(x=>x.documents.some(d=>d.pruned&&d.date===today())).length),3);
+});
+test("writing plants together keeps their images, also one that cannot be read",async p=>{
+  await load(p);const n=await p.evaluate(async()=>{
+    const a=plantById("albo1"),b=plantById("thai"),img=await imageBlob(a.photos[0].id);a.photos.push({id:"fresh",date:today(),data:img});b.photos.push({id:"broken",date:today(),data:"data:image/png;base64,%%%"});
+    await putTogether([a,b]);await loadPlants();const x=plantById("albo1").photos.find(q=>q.id==="fresh"),y=plantById("thai").photos.find(q=>q.id==="broken");return [!!x&&!x.data,!!await imageBlob("fresh"),!!y&&y.data]});
+  eq(n,[true,true,"data:image/png;base64,%%%"]);
+});
 test("the screen is kept on while a backup is made and let go afterwards",async p=>{
   await load(p);await p.evaluate(()=>{window._lock=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async t=>{_lock.push("on "+t);return {release:async()=>{_lock.push("off")}}}}})});
   await exportFile(p);await p.waitForFunction(()=>_lock.length>=2);const l=await p.evaluate(()=>_lock);eq([l[0],l.filter(x=>x==="off").length],["on screen",l.length/2]);

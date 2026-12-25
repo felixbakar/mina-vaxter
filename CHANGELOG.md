@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.36.0 – 2026-12-25
+
+- Changes to several plants are written in one transaction, so that all of them are saved or none: "Logga flera", watering and feeding everything that is due, new water for cuttings, the order of the plants, the leaves marked after a photo round, and moving a family to the other collection. If the phone ran out of space half way, some plants used to be changed and others not, while the message said that nothing had been saved. `changeTogether` and `putTogether` in `js/01-databas.js`
+
 ## 3.35.1 – 2026-12-25
 
 - The measuring round waits until everything has been saved before it says how many plants were measured, and leaves out those that could not be saved. `js/47-matrunda.js`
