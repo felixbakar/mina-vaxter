@@ -1142,6 +1142,22 @@ test("everything for sale, and the whole collection, are shared as one picture",
   await p.evaluate(()=>{ui.part="alla";go("stats")});const [all,b]=await get("text=Samlingen som bild");eq([all,b[0],b[1]],["samlingen",1080,true]);ok(b[2]<100,"there is no price on the plants in the collection: "+b[2]);
   eq(await p.evaluate(async()=>{const h=async n=>{const i=await loadImage(URL.createObjectURL(await wallImage("Titel","Text",Array.from({length:n},(_,k)=>plants[k%plants.length]))));return i.height};return [await h(3)<await h(4),await h(60)<16000]}),[true,true]);
 });
+test("a list for a plant sitter: every task while away, what to do before, and pictures with names",async p=>{
+  const s=seed(),day=n=>iso(n),base=(id,name,plats,extra)=>({id,name,createdAt:day(-90),photos:[],documents:[],group:"other",info:plats?{plats}:undefined,...extra});
+  s.plants=[base("a","Hoya","Köket",{water:{every:4,season:false,log:[day(-2)],since:day(-90)}}),base("b","Ormbunke","Köket",{water:{every:4,season:false,log:[day(-2)],since:day(-90)}}),base("c","Palm","",{water:{every:3,season:false,log:[day(-2)],since:day(-90)},feed:{every:30,since:day(-24)}}),
+    base("d","Stickling","Köket",{group:"monstera",cutting:{startDate:day(-20),medium:"Vatten",logs:[],change:{every:7,since:day(-1)}}}),base("e","Död","",{water:{every:1,season:false,log:[day(-2)],since:day(-90)},left:{reason:"dead",date:day(-1)}})];
+  await load(p,s);await p.evaluate(async()=>{await saveChores(normalizeChores([{id:"k",name:"Fyll luftfuktaren",group:"other",every:3,next:plusDays(today(),4)}]));const c=document.createElement("canvas");c.width=300;c.height=400;c.getContext("2d").fillRect(0,0,300,400);await saveShared("maps",normalizeMaps([{place:"Köket",group:"other",image:c.toDataURL("image/jpeg"),ratio:.75,pins:[{id:"a",x:.5,y:.3}],at:"2026-01-01"}]));setGroup("other");ui.part="plan";go("stats")});
+  await p.click("text=Lista till en växtvakt");await still(p,"sitterDialog");await p.fill("#sitterFrom",day(2));await p.fill("#sitterTo",day(7));await p.dispatchEvent("#sitterTo","change");
+  const d=n=>p.evaluate(n=>{const i=plusDays(today(),n);return cap(WEEKDAYS[new Date(dayNum(i)*864e5).getUTCDay()])+" "+dm(i)},n);
+  /* The palm is watered tomorrow, before leaving, and then every third day */
+  eq(await p.inputValue("#sitterText"),[`Växterna ${await p.evaluate(()=>dm(plusDays(today(),2)))} till ${await p.evaluate(()=>dm(plusDays(today(),7)))}`,"",await d(2),"Vattna (Köket): Hoya och Ormbunke","",await d(4),"Vattna: Palm","Fyll luftfuktaren","",await d(6),"Vattna (Köket): Hoya och Ormbunke","Ge näring: Palm","Byt vatten (Köket): Stickling","",await d(7),"Vattna: Palm","Fyll luftfuktaren"].join("\n"));
+  eq(await p.evaluate(()=>[...$("sitterBefore").querySelectorAll("span")].map(x=>x.textContent)),["Vattna: Palm"]);await shot(p,"vaxtvakt");
+  /* One picture is the map with a name on it, and the other shows the rest. The second tap uses the same pictures. */
+  await p.evaluate(()=>{navigator.canShare=()=>true;window.n=0;navigator.share=async x=>{window._s=x;if(!n++)throw Object.assign(new Error("late"),{name:"NotAllowedError"})}});await p.click("#sitterShare");await p.waitForFunction(()=>/Tryck en gång till/.test($("toast").textContent));
+  const first=await p.evaluate(()=>{window._f=_s.files;return _s.files.map(f=>f.name)});eq(first,["Köket.jpg","vaxter.jpg"]);await p.click("#sitterShare");await p.waitForFunction(()=>n===2);eq(await p.evaluate(()=>_s.files===_f&&_s.text===$("sitterText").value),true);
+  /* An end before the start is moved, and nothing to do is said */
+  await p.fill("#sitterTo",day(1));await p.dispatchEvent("#sitterTo","change");eq((await p.inputValue("#sitterText")).split("\n").length,4);await p.evaluate(async()=>{for(const x of plants){delete x.water;delete x.feed;delete x.cutting}chores=[];paintSitter()});ok(/Inget behöver göras/.test(await p.inputValue("#sitterText")));
+});
 /* ── Trash ── */
 test("delete, restore and family links",async p=>{
   await load(p);await p.evaluate(()=>go("albo1"));

@@ -63,6 +63,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/53-flyttar.js` | Remembers when a plant was moved, and renames places |
 | `js/54-dubbletter.js` | Finds photos and entries that are there twice |
 | `js/55-annons.js` | Writes an ad from what has been logged |
+| `js/56-vaxtvakt.js` | A list of what to do, for whoever looks after the plants |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

@@ -146,7 +146,7 @@ function leafYearHtml(){
 }
 function renderStats(root){
   const part=shownPart(),body={
-    plan:()=>`<div class="cols"><section class="sec"><div class="sec-head"><h2 class="display">Kommande</h2><span class="count">två veckor</span></div>${agendaHtml()}</section>${choresHtml()}${calendarHtml()}${placesHtml()}${comparisonHtml("comparePlaces")}</div>`,
+    plan:()=>`<div class="cols"><section class="sec"><div class="sec-head"><h2 class="display">Kommande</h2><span class="count">två veckor</span></div>${agendaHtml()}<button class="link-btn" onclick="openSitter()">Lista till en växtvakt</button></section>${choresHtml()}${calendarHtml()}${placesHtml()}${comparisonHtml("comparePlaces")}</div>`,
     vaxt:()=>`${leafYearHtml()}<div class="cols">${comparisonHtml("compareGrowth")}${sameAgeHtml()}${rankingHtml()}${insightsHtml()}${yearReviewHtml()}</div>`,
     alla:()=>`<div class="cols">${latestPhotosHtml()}${sizeHtml()}${rootingHtml()}${wishesHtml()}${economyHtml()}${formerHtml()}</div>`
   }[part]();

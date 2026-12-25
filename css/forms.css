@@ -214,3 +214,8 @@ input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1)}
 .ad-photos button.on{opacity:1;box-shadow:0 0 0 3px var(--glow)}
 .ad-photos img{width:100%;height:100%;object-fit:cover}
 .ad-photos time{position:absolute;left:9px;bottom:7px;color:#fff;font-size:12px;font-weight:650;text-shadow:0 1px 4px rgba(8,30,21,.9)}
+
+/* Plant sitter */
+#sitterText{line-height:1.45;resize:vertical}
+.sitter-before{display:grid;gap:4px;margin-top:16px}
+.sitter-before span{overflow-wrap:anywhere}

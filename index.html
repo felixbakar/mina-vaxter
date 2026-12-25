@@ -433,6 +433,24 @@
   </div>
 </dialog>
 
+<dialog id="sitterDialog">
+  <div class="modal">
+    <h2 id="sitterTitle">Växtvakt</h2>
+    <p>En lista till den som tar hand om växterna när du är borta. Bilder med namn följer med när du delar, så att det går att se vilken växt som är vilken.</p>
+    <div class="info-grid">
+      <div><label for="sitterFrom">Från</label><input id="sitterFrom" type="date"></div>
+      <div><label for="sitterTo">Till</label><input id="sitterTo" type="date"></div>
+    </div>
+    <div class="note-box sitter-before" id="sitterBefore" hidden></div>
+    <label for="sitterText">Text</label>
+    <textarea id="sitterText" rows="12"></textarea>
+    <div class="modal-actions">
+      <button class="secondary" id="sitterCopy">Kopiera text</button>
+      <button class="primary" id="sitterShare">Dela</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="adDialog">
   <div class="modal">
     <h2 id="adDialogTitle">Annons</h2>
@@ -984,6 +1002,7 @@
 <script src="js/53-flyttar.js"></script>
 <script src="js/54-dubbletter.js"></script>
 <script src="js/55-annons.js"></script>
+<script src="js/56-vaxtvakt.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>
