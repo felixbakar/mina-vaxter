@@ -13,6 +13,8 @@ function agendaItems(){
     if(w)add(p,snoozed(p.water.snooze,w.dueDate),"Vattna","water");
     const f=feedInfo(p);
     if(f)add(p,snoozed(p.feed.snooze,f.due),"Ge näring","feed");
+    const r=repotInfo(p);
+    if(r)add(p,snoozed(p.repot.snooze,r.due),"Planta om","repot");
     const ci=cuttingInfo(p);
     if(ci&&!ci.potted&&ci.firstRootDay===null)add(p,snoozed(ci.snooze,plusDays(ci.startDate,rootWindow(ci.medium)[0])),"Titta efter rötter","root");
     if(p.remind!==false){

@@ -55,7 +55,7 @@ async function quickLog(id,key){
   const tile=[...document.querySelectorAll(".ql-btn")][CARE.findIndex(c=>c.key===key)];
   if(on&&tile&&!calmMotion())tile.animate([{transform:"scale(.94)"},{transform:"scale(1.04)"},{transform:"none"}],{duration:260,easing:"ease-out"});
   const label=CARE.find(c=>c.key===key).label;
-  toast(on?`${label} idag, loggat`:`${label} idag är ångrat`);
+  toast(on?`${label} idag, loggat`:`${label} idag är ångrat`,on&&key==="repotted"?{label:"Ange kruka",run:()=>openRepotDialog(id)}:null);
 }
 
 /* Logs watering or feeding for every plant that needs it right now */
@@ -170,7 +170,7 @@ function careHtml(p){
   const q=quickDoc(p)||{};
   const btns=CARE.map(c=>`<button class="ql-btn${q[c.key]?" on":""}" aria-pressed="${!!q[c.key]}" onclick="quickLog('${p.id}','${c.key}')">${ic(c.icon)}${c.label}</button>`).join("");
   const rows=CARE.map(c=>{
-    const l=lastCare(p,c.key);
+    const l=c.key==="repotted"?null:lastCare(p,c.key);   /* shown together with the pot, see potHtml */
     return l?`<div><dt>Senast ${c.label.toLowerCase()}</dt><dd>${dm(l)}, ${agoText(l)}</dd></div>`:"";
   }).join("");
   const f=feedInfo(p);

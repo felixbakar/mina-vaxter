@@ -1,4 +1,4 @@
-/* ───────── Growth: chart, rate and next-leaf forecast ───────── */
+/* ───────── Growth: every leaf, next-leaf forecast and charts ───────── */
 const METRICS=[
   {key:"height",label:"Höjd",unit:"cm",grow:true},
   {key:"leaves",label:"Antal blad",unit:"blad",grow:true},
@@ -27,7 +27,7 @@ function chartMarker(top,bottom){
   return `<g class="gc-mark" style="display:none"><line class="gc-cross" y1="${top}" y2="${bottom}"/><circle class="gc-hit" r="6"/></g>`;
 }
 const LEAF_PATH="M0 0C-8-4-7-12 0-17C7-12 8-4 0 0Z";   /* 17 px tall, placed between the axis and the dates */
-function growthChart(mt,pts,{leafDates=[],W=chartWidth()}={}){
+function growthChart(mt,pts,{leafDates=[],potDates=[],W=chartWidth()}={}){
   const H=218,L=38,R=16,T=26,B=46;
   const x0=dayNum(pts[0].date),x1=dayNum(pts[pts.length-1].date);
   const vs=pts.map(q=>q.v),tk=niceTicks(Math.min(...vs),Math.max(...vs));
@@ -35,12 +35,14 @@ function growthChart(mt,pts,{leafDates=[],W=chartWidth()}={}){
   const X=n=>L+(n-x0)/Math.max(1,x1-x0)*(W-L-R),Y=v=>T+(y1-v)/(y1-y0)*(H-T-B);
   const P=pts.map(q=>({x:X(dayNum(q.date)),y:Y(q.v),v:q.v,date:q.date}));
   const grid=tk.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${dec(v,2)}</text>`).join("");
-  const leaves=leafDates.filter(d=>dayNum(d)>=x0&&dayNum(d)<=x1)
+  const inside=d=>dayNum(d)>=x0&&dayNum(d)<=x1;
+  const pots=[...new Set(potDates)].filter(inside).map(d=>`<line class="gc-pot" x1="${X(dayNum(d)).toFixed(1)}" x2="${X(dayNum(d)).toFixed(1)}" y1="${T-10}" y2="${H-B}"/>`).join("");
+  const leaves=leafDates.filter(inside)
     .map(d=>`<path class="gc-leaf" transform="translate(${X(dayNum(d)).toFixed(1)} ${H-B+21})" d="${LEAF_PATH}"/>`).join("");
   const last=P[P.length-1];
   const many=P.length>14;
   return `<div class="gc"><svg class="gc-read" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mt.label} från ${escapeHtml(formatDate(pts[0].date))} till ${escapeHtml(formatDate(last.date))}: från ${dec(pts[0].v)} till ${dec(last.v)} ${mt.unit}" data-pts="${escapeHtml(JSON.stringify(P.map(q=>[+q.x.toFixed(1),+q.y.toFixed(1),`${dec(q.v)} ${mt.unit}`,shortDate(q.date)])))}">
-    <g class="gc-grid">${grid}</g>
+    <g class="gc-grid">${grid}</g>${pots}
     <polyline class="gc-line" points="${P.map(q=>q.x.toFixed(1)+","+q.y.toFixed(1)).join(" ")}"/>
     ${many?"":P.map(q=>`<circle class="gc-dot" cx="${q.x}" cy="${q.y}" r="4"/>`).join("")}
     ${leaves}
@@ -48,7 +50,7 @@ function growthChart(mt,pts,{leafDates=[],W=chartWidth()}={}){
     <text class="gc-x" x="${W-R}" y="${H-6}" text-anchor="end">${escapeHtml(shortDate(last.date))}</text>
     ${chartMarker(T,H-B)}
   </svg><div class="gc-tip" hidden></div></div>
-  ${leaves?`<div class="rg-legend"><span><svg class="gc-key" viewBox="-7 -18 14 19" aria-hidden="true"><path class="gc-leaf" d="${LEAF_PATH}"/></svg>Nytt blad</span></div>`:""}`;
+  ${leaves||pots?`<div class="rg-legend">${leaves?`<span><svg class="gc-key" viewBox="-7 -18 14 19" aria-hidden="true"><path class="gc-leaf" d="${LEAF_PATH}"/></svg>Nytt blad</span>`:""}${pots?`<span><svg class="gc-key" viewBox="0 0 14 19" aria-hidden="true"><line class="gc-pot" x1="7" x2="7" y1="1" y2="18"/></svg>Omplanterad</span>`:""}</div>`:""}`;
 }
 function growthSummary(mt,pts){
   const a=pts[0],b=pts[pts.length-1],days=daysBetween(a.date,b.date);
@@ -76,27 +78,35 @@ function leafForecast(p){
   return {n:vals.length,avg,last,date,from:plusDays(last,Math.min(...vals)),to:plusDays(last,Math.max(...vals)),
     daysLeft:dayNum(date)-dayNum(today())};
 }
-function forecastHtml(p){
-  const f=leafForecast(p);
-  if(!f)return "";
-  const pend=activePending(p);
-  const over=-f.daysLeft;
-  const head=f.daysLeft>1?`Nästa blad om ca ${f.daysLeft} dagar`:f.daysLeft>=-1?"Nästa blad är att vänta nu":`Nästa blad är ${over} dagar senare än vanligt`;
-  const span=f.from!==f.to&&dayNum(f.to)>=dayNum(today())?`Troligen mellan ${dm(f.from)} och ${dm(f.to)}. `:"";
-  return `<div class="next-leaf">${leafmark()}<div><strong>${head}</strong><span>${span}Räknat på ${f.n===1?"ditt senaste intervall":`dina ${f.n} senaste intervall`}, ${f.avg} dagar i snitt.${pend?" Ett blad är redan på väg.":""}</span></div></div>`;
+/* Every new leaf in order, each with its photo and the time since the one before. The next one is last in the row. */
+function leavesHtml(p){
+  const list=mainPhotos(p).filter(x=>x.newLeaf);
+  if(!list.length)return "";
+  const f=leafForecast(p),pend=!!f&&activePending(p),avg=averageLeafInterval(mainPhotos(p)),left=f?f.daysLeft:0;
+  const cards=list.map((x,i)=>{
+    const gap=i?daysBetween(list[i-1].date,x.date):null;
+    return `<li><button onclick="openPhotoById('${p.id}','${x.id}')" aria-label="Visa blad ${i+1}, ${escapeHtml(formatDate(x.date))}"><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy"><b class="display">${i+1}</b></button><time>${shortDate(x.date)}</time>${gap===null?"":`<span>efter ${plural(gap,"dag","dagar")}</span>`}</li>`;
+  });
+  const when=left>1?`om ca ${left} dagar`:left>=-1?"att vänta nu":`${-left} dagar sent`;
+  if(f)cards.push(`<li class="next"><div>${leafmark()}<b class="display">${list.length+1}</b></div><time>${cap(when)}</time><span>${pend?"På väg":`Runt ${dm(f.date)}`}</span></li>`);
+  const span=f&&f.from!==f.to&&dayNum(f.to)>=dayNum(today())?`Troligen mellan ${dm(f.from)} och ${dm(f.to)}. `:"";
+  return `<section class="sec" id="leaves"><div class="sec-head"><h2 class="display">Blad för blad</h2>${avg?`<span class="count">${plural(avg,"dag","dagar")} i snitt</span>`:""}</div>
+    <ol class="leaf-row" id="leafRow">${cards.join("")}</ol>
+    ${f?`<p class="next-leaf">${span}Räknat på ${f.n===1?"ditt senaste intervall":`dina ${f.n} senaste intervall`}.${pend?" Ett blad är redan på väg.":""}</p>`
+      :isSold(p)?"":`<p class="next-leaf">Markera nästa nya blad också, så räknar appen ut när det brukar komma ett till.</p>`}</section>`;
 }
 function growthHtml(p){
   const avail=METRICS.map(m=>({m,pts:metricPoints(p,m.key)})).filter(x=>x.pts.length);
-  const fc=forecastHtml(p),li=lightHtml(p),bars=leafBarsHtml(mainPhotos(p));
-  if(!avail.length&&!fc&&!li)return `<section class="sec" id="growth"><p class="tab-empty">Mät höjd, blad och ljus under Skötsel, så ritas kurvorna upp här. Markera nya blad på bilderna så räknar appen ut när nästa kommer.</p></section>`;
+  const li=lightHtml(p),leaf=mainPhotos(p).some(x=>x.newLeaf);
+  if(!avail.length&&!li)return `<section class="sec" id="growth"><p class="tab-empty">Mät höjd, blad och ljus under Skötsel, så ritas kurvorna upp här.${leaf?"":" Markera nya blad på bilderna så räknar appen ut när nästa kommer."}</p></section>`;
   let body="";
   if(avail.length){
     const cur=avail.find(x=>x.m.key===ui.metric)||avail[0];
     const tabs=avail.length>1?`<div class="metric-row" role="group" aria-label="Välj mätvärde">${avail.map(x=>`<button class="preset${x===cur?" on":""}" aria-pressed="${x===cur}" onclick="setMetric('${x.m.key}')">${x.m.label}</button>`).join("")}</div>`:"";
     body=`${tabs}<div class="gc-sum">${growthSummary(cur.m,cur.pts)}</div>
-      ${cur.pts.length>1?growthChart(cur.m,cur.pts,{leafDates:mainPhotos(p).filter(x=>x.newLeaf).map(x=>x.date)}):`<p class="rg-note">Logga ${cur.m.label.toLowerCase()} en gång till så ritas kurvan upp.</p>`}`;
+      ${cur.pts.length>1?growthChart(cur.m,cur.pts,{leafDates:mainPhotos(p).filter(x=>x.newLeaf).map(x=>x.date),potDates:p.documents.filter(d=>d.repotted).map(d=>d.date)}):`<p class="rg-note">Logga ${cur.m.label.toLowerCase()} en gång till så ritas kurvan upp.</p>`}`;
   }
-  return `<section class="sec" id="growth">${fc}${body?`<div class="sec-head"><h2 class="display">Mätvärden</h2></div>${body}`:""}${bars}${li}</section>`;
+  return `<section class="sec" id="growth">${body?`<div class="sec-head"><h2 class="display">Mätvärden</h2></div>${body}`:""}${li}</section>`;
 }
 function setMetric(k){ui.metric=k;repaintGrowth()}
 function repaintGrowth(){

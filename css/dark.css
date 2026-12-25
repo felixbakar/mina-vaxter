@@ -21,7 +21,7 @@ html[data-theme=dark]{
 html[data-theme=dark] :is(.leafmark,.back,.lnk,.link-btn,.compare-btn,.sale-btn,.due-btn.ghost,.rg-labels .rg-zone,.rg-verdict strong,.gswitch,.tool,.gc-sum strong,.chip.sold){color:var(--leaf-text)}
 html[data-theme=dark] :is(.link-btn.danger,.menu-danger){color:var(--danger)}
 html[data-theme=dark] .fold summary .chev{stroke:var(--leaf-text)}
-html[data-theme=dark] :is(.fallback,.hero.empty,.next-leaf,.no-pic) .leafmark{color:var(--lime)}
+html[data-theme=dark] :is(.fallback,.hero.empty,.leaf-row .next,.no-pic) .leafmark{color:var(--lime)}
 
 /* Text on lime stays dark */
 html[data-theme=dark] :is(.chip.lime,.tab.on i,.update .due-btn){color:var(--on-lime)}
@@ -33,7 +33,7 @@ html[data-theme=dark] :is(.preset.on,.sale-btn.solid){background:var(--leaf);col
 html[data-theme=dark] .primary.danger{background:#B3402E}
 html[data-theme=dark] :is(.pill,.chip.sold,.sale-empty){background:var(--raised)}
 html[data-theme=dark] .pill.do{background:var(--leaf)}
-html[data-theme=dark] .tab:not(.on) i{background:rgba(233,241,232,.14)}
+html[data-theme=dark] .tab:not(.on) i:not(.dot){background:rgba(233,241,232,.14)}
 html[data-theme=dark] .chip.line{background:rgba(13,22,17,.86);color:var(--leaf-text)}
 html[data-theme=dark] .menu-item:active{background:var(--raised)}
 html[data-theme=dark] .due-btn.ghost{box-shadow:inset 0 0 0 1.5px rgba(189,229,204,.45)}
@@ -54,7 +54,7 @@ html[data-theme=dark] .wd-btn{background:rgba(23,35,28,.94)}
 html[data-theme=dark] .wd-bg{fill:rgba(233,241,232,.16)}
 html[data-theme=dark] .unset .wd-bg{fill:rgba(233,241,232,.08)}
 html[data-theme=dark] .issue-card h3{color:#FFC2B4}
-html[data-theme=dark] .tab .dot{background:#E5765F}
+html[data-theme=dark] .tab:not(.on) .dot{background:#E5765F}
 
 /* Version 3 components */
 html[data-theme=dark] .leaf-year{background:#14402F}

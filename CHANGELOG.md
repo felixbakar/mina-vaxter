@@ -2,6 +2,15 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.11.0 – 2026-12-25
+
+- "Planta om" is new: old and new pot size with a pot drawn to scale, how much soil is needed, and a soil mix in parts that is remembered and converted to decilitres. It updates the plant card and is saved as documentation. A reminder after one to three years is optional. `js/29-omplantering.js`
+- "Kruka och jord" under "Skötsel" shows the pot, its volume, the soil and the latest and next repotting.
+- "Blad för blad" under "Tillväxt" shows every new leaf with its photo, number and the days since the one before, with the next leaf last in the row. It replaces the bars and the forecast box. `leavesHtml` in `js/14-tillvaxt.js`
+- Repotting is marked in the growth chart, so that its effect can be seen.
+- Logging "Omplanterad" with one tap offers to fill in the pot.
+- The mark for a problem on the "Skötsel" tab was almost invisible in the dark theme, and had the colour of growth when the tab was open.
+
 ## 3.10.0 – 2026-12-25
 
 - New camera view. The previous photo is a button that turns the overlay on and off, the strength is remembered, thirds are drawn when there is nothing to aim at, and the lamp and zoom are shown on phones that offer them. `js/12-kamera.js`, `css/camera.css`

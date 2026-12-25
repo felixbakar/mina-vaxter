@@ -12,8 +12,8 @@ function render(){
   const root=$("app");
   stopPlay();
   view=normView(view);
-  const keep=window.scrollY,rows=[".due",".filters",".metric-row"];
-  const sideways=lastView===view?rows.map(s=>(document.querySelector(s)||{}).scrollLeft||0):[];
+  const keep=window.scrollY,rows=[".due",".filters",".metric-row",".leaf-row"];
+  const sideways=lastView===view?rows.map(s=>{const el=document.querySelector(s);return el?el.scrollLeft:null}):[];
   if(view==="home")renderHome(root);
   else if(view==="sale")renderSale(root);
   else if(view==="stats")renderStats(root);
@@ -21,14 +21,14 @@ function render(){
   renderDock();
   renderMenu();
   if(lastView===view)window.scrollTo(0,keep);
-  rows.forEach((s,i)=>{const el=document.querySelector(s);if(el&&sideways[i])el.scrollLeft=sideways[i]});
+  rows.forEach((s,i)=>{const el=document.querySelector(s);if(el&&sideways[i]!=null)el.scrollLeft=sideways[i]});
   revealChosen();
   lastView=view;
 }
 
 /* ───────── Reminders ───────── */
 const REMIND_DAYS=7;
-const DUE_ICONS={water:"water",feed:"feed",photo:"camera",root:"root",issue:"bug",backup:"save"};
+const DUE_ICONS={water:"water",feed:"feed",repot:"pot",photo:"camera",root:"root",issue:"bug",backup:"save"};
 /* One reminder. done and later are [label, code]. In the plant view the photo is left out, since it is already on the page. */
 function dueCard(kind,{list=[],title,sub,done,later}){
   const pics=currentPlant()?"":list.slice(0,3).map(plantPic).join("");
@@ -126,8 +126,9 @@ function renderHome(root){
   const rdue=mine.map(p=>({p,i:rootDue(p)})).filter(x=>x.i).sort((a,b)=>b.i.days-a.i.days);
   const wdue=mine.map(p=>({p,i:waterDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
   const fdue=mine.map(p=>({p,i:feedDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
+  const pdue=mine.map(p=>({p,i:repotDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
   const idue=mine.flatMap(p=>issuesDue(p).map(i=>({p,i})));
-  const cards=[...idue.map(x=>issueDueRow(x.p,x.i)),...groupedDue("water",wdue),...rdue.map(x=>rootDueRow(x.p,x.i)),...groupedDue("feed",fdue),...groupedDue("photo",due)];
+  const cards=[...idue.map(x=>issueDueRow(x.p,x.i)),...groupedDue("water",wdue),...rdue.map(x=>rootDueRow(x.p,x.i)),...groupedDue("feed",fdue),...pdue.map(x=>repotDueRow(x.p,x.i)),...groupedDue("photo",due)];
   const backup=backupRowHtml();
   if(backup)cards.splice(Math.min(1,cards.length),0,backup);   /* second, so that it is visible without swiping past everything else */
   const body=mine.length
@@ -162,7 +163,7 @@ const SORTS=[["egen","Min ordning"],["bild","Senaste bild"],["namn","Namn A till
 function savedSort(){
   try{const v=localStorage.getItem(SORT_KEY);return SORTS.some(s=>s[0]===v)?v:"egen"}catch(e){return "egen"}
 }
-function needsCare(p){return !!(issuesDue(p).length||waterDue(p)||rootDue(p)||feedDue(p)||reminderInfo(p))}
+function needsCare(p){return !!(issuesDue(p).length||waterDue(p)||rootDue(p)||feedDue(p)||repotDue(p)||reminderInfo(p))}
 /* Filters are derived from the data: locations from the plant cards, and states that at least one plant is in */
 function filterOptions(mine){
   const out=[["","Alla"]];

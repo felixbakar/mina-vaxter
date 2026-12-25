@@ -22,8 +22,9 @@ function today(){return localDay(new Date())}
 function formatDate(value){
   if(!value) return "";
   const [y,m,d] = value.split("-");
-  return `${Number(d)} ${["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"][Number(m)-1]} ${y}`;
+  return `${Number(d)} ${MONTHS_LONG[Number(m)-1]} ${y}`;
 }
+const MONTHS_LONG=["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"];
 function uid(){
   return Date.now().toString(36) + Math.random().toString(36).slice(2,8);
 }
@@ -270,7 +271,7 @@ async function loadPlants(moving){
    Every record read from the database or from a backup file passes through normalizePlant, which
    coerces each field to its expected type. The rest of the app can therefore rely on the schema,
    and a single corrupt value can never prevent the app from starting. */
-const DOC_NUMBERS=["height","leaves","shoots","largestLeaf","ppfd","humidity","temperature"];
+const DOC_NUMBERS=["height","leaves","shoots","largestLeaf","ppfd","humidity","temperature","pot"];
 const DOC_FLAGS=["watered","fertilized","repotted","pruned","quick"];
 const INFO_NUMBERS=["kruka","lampa","pris"];
 function goodId(v){return typeof v==="string"&&/^[\w-]{1,80}$/.test(v)}
@@ -302,7 +303,7 @@ function normalizeCutting(c){
   c.logs.forEach(l=>{l.roots=Math.round(num(l.roots));if(!goodId(l.id))l.id=uid()});
   return c;
 }
-/* Shared by the watering and feeding reminders */
+/* Shared by the reminders for watering, feeding and repotting */
 function normalizeInterval(r,since){
   const every=isObject(r)?Math.round(num(r.every)):0;
   if(!(every>=1&&every<=365))return null;
@@ -369,6 +370,7 @@ function normalizePlant(p){
     cutting:normalizeCutting(p.cutting),
     water:normalizeInterval(p.water,p.createdAt),
     feed:normalizeInterval(p.feed,p.createdAt),
+    repot:normalizeInterval(p.repot,p.createdAt),
     sale:normalizeSale(p.sale,p.createdAt),
     info:normalizeInfo(p.info)
   };

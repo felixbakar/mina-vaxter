@@ -4,7 +4,7 @@ const CACHE="vaxter-"+self.APP_VERSION,FONTS="vaxter-typsnitt";
 const FILES=["./","index.html","version.js","manifest.webmanifest","css/app.css","css/plus.css","css/layout.css","css/forms.css","css/camera.css","css/dark.css","js/00-tema.js",
   "js/01-databas.js","js/02-bilder.js","js/03-navigering.js","js/04-hem.js","js/05-salu.js","js/06-vaxt.js",
   "js/07-meny.js","js/08-rotning.js","js/09-vattning.js","js/10-slakt.js","js/11-backup.js","js/12-kamera.js",
-  "js/13-skotsel.js","js/14-tillvaxt.js","js/15-oversikt.js","js/16-film.js","js/17-papperskorg.js","js/18-app.js","js/19-platser.js","js/20-fotorunda.js","js/21-vaxtaret.js","js/22-halsa.js","js/23-onskelista.js","js/24-bildvisare.js","js/25-ark.js","js/26-delbilder.js","js/27-ordning.js","js/28-snabbval.js","js/99-start.js",
+  "js/13-skotsel.js","js/14-tillvaxt.js","js/15-oversikt.js","js/16-film.js","js/17-papperskorg.js","js/18-app.js","js/19-platser.js","js/20-fotorunda.js","js/21-vaxtaret.js","js/22-halsa.js","js/23-onskelista.js","js/24-bildvisare.js","js/25-ark.js","js/26-delbilder.js","js/27-ordning.js","js/28-snabbval.js","js/29-omplantering.js","js/99-start.js",
   "ikoner/ikon-180.png","ikoner/ikon-192.png","ikoner/ikon-512.png","ikoner/ikon-mask-512.png"];
 const FONT_CSS="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap";
 /* Caches the web font on first launch. If that fails, the app still starts and falls back to the system font. */

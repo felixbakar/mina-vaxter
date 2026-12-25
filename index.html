@@ -470,6 +470,39 @@
   </div>
 </dialog>
 
+<dialog id="repotDialog">
+  <div class="modal">
+    <h2 id="repotTitle">Planta om</h2>
+    <div class="repot-top">
+      <div id="repotFig"></div>
+      <div>
+        <label for="repotOld">Gammal kruka (cm)</label>
+        <input id="repotOld" type="number" min="0" max="200" step="0.5" inputmode="decimal">
+        <label for="repotNew">Ny kruka (cm)</label>
+        <input id="repotNew" type="number" min="1" max="200" step="0.5" inputmode="decimal">
+      </div>
+    </div>
+    <div class="note-box">
+      <h3 class="grp display">Jordblandning</h3>
+      <p class="field-hint">Skriv hur många delar du tar av varje. Blandningen sparas till nästa gång.</p>
+      <div id="mixRows"></div>
+      <button type="button" class="link-btn" id="mixAdd">Lägg till ingrediens</button>
+      <label class="tick" id="repotAllRow"><input id="repotAll" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg><span>Byt ut all gammal jord</span></label>
+      <p id="mixResult" class="dose-result" role="status"></p>
+    </div>
+    <label for="repotDate">Datum</label>
+    <input id="repotDate" type="date">
+    <label for="repotEvery">Påminn om nästa omplantering</label>
+    <select id="repotEvery"></select>
+    <label for="repotNote">Anteckning</label>
+    <input id="repotNote" type="text" maxlength="300" autocomplete="off" placeholder="T.ex. beskar rötterna">
+    <div class="modal-actions">
+      <button class="secondary" id="repotCancel">Avbryt</button>
+      <button class="primary" id="repotSave">Spara</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="infoDialog">
   <div class="modal">
     <h2 id="infoTitle">Växtkort</h2>
@@ -630,6 +663,7 @@
 <script src="js/26-delbilder.js"></script>
 <script src="js/27-ordning.js"></script>
 <script src="js/28-snabbval.js"></script>
+<script src="js/29-omplantering.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

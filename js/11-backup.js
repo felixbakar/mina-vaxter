@@ -53,7 +53,7 @@ async function plantParts(p){
 }
 async function buildBackup(step,onlyId=null){
   const all=(await getAll()).filter(p=>!onlyId||p.id===onlyId);
-  const parts=[`{"app":"MonsteraTimeline","version":1,${onlyId?'"scope":"plant",':""}"exportedAt":"${new Date().toISOString()}",${onlyId?"":`"extras":${JSON.stringify({dose,wishes})},`}"plants":[`];
+  const parts=[`{"app":"MonsteraTimeline","version":1,${onlyId?'"scope":"plant",':""}"exportedAt":"${new Date().toISOString()}",${onlyId?"":`"extras":${JSON.stringify({dose,wishes,mix})},`}"plants":[`];
   let missing=0;
   for(let i=0;i<all.length;i++){
     step(i+1,all.length);

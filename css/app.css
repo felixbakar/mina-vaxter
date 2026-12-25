@@ -131,9 +131,6 @@ a{color:inherit}
 .facts>div{display:flex;justify-content:space-between;align-items:baseline;gap:18px;padding:13px 0;border-top:1.5px solid var(--line)}
 .facts dt{color:var(--muted)}
 .facts dd{margin:0;font-weight:700;text-align:right}
-.bars{display:flex;align-items:flex-end;gap:8px;height:92px;margin:18px 0 6px}
-.bar-col{min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;font-size:12px;color:var(--muted);font-weight:650}
-.bar-col i{display:block;width:100%;background:var(--lime);border-radius:12px 3px 12px 3px}
 .family{margin-top:22px}
 .family>strong{display:block;font-size:20px;margin-bottom:4px}
 .fam-row{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-top:1.5px solid var(--line)}
@@ -182,8 +179,6 @@ body,button,input,select,textarea{font-family:var(--font)}
 .primary.danger{background:var(--danger)}
 .frame-meta p:empty{display:none}
 .welcome .leafmark{width:84px;height:84px}
-.bars{justify-content:flex-start}
-.bar-col{flex:1 1 0;max-width:44px}
 .sum-right .count{white-space:nowrap}
 
 /* Weekly reminder */

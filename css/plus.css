@@ -64,10 +64,6 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 .log-btns{display:flex;gap:18px}
 
 /* Growth */
-.next-leaf{display:flex;align-items:center;gap:16px;margin-bottom:24px;padding:18px 20px;border-radius:28px 6px 28px 6px;background:var(--leaf);color:#fff}
-.next-leaf .leafmark{width:44px;height:44px;color:var(--lime);--slit:var(--leaf)}
-.next-leaf strong{display:block;font-size:19px;line-height:1.2}
-.next-leaf span{display:block;margin-top:4px;font-size:14px;color:#D5E5D6}
 .metric-row{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 18px;padding:2px 20px;scrollbar-width:none}
 .metric-row::-webkit-scrollbar{display:none}
 .gc-sum strong{display:block;color:var(--leaf)}

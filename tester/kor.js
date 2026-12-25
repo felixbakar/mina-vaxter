@@ -327,6 +327,37 @@ test("fertilizer mix is calculated, remembered and shown in the reminder",async 
   await p.reload();await p.waitForSelector("#plantTabs");await p.evaluate(()=>go("home"));
   ok((await text(p,".due-row.feed")).includes("Blanda 1,5 ml i 1,5 liter vatten"),await text(p,".due-row.feed"));
 });
+test("repotting: soil is calculated, pot and mix are saved, and everything can be undone",async p=>{
+  await load(p);await p.evaluate(async()=>{const x=plants.find(q=>q.id==="albo1");x.info={kruka:"14",sort:"Albo"};await put(x);ui.tab="skotsel";go("albo1")});
+  /* A 12, 17 and 21 cm pot hold about 1, 2.7 and 5 litres */
+  eq(await p.evaluate(()=>[12,17,21].map(c=>dec(potLitres(c)))),["0,9","2,7","5"]);
+  await p.click("#potCard >> text=Planta om");
+  eq(await p.evaluate(()=>[$("repotOld").value,$("repotNew").value,$("mixResult").textContent]),["14","17","Blanda ungefär 1,2 liter. Den gamla jordklumpen fyller resten."]);
+  await p.check("#repotAll",{force:true});ok(/2,7 liter\.$/.test(await text(p,"#mixResult")),"all soil replaced");
+  await p.click("#mixAdd");await p.keyboard.type("Kokos");eq(await p.$$eval("#mixRows output",e=>e.map(x=>x.textContent)),["9 dl","9 dl","4 dl","4 dl"]);
+  await p.locator("#mixRows button").nth(2).click();eq(await p.locator("#mixRows .mix-row").count(),3);
+  await p.fill("#repotNew","19");await p.selectOption("#repotEvery","18");await p.fill("#repotNote","Beskar rötterna");
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"omplantering.png")});
+  await p.click("#repotSave");await p.waitForFunction(()=>!$("repotDialog").open);
+  const state=()=>p.evaluate(()=>{const q=currentPlant(),d=q.documents.filter(x=>x.repotted&&x.date===today());return [q.info.kruka,q.info.jord||"",q.info.sort,d.map(x=>[x.pot,x.note]),q.repot?q.repot.every:0]});
+  const saved=["19","Krukjord 2 delar, Orkidébark 2 delar, Kokos 1 del","Albo",[["19","Från 14 till 19 cm. Beskar rötterna"]],18];eq(await state(),saved);
+  ok((await text(p,"#potCard")).includes("19 cm")&&/19\scm kruka/.test(await text(p,"#docs")),"shown on the page");
+  await p.evaluate(async()=>{await saveChain;await loadPlants();render()});eq([await state(),await p.evaluate(()=>mix.map(x=>x.name).join())],[saved,"Krukjord,Orkidébark,Kokos"],"after a reload");
+  await p.evaluate(()=>openRepotDialog("albo1"));eq(await p.evaluate(()=>[$("repotOld").value,$("repotEvery").value,readMix().length]),["19","18",3]);await p.click("#repotCancel");
+  /* One tap first, the details afterwards: still one entry */
+  await p.evaluate(()=>{go("thai");ui.tab="skotsel";delete currentPlant().cutting;render()});await p.click('.ql-btn >> text=Omplanterad');await p.click("#toast >> text=Ange kruka");
+  await p.fill("#repotNew","12");await p.click("#repotSave");await p.waitForFunction(()=>!$("repotDialog").open);eq((await state()).slice(3),[[["12",""]],0]);
+  await p.click("#toast button");await p.waitForFunction(()=>/ångrad/.test($("toast").textContent));eq(await p.evaluate(()=>[currentPlant().info?.kruka||"",currentPlant().documents.filter(x=>x.repotted).map(x=>x.pot||"")]),["",[""]]);
+});
+test("repotting reminder: shown, snoozed, planned and answered",async p=>{
+  const s=seed();s.plants.find(x=>x.id==="albo1").repot={every:12,since:iso(-500)};s.plants.find(x=>x.id==="albo1").documents=[{id:"om1",date:iso(-400),repotted:true}];
+  s.plants.find(x=>x.id==="del").repot={every:12,since:iso(-360)};s.plants.find(x=>x.id==="del").documents=[];
+  await load(p,s);ok((await text(p,".due")).includes("Planta om Albo #1"),"reminder on the home page");
+  eq(await p.evaluate(()=>agendaItems().filter(x=>x.cls==="repot").map(x=>x.p.id)),["albo1","del"]);
+  await p.locator(".due-row.repot >> text=Senare").click();await p.waitForFunction(()=>!document.querySelector(".due-row.repot"));
+  await p.evaluate(async()=>{const q=plants.find(x=>x.id==="albo1");q.repot.snooze=null;await put(q);go("home")});
+  await p.locator(".due-row.repot .due-btn").first().click();await p.fill("#repotNew","21");await p.click("#repotSave");await p.waitForFunction(()=>!document.querySelector(".due-row.repot"));
+});
 test("wish list: add, edit, buy and undo",async p=>{
   await load(p);await p.evaluate(()=>go("stats"));
   const add=async(n,pr,l)=>{await p.click("text=Lägg till önskan");await p.fill("#wish_name",n);await p.fill("#wish_price",pr);await p.fill("#wish_link",l);await p.click("#wishSave");await p.waitForFunction(()=>!$("wishDialog").open)};
@@ -344,7 +375,7 @@ test("wish list: add, edit, buy and undo",async p=>{
 });
 test("wishes and mix are part of the backup",async p=>{
   await load(p);await p.evaluate(async()=>{await saveWishes(normalizeWishes([{id:"w1",name:'Knepig "} ] {',price:10,note:"\\"}]));dose=normalizeDose({ml:2,liter:5,part:.5});await metaPut("dose",dose)});
-  const f=await exportFile(p),j=JSON.parse(fs.readFileSync(f,"utf8"));eq([j.extras.wishes[0].id,j.extras.dose.ml],["w1",2]);
+  const f=await exportFile(p),j=JSON.parse(fs.readFileSync(f,"utf8"));eq([j.extras.wishes[0].id,j.extras.dose.ml],["w1",2]);ok("mix" in j.extras,"the soil mix is part of the backup");
   await wipe(p);await p.evaluate(async()=>{await metaPut("dose",null);await saveWishes([]);await loadPlants()});eq(await p.evaluate(()=>[dose,wishes.length]),[null,0]);
   await importText(p,j);
   eq(await p.evaluate(()=>[dose,wishes.map(w=>w.name),plants.length]),[{ml:2,liter:5,part:.5},['Knepig "} ] {'],6]);
@@ -362,6 +393,18 @@ test("chart, readout and forecast",async p=>{
   await p.click(".metric-row >> text=PPFD");ok((await text(p,".gc-sum")).includes("260"),"ppfd");
   const f=await p.evaluate(()=>leafForecast(currentPlant()));
   eq([f.n,f.avg],[3,43]);ok(/ och \d+ \w+\. Räknat på dina 3/.test(await text(p,".next-leaf")),await text(p,".next-leaf"));eq(f.date,iso(-40+43));
+});
+test("every new leaf is shown in order with the next one last",async p=>{
+  await load(p);await p.evaluate(()=>{ui.tab="tillvaxt";go("albo1")});
+  const r=await p.evaluate(()=>{const li=[...document.querySelectorAll("#leafRow li")],row=$("leafRow");return {n:li.map(x=>x.querySelector("b").textContent),gaps:li.slice(1,-1).map(x=>x.querySelector("span").textContent),next:li[li.length-1].className,end:row.scrollLeft+row.clientWidth>=row.scrollWidth-2,avg:document.querySelector("#leaves .count").textContent,dates:mainPhotos(currentPlant()).filter(x=>x.newLeaf).map(x=>x.date)}});
+  eq(r.n,r.dates.map((_,i)=>String(i+1)).concat(String(r.dates.length+1)));eq(r.gaps.length,r.dates.length-1);eq([r.next,r.end,r.avg],["next",true,"43 dagar i snitt"]);
+  /* A redraw keeps the place in the row, and a leaf opens its photo */
+  await p.evaluate(()=>{$("leafRow").scrollLeft=0;render()});eq(await p.evaluate(()=>$("leafRow").scrollLeft),0);
+  await p.click("#leafRow button >> nth=1");eq(await p.evaluate(()=>[$("lightbox").classList.contains("show"),lightboxPhotoId===mainPhotos(currentPlant()).filter(x=>x.newLeaf)[1].id]),[true,true]);
+});
+test("repotting is marked in the growth chart",async p=>{
+  await load(p);await p.evaluate(async()=>{const x=plants.find(q=>q.id==="albo1"),pts=metricPoints(x,"height");x.documents.push({id:"om9",date:plusDays(pts[0].date,3),repotted:true},{id:"om8",date:plusDays(pts[0].date,-9),repotted:true});await put(x);ui.tab="tillvaxt";ui.metric="height";go("albo1")});
+  eq(await p.evaluate(()=>[document.querySelectorAll(".gc-read .gc-pot").length,/Omplanterad/.test(document.querySelector("#growth .rg-legend").textContent)]),[2,true],"only repotting within the period of the chart");
 });
 test("upcoming leaf disappears once the new leaf is recorded",async p=>{
   await load(p);
@@ -1044,6 +1087,13 @@ test("theme is remembered, applied before first paint and can follow the system"
   await p.evaluate(()=>openBackupDialog());await p.click("#themeChoice >> text=Som telefonen");eq((await bg())[0],"light");
   await p.emulateMedia({colorScheme:"dark"});await p.waitForFunction(()=>document.documentElement.dataset.theme==="dark");
 });
+test("the mark for a problem has the warning colour in both themes",async p=>{
+  const s=seed();s.plants[0].issues=[{id:"i1",type:"Trips",since:iso(-9),every:7,treatments:[],solved:null}];await load(p,s);await p.evaluate(()=>{ui.tab="tillvaxt";go(plants.find(x=>activeIssues(x).length).id)});
+  for(const t of ["light","dark"])for(const tab of ["tillvaxt","skotsel"]){
+    const c=await p.evaluate(([t,tab])=>{setTheme(t);ui.tab=tab;render();return getComputedStyle(document.querySelector(".tab .dot")).backgroundColor.match(/[\d.]+/g).map(Number)},[t,tab]);
+    ok(c[0]>150&&c[0]>c[1]*1.5&&c.length===3,`${t} ${tab} ${c}`);
+  }
+});
 test("text meets a 4.5:1 contrast in both themes",async p=>{
   const s=seed();s.plants[0].issues=[{id:"i1",type:"Trips",since:iso(-9),every:7,treatments:[],solved:null}];await load(p,s);
   for(const t of ["light","dark"])for(const v of ["home","stats","albo1","albo1/skotsel","albo1/om","thai","sale","hoya"]){
@@ -1055,7 +1105,7 @@ test("text meets a 4.5:1 contrast in both themes",async p=>{
       const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
       const out=[];
       for(const e of document.querySelectorAll("#app *,#dock *")){
-        if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||!e.getBoundingClientRect().width||e.closest("svg,.hero,.tn-pair,.tile-photo,.sale-photo,.cmp"))continue;
+        if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||!e.getBoundingClientRect().width||e.closest("svg,.hero,.tn-pair,.leaf-row button,.tile-photo,.sale-photo,.cmp"))continue;
         const layers=[];let img=false;
         for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(s.backgroundImage!=="none"&&n!==document.documentElement)img=true;const c=parse(s.backgroundColor);if(c[3])layers.push(c);if(c[3]===1)break}
         if(img)continue;

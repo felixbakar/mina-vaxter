@@ -77,6 +77,7 @@ async function saveDocumentation(){
     const doc=old||{id:uid()};
     Object.assign(doc,v);
     delete doc.quick;
+    if(!doc.repotted)delete doc.pot;
     if(photo)doc.damagePhoto=photo;else if(gone)delete doc.damagePhoto;
     if(!old){stampPlace(plant,doc);plant.documents.push(doc)}
     if(doc.watered&&plant.water)plant.water.snooze=null;

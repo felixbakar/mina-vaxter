@@ -60,7 +60,7 @@ function toggleEvents(){
 }
 
 /* Measurements as stored, with a decimal comma. Text that is not a number is shown as it is. */
-const READINGS=[["height","height","cm"],["leaves","leaf","blad"],["shoots","shoot","skott"],["largestLeaf","leafsize","cm blad"],["ppfd","light","PPFD"],["humidity","humidity","%"],["temperature","temp","°C"]];
+const READINGS=[["height","height","cm"],["leaves","leaf","blad"],["shoots","shoot","skott"],["largestLeaf","leafsize","cm blad"],["ppfd","light","PPFD"],["humidity","humidity","%"],["temperature","temp","°C"],["pot","pot","cm kruka"]];
 function docReading(v,unit){return `${num(v)===null?v:dec(num(v),2)}\u00a0${unit}`}
 function docReadings(d){return READINGS.filter(([k])=>d[k]).map(([k,,unit])=>docReading(d[k],unit)).join(", ")}
 function docPills(d){
@@ -74,14 +74,6 @@ function leafIntervalList(photos){
   const vals=[];
   for(let i=1;i<dates.length;i++)vals.push(daysBetween(dates[i-1],dates[i]));
   return vals;
-}
-function leafBarsHtml(photos){
-  const vals=leafIntervalList(photos);
-  if(!vals.length)return "";
-  const shown=vals.slice(-12);
-  const max=Math.max(...shown,1);
-  const bars=shown.map(v=>`<div class="bar-col"><i style="height:${Math.max(8,Math.round(v/max*64))}px"></i>${v}</div>`).join("");
-  return `<div class="sec-sub" style="margin:26px 0 0">Dagar mellan nya blad, i snitt ${averageLeafInterval(photos)}</div><div class="bars" role="img" aria-label="Dagar mellan nya blad: ${shown.join(", ")}">${bars}</div>`;
 }
 
 /* Everything below the photo is divided into three tabs, so that no page is several metres long.
@@ -107,9 +99,9 @@ function renderPlant(root,p){
   if(roots.length)counts.push(plural(roots.length,"rotbild","rotbilder"));
   const n=photos.length;
   const rd=rootDue(p);
-  const fd=feedDue(p);
-  const dueRowsHtml=issuesDue(p).map(i=>issueDueRow(p,i)).join("")+(rd?rootDueRow(p,rd):"")+(fd?feedDueRow(p,fd):"");
-  const dueN=issuesDue(p).length+(rd?1:0)+(fd?1:0);
+  const fd=feedDue(p),pd=repotDue(p);
+  const dueRowsHtml=issuesDue(p).map(i=>issueDueRow(p,i)).join("")+(rd?rootDueRow(p,rd):"")+(fd?feedDueRow(p,fd):"")+(pd?repotDueRow(p,pd):"");
+  const dueN=issuesDue(p).length+(rd?1:0)+(fd?1:0)+(pd?1:0);
   const dueBanner=dueN?`<section class="due${dueN===1?" one":""}" aria-label="Påminnelser" tabindex="0">${dueRowsHtml}</section>`:"";
 
   const marks=photos.map((x,i)=>{
@@ -214,8 +206,8 @@ function renderPlant(root,p){
 
   const sick=activeIssues(p).length,tab=plantTab();
   const body={
-    tillvaxt:()=>rootGuideHtml(p)+growthHtml(p)+cmp+rootSec,
-    skotsel:()=>(sick?healthHtml(p):"")+careHtml(p)+docSec+(sick?"":healthHtml(p)),
+    tillvaxt:()=>rootGuideHtml(p)+leavesHtml(p)+growthHtml(p)+cmp+rootSec,
+    skotsel:()=>(sick?healthHtml(p):"")+careHtml(p)+potHtml(p)+docSec+(sick?"":healthHtml(p)),
     om:()=>profile
   }[tab]();
   root.innerHTML=`<div class="plant-side">${hero}
@@ -229,6 +221,7 @@ function renderPlant(root,p){
     <div class="tab-body" role="tabpanel">${body}</div>${shelfHtml(p)}</div>`;
 
   if(n)showFrame(sel,{smooth:false});
+  if($("leafRow"))$("leafRow").scrollLeft=1e6;   /* the latest leaf and the next one */
   if(n>=2&&$("cmpBox")){
     const c=ui.cmp[p.id];
     paintCompare(photos.find(x=>x.id===c.a),"a");

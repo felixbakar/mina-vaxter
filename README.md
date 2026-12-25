@@ -36,6 +36,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/26-delbilder.js` | Pictures to share, drawn on a canvas |
 | `js/27-ordning.js` | The user's own order of the plants |
 | `js/28-snabbval.js` | Hold a plant in the collection to log care |
+| `js/29-omplantering.js` | Repotting: pot size, soil mix and reminder |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |
