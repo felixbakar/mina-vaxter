@@ -1,5 +1,5 @@
 /* ───────── Timeline film: renders a video from the plant's photos, directly on the device ───────── */
-const FILM_W=720,FILM_H=900,FILM_FADE=260;
+const FILM_W=720,FILM_H=900,FILM_FADE=260,FILM_SHARP=1.5;   /* everything is laid out for 720 × 900, and a sharper film is 1.5 times larger */
 let film=null;
 function filmMime(){
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return null;
@@ -25,17 +25,17 @@ function openFilmDialog(id){
   filmFrame(mainPhotos(p)[0]).then(f=>{if(film&&film.id===id&&!film.busy)filmDraw(c.getContext("2d"),f,null,0,p,mainPhotos(p)[0],0)}).catch(()=>{});
 }
 /* Scales the photo down to the film size so that many photos do not exhaust memory */
-async function filmFrame(photo,t=FIT_START,light=null){
+async function filmFrame(photo,t=FIT_START,light=null,size=1){
   const img=await loadImage(await photoUrl(photo.id)),c=document.createElement("canvas");
-  c.width=FILM_W;c.height=FILM_H;
-  drawFit(c.getContext("2d"),FILM_W,FILM_H,img,t,t!==FIT_START);
+  c.width=FILM_W*size;c.height=FILM_H*size;
+  drawFit(c.getContext("2d"),c.width,c.height,img,t,t!==FIT_START);
   if(light)applyLight(c,light);
   return c;
 }
 function filmDraw(ctx,a,b,k,p,photo,day){
   ctx.globalAlpha=1;
-  ctx.drawImage(a,0,0);
-  if(b&&k>0){ctx.globalAlpha=k;ctx.drawImage(b,0,0);ctx.globalAlpha=1}
+  ctx.drawImage(a,0,0,FILM_W,FILM_H);
+  if(b&&k>0){ctx.globalAlpha=k;ctx.drawImage(b,0,0,FILM_W,FILM_H);ctx.globalAlpha=1}
   const g=ctx.createLinearGradient(0,FILM_H-280,0,FILM_H);
   g.addColorStop(0,"rgba(8,30,21,0)");g.addColorStop(1,"rgba(8,30,21,.82)");
   ctx.fillStyle=g;ctx.fillRect(0,FILM_H-280,FILM_W,280);
@@ -51,7 +51,7 @@ function filmDraw(ctx,a,b,k,p,photo,day){
   const date=shortDate(photo.date);
   ctx.fillText(date,FILM_W-40-ctx.measureText(date).width,FILM_H-42);
 }
-function lockFilm(on){["filmSpeed","filmStill","filmLight"].forEach(id=>{$(id).disabled=on})}
+function lockFilm(on){["filmSpeed","filmStill","filmLight","filmSharp"].forEach(id=>{$(id).disabled=on})}
 async function makeFilm(){
   const p=film&&plantById(film.id);
   if(!p||film.busy)return;
@@ -60,7 +60,7 @@ async function makeFilm(){
   me.busy=true;
   $("filmMake").disabled=true;
   lockFilm(true);
-  const ctx=$("filmCanvas").getContext("2d"),letGo=keepScreenOn();
+  const cv=$("filmCanvas"),ctx=cv.getContext("2d"),letGo=keepScreenOn(),size=$("filmSharp").checked?FILM_SHARP:1;
   let rec=null,stream=null;
   try{
     /* Before the recording starts, since the search would make the film stutter */
@@ -71,13 +71,15 @@ async function makeFilm(){
     if($("filmLight").checked)$("filmMake").textContent="Jämnar ut ljuset";
     const light=$("filmLight").checked?await evenLight(photos,places,FILM_W/FILM_H,alive):null;
     if(!alive())return;
-    const frame=i=>filmFrame(photos[i],places.get(photos[i].id),light&&light[i]);
+    const frame=i=>filmFrame(photos[i],places.get(photos[i].id),light&&light[i],size);
+    cv.width=FILM_W*size;cv.height=FILM_H*size;
+    ctx.setTransform(size,0,0,size,0,0);
     let cur=await frame(0),next=null;
     const day=i=>daysBetween(photos[0].date,photos[i].date);
     filmDraw(ctx,cur,null,0,p,photos[0],0);
-    stream=$("filmCanvas").captureStream(30);
+    stream=cv.captureStream(30);
     const mime=filmMime(),chunks=[];
-    rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
+    rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000*size*size});
     rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
     const stopped=new Promise(r=>rec.onstop=r);
     rec.start(500);

@@ -5,6 +5,7 @@ Newest version first. The app's user interface is in Swedish, so Swedish UI labe
 ## 3.47.0 – 2026-12-25
 
 - The photo round and the measuring round go one place at a time, and on a place with a map one shelf at a time from the left. `walkOrder` in `js/52-karta.js`
+- A film can be made sharper, 1080 × 1350 instead of 720 × 900. `js/16-film.js`
 
 ## 3.46.2 – 2026-12-25
 

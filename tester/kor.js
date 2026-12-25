@@ -1795,7 +1795,10 @@ test("a film can even out the light without changing slow differences or burning
     const slow=lightGains(Array.from({length:14},(_,i)=>[90+i*3,100+i*3,80+i*3])).slice(5,9).flat(),steps=[.4,.9,1,1.3,2.4].every(g=>{const t=lightTable(g);return t[0]===0&&t[255]===255&&t.every((v,i)=>!i||v>=t[i-1])});
     return {raw:await far(false),even:await far(true),steps,slow:Math.max(...slow)-Math.min(...slow)}});
   ok(r.raw>40&&r.even<6,`the frames are ${r.even} from the first photo, ${r.raw} before`);eq([r.steps,r.slow<.03],[true,true],"black, white and a slow change are kept: "+r.slow);
-  await p.check("#filmLight");await p.selectOption("#filmSpeed","450");await p.click("#filmMake");ok(await p.isDisabled("#filmLight"));await p.waitForSelector("#filmSave:visible",{timeout:40000});eq(await p.isDisabled("#filmLight"),false);await shot(p,"film-ljus");
+  await p.check("#filmLight");await p.check("#filmSharp");await p.selectOption("#filmSpeed","450");await p.click("#filmMake");ok(await p.isDisabled("#filmLight"));await p.waitForSelector("#filmSave:visible",{timeout:40000});eq(await p.isDisabled("#filmLight"),false);await shot(p,"film-ljus");
+  /* The sharper film is larger, with everything in the same place */
+  eq(await p.evaluate(async()=>{const v=document.createElement("video");v.muted=true;v.src=URL.createObjectURL(film.blob);await new Promise((r,x)=>{v.onloadedmetadata=r;v.onerror=x});return [v.videoWidth,v.videoHeight]}),[1080,1350]);
+  eq(await p.evaluate(()=>{const c=$("filmCanvas").getContext("2d"),lime=(x,y,w,h)=>{const d=c.getImageData(x,y,w,h).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]>190&&d[i+1]>220&&d[i+2]<110)n++;return n};return [lime(57,1200,330,100)>800,lime(500,100,400,900)]}),[true,0]);
 });
 /* ── iPhone ── */
 const IPHONE={ua:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 EdgiOS/140.0 Mobile/15E148 Safari/604.1",touch:true};
