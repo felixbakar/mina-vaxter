@@ -61,6 +61,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/51-ljus.js` | Evens out the light between the photos of a film |
 | `js/52-karta.js` | A photo of a place with a pin for every plant |
 | `js/53-flyttar.js` | Remembers when a plant was moved, and renames places |
+| `js/54-dubbletter.js` | Finds photos and entries that are there twice |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

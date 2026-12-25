@@ -644,6 +644,23 @@ test("the readings of several places are compared in one chart",async p=>{
   const b=await p.locator("#comparePlaces svg").first().boundingBox();await p.mouse.click(b.x+b.width-15,b.y+30);ok(/62 % Växtskåpet, /.test(await text(p,"#comparePlaces .gc-tip")),await text(p,"#comparePlaces .gc-tip"));
   await p.click("#comparePlaces .cmp-key >> text=Fönstret");eq(await p.$$eval("#comparePlaces .gc-line",e=>e.length),1);await p.click("#comparePlaces >> text=Temperatur");eq(await p.$$eval("#comparePlaces .gc-line",e=>e.length),2);
 });
+test("duplicates are found and removed one at a time, and relatives may share a photo",async p=>{
+  await load(p);await p.evaluate(async()=>{
+    const pic=n=>{const c=document.createElement("canvas");c.width=60;c.height=80;const x=c.getContext("2d");x.fillStyle="#ccc";x.fillRect(0,0,60,80);x.fillStyle="#174";x.fillRect(5+n*9,10+n*8,22,30);return c.toDataURL("image/jpeg")},day=plusDays(today(),-4),shot=(id,n)=>({id,date:day,data:pic(n)});
+    const a=plantById("albo1"),b=plantById("del"),t=plantById("thai");[a,b,t].forEach(x=>{x.photos=[];x.documents=[]});t.parentId="albo1";b.parentId=null;a.parentId=null;
+    a.photos=[shot("f1",0),shot("f2",3)];b.photos=[shot("f3",3),shot("f4",5)];t.photos=[shot("f5",0)];
+    b.documents=[{id:"e1",date:day,watered:true,note:"Hej"},{id:"e2",date:day,watered:true,note:"Hej",quick:true},{id:"e3",date:day,watered:true,note:"Annat"}];
+    for(const x of [a,b,t])await put(x);await addPlant("Tom");await addPlant("Tom");
+    await saveWishes(normalizeWishes([{id:"w1",name:"Burle"},{id:"w2",name:"Burle"},{id:"w3",name:"Spiritus"}]));openBackupDialog()});
+  await p.click("#openTwins");await p.waitForFunction(()=>/ser ut att finnas/.test($("twinText").textContent));await shot(p,"dubbletter");
+  eq(await p.evaluate(()=>twins.map(t=>t.photos?t.photos.map(e=>e.x.id).join("="):t.title)),["f2=f3","Deliciosa","Tom","Burle"]);
+  await p.click("#twinList [data-k='1']");await p.waitForFunction(()=>twins.length===3);eq(await p.evaluate(()=>[plantById("albo1").photos.length,plantById("del").photos.map(x=>x.id)]),[2,["f4"]]);
+  await p.click('#twinList [aria-label="Ta bort: Deliciosa"]');await p.waitForFunction(()=>twins.length===2);eq(await p.evaluate(()=>plantById("del").documents.map(d=>d.id)),["e1","e3"]);
+  /* Saying no to deleting a plant leaves it in the list */
+  await p.click('#twinList [aria-label="Ta bort: Tom"]');await p.click("#askCancel");await p.waitForTimeout(400);eq(await p.evaluate(()=>[twins.length,plants.filter(x=>x.name==="Tom").length]),[2,2]);await p.click('#twinList [aria-label="Ta bort: Tom"]');await p.click("#askOk");await p.waitForFunction(()=>twins.length===1);
+  await p.evaluate(()=>hideToast());await p.click('#twinList [aria-label="Ta bort: Burle"]');await p.waitForFunction(()=>/Inget finns två gånger/.test($("twinText").textContent));eq(await p.evaluate(()=>[wishes.map(w=>w.name),plants.filter(x=>x.name==="Tom").length]),[["Burle","Spiritus"],1]);
+  await p.click("#toast button");await p.waitForFunction(()=>wishes.length===3);await p.click("#twinClose");await p.waitForFunction(()=>twins===null);
+});
 test("moves are remembered, shown among the events and used for older readings",async p=>{
   await load(p,placed());const at=(...d)=>p.evaluate(d=>d.map(n=>placeOn(plantById("albo1"),plusDays(today(),n))),d),events=()=>p.evaluate(()=>eventsOf(plantById("albo1")).filter(e=>/^Flyttad/.test(e.type)).map(e=>[e.type,e.note]));
   await p.evaluate(()=>{go("albo1");openInfoDialog("albo1")});await p.fill("#info_plats","Fönstret");await p.click("#infoSave");await p.waitForFunction(()=>!$("infoDialog").open);eq(await events(),[["Flyttad till Fönstret","Från Växtskåpet"]]);eq(await at(-1,0),["Växtskåpet","Fönstret"]);
@@ -729,6 +746,12 @@ test("sensor readings for a place are drawn, used in remarks, undone and backed 
   const f=await exportFile(p);await p.evaluate(()=>saveClimate([]));await p.evaluate(()=>openBackupDialog());await p.setInputFiles("#importFile",f);await p.click("#askOk");await p.waitForFunction(()=>climate.length===40&&!$("backupDialog").open);
   await p.evaluate(()=>openSensorDialog("Växtskåpet"));await p.click("#sensorClear");await p.waitForFunction(()=>!climate.length);await p.click("#toast button");await p.waitForFunction(()=>climate.length===40);
   await p.evaluate(async()=>{await saveChain;await loadPlants()});eq(await p.evaluate(()=>[climate.length,normalizeClimate([null,{place:"x",date:"igår",temperature:[1,1,1]},{place:"x",date:"2026-01-01",temperature:[1,5,2]},{place:"x",date:"2026-01-01",humidity:[50,40,60]}]).length]),[40,1]);
+});
+test("a message with a button can be used while a sheet is open, and stays when the sheet closes",async p=>{
+  await load(p);await p.evaluate(()=>{window.ran=0;openInfoDialog("albo1");toast("Borttaget",{label:"Ångra",run:()=>{ran++}})});await still(p,"infoDialog");await p.click("#toast button");eq(await p.evaluate(()=>[ran,$("toast").classList.contains("show"),$("infoDialog").open]),[1,false,true]);
+  await p.evaluate(()=>{toast("Borttaget",{label:"Ångra",run:()=>{ran++}});$("infoDialog").close()});await p.waitForFunction(()=>$("toast").parentElement===document.body);ok(await p.isVisible("#toast"));await p.click("#toast button");eq(await p.evaluate(()=>ran),2);
+  /* A message that has gone away does not come back when the sheet closes */
+  await p.evaluate(()=>{openInfoDialog("albo1");toast("Borttaget",{label:"Ångra",run(){}});hideToast();$("infoDialog").close()});await p.waitForFunction(()=>$("toast").parentElement===document.body);eq(await p.evaluate(()=>[$("toast").classList.contains("show"),$("toast").matches(":popover-open")]),[false,false]);
 });
 test("a message with a button stays on the screen however long it is",async p=>{
   await load(p);for(const w of [320,390])for(const t of ["Kort","40 dagar lades till för Växtskåpet i vardagsrummet","Donaudampfschifffahrtsgesellschaftskapitän är nu en av dina växter"]){

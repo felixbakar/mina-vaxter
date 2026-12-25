@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.45.0 – 2026-12-25
+
+- "Leta efter dubbletter" in the settings finds photos from the same day that look the same, also on two different plants, and entries, plants, wishes, reminders and costs that are there twice. It is meant for what the double taps fixed in 3.42.1 and 3.42.2 may have left behind. Nothing is removed until the user says which one, and a removal can be undone. `js/54-dubbletter.js`
+- The button in a message can be tapped while a sheet is open. `hostToast` in `js/03-navigering.js`
+
 ## 3.44.0 – 2026-12-25
 
 - Moves are remembered. "Flyttad till Fönstret" is shown among the events of the plant, readings without a place are counted where the plant stood that day, and "Vad ger blad?" leaves out a leaf that was on its way during a move. `js/53-flyttar.js`

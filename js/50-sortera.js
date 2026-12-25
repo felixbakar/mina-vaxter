@@ -50,24 +50,26 @@ async function describeSorted(s,f){
   const had=day&&await alreadyIn(f,day);
   if(had&&here())$("sortNote").textContent=`Bilden finns redan på ${had.name}.`;
 }
-/* The plant that already has this photo. Only photos from the same day are compared, as small pictures of their brightness. */
+/* The brightness of a photo in 16 × 16 squares, and whether two photos are the same when compared that way */
+async function brightnessOf(url){
+  const cv=document.createElement("canvas"),c=cv.getContext("2d",{willReadFrequently:true});
+  cv.width=cv.height=SAME_SIDE;
+  c.imageSmoothingQuality="high";
+  c.drawImage(await loadImage(url),0,0,SAME_SIDE,SAME_SIDE);
+  const px=c.getImageData(0,0,SAME_SIDE,SAME_SIDE).data;
+  return Array.from({length:SAME_SIDE*SAME_SIDE},(_,i)=>px[i*4]*.3+px[i*4+1]*.59+px[i*4+2]*.11);
+}
+function sameBrightness(a,b){return a.reduce((sum,v,i)=>sum+Math.abs(v-b[i]),0)/a.length<SAME_LIMIT}
+/* The plant that already has this photo. Only photos from the same day are compared. */
 async function alreadyIn(file,day){
   const list=plants.flatMap(p=>p.photos.filter(x=>x.date===day).map(x=>({p,x}))).slice(0,SAME_MAX);
   if(!list.length)return null;
-  const small=async url=>{
-    const cv=document.createElement("canvas"),c=cv.getContext("2d",{willReadFrequently:true});
-    cv.width=cv.height=SAME_SIDE;
-    c.imageSmoothingQuality="high";
-    c.drawImage(await loadImage(url),0,0,SAME_SIDE,SAME_SIDE);
-    const px=c.getImageData(0,0,SAME_SIDE,SAME_SIDE).data;
-    return Array.from({length:SAME_SIDE*SAME_SIDE},(_,i)=>px[i*4]*.3+px[i*4+1]*.59+px[i*4+2]*.11);
-  };
   const thumb=URL.createObjectURL(await resizeImage(file,THUMB_SIDE));
   try{
-    const mine=await small(thumb);
+    const mine=await brightnessOf(thumb);
     for(const {p,x} of list){
-      const other=await photoUrl(x.id,"thumb").then(small).catch(()=>null);
-      if(other&&mine.reduce((sum,v,i)=>sum+Math.abs(v-other[i]),0)/mine.length<SAME_LIMIT)return p;
+      const other=await photoUrl(x.id,"thumb").then(brightnessOf).catch(()=>null);
+      if(other&&sameBrightness(mine,other))return p;
     }
   }finally{URL.revokeObjectURL(thumb)}
   return null;

@@ -317,10 +317,17 @@ function toast(msg,action=null,mark=""){
     b.onclick=()=>{hideToast();Promise.resolve(action.run()).catch(e=>{if(!e||!e.shown)toast("Kunde inte ångra")})};
     t.append(b);
   }
-  try{if(t.showPopover&&!t.matches(":popover-open"))t.showPopover()}catch(e){}
+  hostToast(action&&[...document.querySelectorAll("dialog[open]")].pop()||document.body);
   t.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer=setTimeout(hideToast,action?8000:mark?4000:2400);
+}
+/* Nothing outside an open sheet can be tapped, so a message with a button is placed in the sheet. It moves back to the
+   page if the sheet closes while it is still shown, see 25-ark.js. */
+function hostToast(home){
+  const t=$("toast");
+  if(t.parentElement!==home)home.append(t);
+  try{if(t.showPopover&&!t.matches(":popover-open"))t.showPopover()}catch(e){}
 }
 function hideToast(){
   const t=$("toast");

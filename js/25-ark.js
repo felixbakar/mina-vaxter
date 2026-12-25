@@ -37,6 +37,11 @@ document.querySelectorAll("dialog:not(#cameraDialog,#fitDialog,#measureDialog)")
   d.addEventListener("close",e=>{
     if(e.target!==d||d.open)return;
     delete d.dataset.changed;
+    if(d.contains($("toast"))){
+      const on=$("toast").classList.contains("show");
+      hostToast(document.body);
+      if(!on)hideToast();
+    }
     if(resumable!==d&&$("toast").textContent.startsWith(NOT_SAVED))hideToast();   /* another form has taken over */
   });
   const grab=document.createElement("div");

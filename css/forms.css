@@ -188,3 +188,17 @@ input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1)}
 /* A form that takes a while to save, for example while photos are being saved. A quick save is over before it shows. */
 .modal-actions .primary{transition:opacity .15s}
 .modal-actions .primary[aria-busy=true]{opacity:.45;transition-delay:.3s}
+
+/* Things that are there twice */
+.twins{display:grid;gap:14px;margin:16px 0 0;padding:0 0 70px;list-style:none}
+.twins li{padding-top:14px;border-top:1.5px solid var(--line)}
+.twin-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.twin-photos time{grid-column:1/-1;font-weight:650}
+.twin-photos div{display:grid;gap:8px;align-content:start}
+.twin-photos img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:26px 6px 26px 6px;background:var(--wait)}
+.twin-photos b,.twin-thing b{line-height:1.2;overflow-wrap:anywhere}
+.twin-thing{display:flex;align-items:center;gap:12px}
+.twin-thing>i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:16px 4px 16px 4px;background:var(--soft);color:var(--leaf2)}
+.twin-thing>div{flex:1;min-width:0}
+.twin-thing span{display:block;color:var(--muted);font-size:15px;overflow-wrap:anywhere}
+.twin-thing .due-btn{flex:none}
