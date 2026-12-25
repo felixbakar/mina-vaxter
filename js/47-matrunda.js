@@ -4,7 +4,7 @@ const TOUR_FIELDS={height:"tourHeight",leaves:"tourLeaves",largestLeaf:"tourLarg
 let tour=null;   /* {ids, i, added: [[plantId, entryId, whether it was saved (a promise)]]} */
 function startTour(ids){
   if(!ids.length)return;
-  tour={ids,i:0,added:[]};
+  tour={ids:walkOrder(ids),i:0,added:[]};
   paintTour();
   $("tourDialog").showModal();
   $("tourHeight").focus();

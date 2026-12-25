@@ -2,14 +2,14 @@
    Every shot is saved immediately with today's date. The summary at the end is where new leaves
    are marked and bad shots are removed. */
 let round=null;
-/* Without arguments the round covers every plant with an overdue photo, oldest first */
+/* Without arguments the round covers every plant with an overdue photo. It starts at the place of the most overdue one. */
 async function startRound(ids=null){
   const list=ids||scope().map(p=>({p,i:reminderInfo(p)})).filter(x=>x.i).sort((a,b)=>b.i.days-a.i.days).map(x=>x.p.id);
   if(!list.length)return;
-  round={ids:list,i:0,taken:[]};
+  round={ids:walkOrder(list),i:0,taken:[]};
   $("rootPhoto").checked=$("closeUp").checked=false;
   editingPhotoId=null;
-  activePlantId=list[0];
+  activePlantId=round.ids[0];
   await openCamera("round");
 }
 function paintRound(){

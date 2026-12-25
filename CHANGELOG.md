@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.47.0 – 2026-12-25
+
+- The photo round and the measuring round go one place at a time, and on a place with a map one shelf at a time from the left. `walkOrder` in `js/52-karta.js`
+
 ## 3.46.2 – 2026-12-25
 
 - "Leta efter dubbletter" and "Sortera in bilder" compare colours as well as brightness, so that photos of different plants in front of the same or an equally bright wall are not taken for the same photo. `sameColours` in `js/50-sortera.js`

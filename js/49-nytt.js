@@ -2,6 +2,7 @@
    The changelog is for developers. This is for the user: what can be done, and where it is. The latest first.
    v is the version a thing arrived in. After an update a message offers the list, if there is something new in it. */
 const NEWS=[
+  {v:"3.47.0",icon:"camera",title:"Fotorundan följer hyllan",text:"Fotorundan och mätrundan går plats för plats. Har platsen en karta går de hylla för hylla från vänster."},
   {v:"3.46.0",icon:"light",title:"Ljuskarta över skåpet",text:"Tryck på Ljus under kartan, så syns senaste PPFD vid varje växt. Du kan också visa namn, vattning och antal blad."},
   {v:"3.45.0",icon:"search",title:"Leta efter dubbletter",text:"Hittar samma bild på två växter och sådant som sparats två gånger. Finns under Backup."},
   {v:"3.44.0",icon:"move",title:"Flyttar och nya namn på platser",text:"Appen minns när en växt flyttades. Tryck på pennan vid en plats för att byta namn, så följer mätvärden och karta med."},

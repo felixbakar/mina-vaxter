@@ -76,6 +76,20 @@ function repaintMaps(){
   if(where&&p)where.outerHTML=whereHtml(p);
 }
 
+/* Sorts plants the way they stand, for a round with the camera or the ruler: one place at a time, and on a map one shelf at
+   a time from the left. The places come in the order they are first mentioned, and plants without a pin keep theirs. */
+const SHELVES=6;
+function walkOrder(ids){
+  const at=new Map(ids.map(id=>{
+    const p=plantById(id),place=p&&p.info&&p.info.plats||"",m=place&&mapOf(place),q=m&&m.pins.find(q=>q.id===id);
+    return [id,{place,shelf:q?Math.round(q.y*SHELVES):SHELVES+1,x:q?q.x:0}];
+  })),places=[...new Set([...at.values()].map(s=>s.place))];
+  return ids.slice().sort((a,b)=>{
+    const s=at.get(a),t=at.get(b);
+    return places.indexOf(s.place)-places.indexOf(t.place)||s.shelf-t.shelf||s.x-t.x;
+  });
+}
+
 /* ── Making and changing a map ── */
 let mapping=null;   /* {place, next: the plant that is placed by the next tap on the photo} */
 function openMap(place){
