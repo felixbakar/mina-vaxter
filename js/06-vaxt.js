@@ -94,10 +94,9 @@ function renderPlant(root,p){
   const {i:sel}=frameState(p);
   const leafCount=photos.filter(x=>x.newLeaf).length;
   const pend=activePending(p);
-  const counts=[photos.length?plural(photos.length,"bild","bilder"):""].filter(Boolean);
+  const counts=[p.photos.length?`<button class="lnk" onclick="openGallery('${p.id}')">${p.photos.length===1?"1 bild":`Alla ${p.photos.length} bilder`}</button>`:""].filter(Boolean);
   if(leafCount)counts.push(plural(leafCount,"nytt blad","nya blad"));
   if(pend)counts.push("blad på väg");
-  if(roots.length)counts.push(plural(roots.length,"rotbild","rotbilder"));
   const n=photos.length;
   const rd=rootDue(p);
   const fd=feedDue(p),pd=repotDue(p);

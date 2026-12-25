@@ -343,8 +343,33 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .marks .next b{color:var(--leaf2)}
 .marks .next time{color:var(--muted)}
 #milestones{margin-bottom:46px}
-.cheer{display:flex;align-items:center;gap:14px;width:100%;margin-top:22px;padding:10px 18px 10px 10px;border-radius:26px 6px 26px 6px;background:var(--lime);color:#0F3D2C;text-align:left}
-.cheer>:last-child{min-width:0;overflow-wrap:anywhere}
-.cheer+.cheer{margin-top:8px}
-.cheer+.todo{margin-top:34px}
 .left-note{margin:6px 0 0;color:var(--muted)}
+.hold-hint{margin-top:16px}
+
+/* ── All photos ── */
+#galleryDialog .modal{position:relative}
+#galleryPick{position:absolute;right:22px;top:30px}
+#galleryBody h3{margin:20px 0 10px;font-size:24px;line-height:1}
+#galleryBody h3 small{margin-left:3px;color:var(--muted);font:650 15px/1 var(--font)}
+#galleryClose{flex:1}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gal button{position:relative;display:block;aspect-ratio:4/5;border-radius:22px 5px 22px 5px;overflow:hidden;background:var(--wait)}
+.gal img{width:100%;height:100%;object-fit:cover;transition:transform .16s}
+.gal time{position:absolute;left:10px;bottom:7px;color:#fff;font-size:15px;font-weight:700;text-shadow:0 1px 5px rgba(8,30,21,.8)}
+.gal i{position:absolute;right:8px;top:8px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(8,30,21,.7);color:#fff}
+.gal i .ic{width:15px;height:15px}
+.gal i.leaf{width:15px;height:15px;border-radius:8px 2px 8px 2px;background:var(--lime);box-shadow:0 0 0 2px rgba(8,30,21,.5)}
+.gal .on{box-shadow:0 0 0 4px var(--glow)}
+.gal .on img{transform:scale(.93);border-radius:18px 4px 18px 4px}
+#galleryMove{flex:1 1 130px;width:auto;min-height:50px}
+#galleryMove:disabled,#galleryDelete:disabled{opacity:.45}
+@media(min-width:680px){.gal{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* ── What gives leaves ── */
+.speed{margin:0}
+.speed>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin-top:16px}
+.speed dt{font-weight:650;overflow-wrap:anywhere}
+.speed dd{margin:0;color:var(--muted)}
+.speed i{grid-column:1/-1;height:20px;border-radius:14px 4px 14px 4px;background:var(--leaf2);opacity:.45}
+.speed .best i{background:var(--lime);opacity:1;box-shadow:inset 0 0 0 1.5px rgba(15,61,44,.28)}
+.speed+.rg-note{margin-top:16px}

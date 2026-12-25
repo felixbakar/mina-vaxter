@@ -2,9 +2,14 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
-## 3.12.0 – 2026-12-25
+## 3.13.0 – 2026-12-25
 
-- "Milstolpar" under "Om växten": leaves, size, height, roots, cuttings and time at home, worked out from what is already stored. The next one is shown first, and the home page mentions a milestone on the day itself. `js/31-milstolpar.js`
+- "Alla bilder": every photo of a plant in one place, by year, including root photos. Several can be chosen and moved to another plant or deleted at once, and undone. Opened from the number of photos on the plant page. `js/32-alla-bilder.js`
+- "Vad ger blad?" in the overview compares how quickly new leaves come by place, season, light and feeding. Groups with fewer than two gaps are left out, and the page says when the figures are uncertain. `js/33-insikter.js`
+- Moving and deleting one photo use the same code as moving and deleting several. `js/02-bilder.js`
+- Headings no longer reach the button beside them while the web font is loading.
+- The overview is drawn faster with a large collection, since date calculations are remembered. `dayNum` in `js/01-databas.js`
+- "Milstolpar" under "Om växten": leaves, size, height, roots, cuttings and time at home, worked out from what is already stored. The next one is shown first, and a milestone is mentioned on the photo in the collection on the day itself. `js/31-milstolpar.js`
 - "Dött eller bortskänkt" in the plant menu: the plant leaves the collection, the reminders and the averages, but keeps its photos and history under "Tidigare växter" in the overview. Until now the only choice was to delete it. `js/30-tidigare.js`
 - The rooting section says how many cuttings survived, when some did not.
 - Declarations that later rules always override were removed from the stylesheets.

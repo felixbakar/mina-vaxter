@@ -282,7 +282,7 @@ async function savePhoto(){
       await put(plant);
       const to=plants.find(x=>x.id===$("photoPlant").value);
       closePhotoDialog();
-      if(to&&to!==plant){await movePhoto(editing,plant.id,to.id);return}
+      if(to&&to!==plant){await movePhotos([editing],plant.id,to.id);return}
       render();
       if(!newLeaf||!leafToast(plant))toast("Bilden uppdaterades");
       return;
@@ -308,17 +308,31 @@ function leafToast(p){
   if(n)toast(n===1?`Första nya bladet på ${p.name}`:`Nytt blad! Nummer ${n} på ${p.name}`,null,groupOf(p)==="other"?sproutmark():leafmark());
   return !!n;
 }
-/* Moves a photo to another plant. Both plants are written together, so the photo can neither be lost nor doubled. */
-async function movePhoto(photoId,fromId,toId,back=false){
-  const from=plants.find(x=>x.id===fromId),to=plants.find(x=>x.id===toId),photo=from&&from.photos.find(x=>x.id===photoId);
-  if(!photo||!to)return;
-  from.photos=from.photos.filter(x=>x!==photo);
-  to.photos.push(photo);
+/* Moves photos to another plant. Both plants are written together, so no photo can be lost or doubled. */
+async function movePhotos(ids,fromId,toId,back=false){
+  const from=plants.find(x=>x.id===fromId),to=plants.find(x=>x.id===toId),moving=from?from.photos.filter(x=>ids.includes(x.id)):[];
+  if(!moving.length||!to)return;
+  from.photos=from.photos.filter(x=>!moving.includes(x));
+  to.photos.push(...moving);
   delete ui.sel[fromId];
   await putTogether([from,to]);
   render();
-  if(back){toast("Bilden är tillbaka");return}
-  toast(`Bilden flyttades till ${to.name}`,{label:"Ångra",run:()=>movePhoto(photoId,toId,fromId,true)});
+  const one=moving.length===1,what=one?"Bilden":`${moving.length} bilder`;
+  if(back){toast(`${what} är tillbaka`);return}
+  toast(`${what} flyttades till ${to.name}`,{label:"Ångra",run:()=>movePhotos(ids,toId,fromId,true)});
+}
+/* The images are kept in memory for as long as the deletion can be undone */
+async function deletePhotos(plantId,ids){
+  const plant=plants.find(p=>p.id===plantId),gone=plant?plant.photos.filter(x=>ids.includes(x.id)):[];
+  if(!gone.length)return;
+  const images=await Promise.all(gone.map(x=>imageBlob(x.id))),what=gone.length===1?"Bilden":`${gone.length} bilder`;
+  plant.photos=plant.photos.filter(x=>!gone.includes(x));
+  await put(plant);
+  for(const x of gone)await dropImage(x.id);
+  render();
+  toast(`${what} togs bort`,images.some(Boolean)?{label:"Ångra",run:()=>undoOn(plantId,p=>{
+    gone.forEach((x,i)=>{if(images[i])p.photos.push(Object.assign({},x,{data:images[i]}))});
+  },`${what} är tillbaka`)}:null);
 }
 /* Saves several photos one at a time. If one fails, the photos already saved are kept. */
 async function saveMany(plant,files,fields,btn){
@@ -346,13 +360,6 @@ async function deletePhotoFromDialog(plantId,photoId){
     btn.style.color="#fff";
     return;
   }
-  const plant=plants.find(p=>p.id===plantId);
-  if(!plant)return;
-  const photo=plant.photos.find(x=>x.id===photoId),image=await imageBlob(photoId);
-  plant.photos=plant.photos.filter(x=>x.id!==photoId);
-  await put(plant);
-  await dropImage(photoId);
+  await deletePhotos(plantId,[photoId]);
   closePhotoDialog();
-  render();
-  toast("Bilden togs bort",photo&&image?{label:"Ångra",run:()=>undoOn(plantId,p=>{p.photos.push(Object.assign({},photo,{data:image}))},"Bilden är tillbaka")}:null);
 }

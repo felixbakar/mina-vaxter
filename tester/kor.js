@@ -430,6 +430,20 @@ const placed=()=>{
   by("del").documents=[{id:"e1d",date:iso(-80),height:"30"},{id:"e2d",date:iso(-10),height:"52"}];
   return s;
 };
+test("leaf gaps are compared by place, season, light and feeding",async p=>{
+  const s=seed(),img=s.plants.find(x=>x.id==="albo1").photos[0].data;
+  /* Leaves on fixed dates, so that the seasons are known: every 20 days in a cabinet during summer, every 50 on a shelf during winter */
+  const grow=(id,place,start,gap,n,ppfd)=>({id,name:id,createdAt:start,group:"monstera",info:{plats:place},photos:Array.from({length:n},(_,i)=>{const d=new Date(start+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+i*gap);return {id:id+i,date:d.toISOString().slice(0,10),data:img,newLeaf:true}}),documents:[{id:id+"d",date:start,ppfd}]});
+  s.plants=[grow("snabb","Växtskåpet","2025-06-05",20,4,"450"),grow("seg","Hyllan","2024-12-02",50,3,"80")];
+  s.plants[1].documents[0].date="2025-01-21";
+  s.plants[0].documents.push({id:"f1",date:"2025-06-10",fertilized:true},{id:"f2",date:"2025-07-01",fertilized:true});
+  await load(p,s);const g=k=>p.evaluate(k=>leafGroups(leafGaps(),k).map(x=>[x.name,x.avg,x.n]),k);
+  eq(await g("place"),[["Växtskåpet",20,3],["Hyllan",50,2]]);eq(await g("season"),[["Sommar",20,3],["Vinter",50,2]]);
+  eq(await g("light"),[["Över 400 PPFD",20,3],["Under 100 PPFD",50,2]]);eq(await g("feed"),[],"one group is nothing to compare");
+  await p.evaluate(()=>go("stats"));eq(await p.$$eval("#insights .preset",e=>e.map(x=>x.textContent)).then(x=>x.slice(0,1)),["Plats"]);
+  await p.click("#insights >> text=Ljus");ok(/Över 400 PPFD\s*20 dagar/.test(await text(p,"#insights")),await text(p,"#insights"));ok(/osäkra än/.test(await text(p,"#insights")));
+  if(SHOTS)await p.locator("#insights").screenshot({path:path.join(SHOTS,"insikter.png")});
+});
 test("places show the latest readings and filter the collection",async p=>{
   await load(p,placed());await p.evaluate(()=>go("stats"));
   const t=(await p.$$eval(".place",e=>e.map(x=>x.innerText.replace(/\s+/g," "))));
@@ -893,6 +907,22 @@ test("a photo of a new leaf is announced with its number",async p=>{
   if(SHOTS){await p.waitForTimeout(1600);await p.screenshot({path:path.join(SHOTS,"nytt-blad.png")})}
   await p.evaluate(()=>editSelected());await p.click("#savePhoto");await p.waitForFunction(()=>$("toast").textContent==="Bilden uppdaterades");
 });
+test("all photos: open one, move several, delete several and undo",async p=>{
+  await load(p);await p.evaluate(()=>go("albo1"));const n=await p.evaluate(()=>currentPlant().photos.length),to=await p.evaluate(()=>plants.find(x=>x.id==="del").photos.length);
+  await p.click(".lineage >> text=Alla "+n+" bilder");eq(await p.locator(".gal button").count(),n);
+  if(SHOTS){await p.waitForTimeout(400);await p.screenshot({path:path.join(SHOTS,"alla-bilder.png")})}
+  const dates=await p.evaluate(()=>[...document.querySelectorAll(".gal button")].map(b=>currentPlant().photos.find(x=>x.id===b.dataset.id).date));eq(dates,dates.slice().sort().reverse());
+  const third=await p.locator(".gal button").nth(2).getAttribute("data-id");await p.locator(".gal button").nth(2).click();
+  eq(await p.evaluate(()=>[$("galleryDialog").open,$("lightbox").classList.contains("show"),lightboxPhotoId]),[false,true,third]);await p.evaluate(()=>closeLightbox());
+  const choose=async()=>{await p.evaluate(()=>openGallery("albo1"));await p.click("#galleryPick");ok(await p.evaluate(()=>$("galleryDelete").disabled),"nothing chosen yet");for(const i of [0,1,3])await p.locator(".gal button").nth(i).click();await p.locator(".gal button").nth(3).click();eq(await text(p,"#galleryDelete"),"Ta bort 2")};
+  await choose();const ids=await p.evaluate(()=>[...gallerySel]);await p.selectOption("#galleryMove","del");await p.waitForFunction(()=>/2 bilder flyttades/.test($("toast").textContent));
+  const counts=()=>p.evaluate(()=>["albo1","del"].map(i=>plants.find(x=>x.id===i).photos.length));eq(await counts(),[n-2,to+2]);
+  await p.click("#toast button");await p.waitForFunction(()=>/är tillbaka/.test($("toast").textContent));eq(await counts(),[n,to]);
+  await choose();await p.click("#galleryDelete");await p.waitForFunction(()=>/2 bilder togs bort/.test($("toast").textContent));eq(await counts(),[n-2,to]);
+  eq(await p.evaluate(async ids=>Promise.all(ids.map(async i=>!!(await imageBlob(i)))),ids),[false,false],"the image data is gone too");
+  await p.click("#toast button");await p.waitForFunction(()=>/är tillbaka/.test($("toast").textContent));eq(await counts(),[n,to]);
+  eq(await p.evaluate(async ids=>Promise.all(ids.map(async i=>!!(await imageBlob(i)))),ids),[true,true]);
+});
 test("replace and delete a photo",async p=>{
   await load(p);await p.evaluate(()=>go("del"));await p.click(".frame-meta .link-btn");
   await p.setInputFiles("#photoFile",{name:"b.jpg",mimeType:"image/jpeg",buffer:await jpegWithDate(p)});
@@ -1103,7 +1133,7 @@ test("milestones are worked out from what is already there",async p=>{
   await p.locator("#milestones button >> text=första bladet").click();eq(await p.evaluate(()=>lightboxPhotoId),"m0");await p.evaluate(()=>closeLightbox());
   /* The day itself is mentioned on the home page. 29 February is moved to 1 March in ordinary years. */
   eq(await p.evaluate(()=>[yearsLater("2024-02-29",1),yearsLater("2024-02-29",4),yearsLater("2025-12-31",1)]),["2025-03-01","2028-02-29","2026-12-31"]);
-  await p.evaluate(async()=>{const x=plants.find(q=>q.id==="albo1");x.info.kopt=plusDays(today(),-100);await put(x);go("home")});ok(/Albo #1\s*100 dagar hemma idag/.test(await text(p,".cheer")),await text(p,".cheer"));
+  await p.evaluate(async()=>{const x=plants.find(q=>q.id==="albo1");x.info.kopt=plusDays(today(),-100);await put(x);go("home")});ok((await text(p,'.tile[data-id="albo1"] .tile-chips')).includes("100 dagar hemma"));
 });
 test("a plant that died leaves the collection and the reminders but keeps its history",async p=>{
   const s=seed();s.plants.find(x=>x.id==="del").feed={every:30,since:iso(-90)};await load(p,s);

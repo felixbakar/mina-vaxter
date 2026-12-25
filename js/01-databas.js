@@ -31,11 +31,19 @@ function uid(){
 function escapeHtml(s){
   return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
 }
-function daysBetween(a,b){
-  if(!a || !b) return 0;
-  const x=new Date(a+"T12:00:00"), y=new Date(b+"T12:00:00");
-  return Math.max(0,Math.round((y-x)/86400000));
+/* Days since 1970. The same few hundred dates are asked for thousands of times, so the answers are kept. */
+const DAY_NUMS=new Map();
+function dayNum(iso){
+  let n=DAY_NUMS.get(iso);
+  if(n===undefined){
+    const [y,m,d]=iso.split("-").map(Number);
+    n=Math.floor(Date.UTC(y,m-1,d)/864e5);
+    DAY_NUMS.set(iso,n);
+  }
+  return n;
 }
+function numIso(n){return new Date(n*864e5).toISOString().slice(0,10)}
+function daysBetween(a,b){return a&&b?Math.max(0,dayNum(b)-dayNum(a)):0}
 function averageLeafInterval(photos){
   const dates=photos.filter(x=>x.newLeaf).map(x=>x.date).sort();
   if(dates.length<2)return 0;

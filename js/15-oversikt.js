@@ -156,6 +156,7 @@ function renderStats(root){
   ${yearReviewHtml()}
   ${compareGrowthHtml()}
   ${rankingHtml()}
+  ${insightsHtml()}
   ${rootingHtml()}
   ${wishesHtml()}
   ${economyHtml()}

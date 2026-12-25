@@ -84,7 +84,8 @@ async function toggleRemind(id){
 
 /* At most two labels, the most important first, so that the plant itself stays visible */
 function tileChips(p){
-  const ci=cuttingInfo(p),out=activeIssues(p).slice(0,1).map(i=>`<span class="chip issue">${escapeHtml(i.type)}</span>`);
+  const ci=cuttingInfo(p),mark=todaysMilestone(p),out=activeIssues(p).slice(0,1).map(i=>`<span class="chip issue">${escapeHtml(i.type)}</span>`);
+  if(mark)out.push(`<span class="chip lime">${mark}</span>`);
   if(isForSale(p))out.push(`<span class="chip sale">${p.sale.price!=null?kr(p.sale.price):"Till salu"}</span>`);
   if(activePending(p))out.push('<span class="chip glow">Blad på väg</span>');
   if(ci&&!ci.potted)out.push(`<span class="chip line">${ci.firstRootDay===null?"Rotar sig":"Har rötter"}, dag ${ci.days}</span>`);
@@ -132,7 +133,7 @@ function renderHome(root){
   const backup=backupRowHtml();
   if(backup)cards.splice(Math.min(1,cards.length),0,backup);   /* second, so that it is visible without swiping past everything else */
   const body=mine.length
-    ? `${celebrateHtml(mine)}${todoHtml(cards,mine.length>1)}${toolsHtml(mine)}<div id="gridWrap">${gridHtml(mine)}</div>${holdHintHtml()}${thenNowHtml(mine)}`
+    ? `${todoHtml(cards,mine.length>1)}${toolsHtml(mine)}<div id="gridWrap">${gridHtml(mine)}</div>${holdHintHtml()}${thenNowHtml(mine)}`
     : `${cards.length?todoHtml(cards,false):""}<section class="sale-empty"><strong>Samlingen är tom just nu.</strong>Sålda växter ligger kvar under Till salu och andra tidigare växter under Översikt. Du kan lägga till en ny växt med knappen nedan.</section>`;
   root.innerHTML=`${mastHtml(groupTitle())}${tabsHtml("home")}${installHtml()}${body}`;
 }

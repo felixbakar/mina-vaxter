@@ -167,7 +167,9 @@ input:focus-visible,select:focus-visible{outline:3px solid var(--glow);outline-o
 .tree-note{margin-top:16px;color:var(--muted)}
 
 /* Additions and adjustments */
-:root{--display:"Bricolage Grotesque","Avenir Next Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif}
+/* Stands in for the condensed headings until the web font has loaded, so that no heading is wider than its place */
+@font-face{font-family:"Narrow stand-in";src:local("Arial Bold"),local("Arial"),local("Roboto Bold"),local("Roboto"),local("Helvetica Neue"),local("Inter"),local("Liberation Sans"),local("DejaVu Sans");size-adjust:76%}
+:root{--display:"Bricolage Grotesque","Avenir Next Condensed","Arial Narrow","Roboto Condensed","Narrow stand-in",system-ui,sans-serif}
 body,button,input,select,textarea{font-family:var(--font)}
 .display{font-family:var(--display)}
 .mast .leafmark{width:54px;height:54px}

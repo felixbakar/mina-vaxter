@@ -29,11 +29,6 @@ function waterAllowed(p){return groupOf(p)==="other"&&!isGone(p)}
 function waterSuggestion(name){
   return WATER_PRESETS.find(x=>x.re&&x.re.test(name||""))||null;
 }
-function dayNum(iso){
-  const [y,m,d]=iso.split("-").map(Number);
-  return Math.floor(Date.UTC(y,m-1,d)/864e5);
-}
-function numIso(n){return new Date(n*864e5).toISOString().slice(0,10)}
 function dm(iso){
   const [y,m,d]=iso.split("-");
   return `${Number(d)} ${MON[Number(m)-1]}`;

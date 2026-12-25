@@ -19,11 +19,14 @@ function stampPlace(p,doc){
    a stored location were made before locations were recorded, and count where the plant is now. */
 function placePoints(name,key){
   const days=new Map();
-  scope().forEach(p=>p.documents.forEach(d=>{
-    const v=num(d[key]);
-    if(v===null||(d.place||(p.info&&p.info.plats))!==name)return;
-    days.set(d.date,[...(days.get(d.date)||[]),v]);
-  }));
+  scope().forEach(p=>{
+    const here=p.info&&p.info.plats;
+    p.documents.forEach(d=>{
+      const v=d[key]&&(d.place||here)===name?num(d[key]):null;
+      if(v===null)return;
+      if(days.has(d.date))days.get(d.date).push(v);else days.set(d.date,[v]);
+    });
+  });
   return [...days].map(([date,v])=>({date,v:v.reduce((a,b)=>a+b,0)/v.length})).sort((a,b)=>a.date.localeCompare(b.date));
 }
 /* The most recent value of each reading */

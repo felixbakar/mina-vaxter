@@ -471,6 +471,19 @@
   </div>
 </dialog>
 
+<dialog id="galleryDialog">
+  <div class="modal">
+    <h2 id="galleryTitle">Alla bilder</h2>
+    <button type="button" class="link-btn" id="galleryPick">Välj</button>
+    <div id="galleryBody"></div>
+    <div class="modal-actions">
+      <button class="secondary danger" id="galleryDelete" hidden>Ta bort</button>
+      <select id="galleryMove" aria-label="Flytta till en annan växt" hidden></select>
+      <button class="secondary" id="galleryClose">Stäng</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="leftDialog">
   <div class="modal">
     <h2 id="leftTitle">Inte kvar längre</h2>
@@ -683,6 +696,8 @@
 <script src="js/29-omplantering.js"></script>
 <script src="js/30-tidigare.js"></script>
 <script src="js/31-milstolpar.js"></script>
+<script src="js/32-alla-bilder.js"></script>
+<script src="js/33-insikter.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

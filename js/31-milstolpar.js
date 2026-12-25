@@ -58,11 +58,8 @@ function milestonesHtml(p){
     <ul class="marks">${items.join("")}</ul>
     ${all.length>MILESTONES_SHOWN?`<button class="link-btn" onclick="toggleOpen('marks')">${open?"Visa färre":`Visa alla ${all.length}`}</button>`:""}</section>`;
 }
-/* On the day itself the home page says so */
-function todaysMilestones(mine){
-  return mine.flatMap(p=>milestonesOf(p).filter(m=>m.date===today()&&!m.photo).slice(0,1).map(m=>({p,m})));
-}
-function celebrateHtml(mine){
-  const list=todaysMilestones(mine).slice(0,2);
-  return list.map(({p,m})=>`<button class="cheer" onclick="openPlant('${p.id}')"><span class="prow-pic">${plantPic(p)}</span><span><b>${escapeHtml(p.name)}</b> ${markText(m)} idag</span></button>`).join("");
+/* On the day itself the photo in the collection says so. A new leaf is already announced when it is saved. */
+function todaysMilestone(p){
+  const m=milestonesOf(p).find(m=>m.date===today()&&!m.photo);
+  return m?cap(markText(m)):"";
 }
