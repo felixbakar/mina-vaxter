@@ -1,6 +1,6 @@
 /* ───────── Hold a plant to log ─────────
-   Holding a finger on a tile opens the most common actions, without leaving the collection. */
-const HOLD_MS=450,HOLD_SLACK=10,HOLD_KEY="mina-vaxter-hallit";
+   Holding a finger on a tile, or on a pin in the map of a place, opens the most common actions. */
+const HOLD_MS=450,HOLD_SLACK=10,HOLD_KEY="mina-vaxter-hallit",HOLDABLE=".tile,.pin";
 let hold=null,holdDone=false;
 function openQuickDialog(id){
   const p=plantById(id);
@@ -18,7 +18,7 @@ function dropHold(){if(hold){clearTimeout(hold.timer);hold=null}}
 $("app").addEventListener("pointerdown",e=>{
   dropHold();
   holdDone=false;
-  const tile=e.isPrimary&&e.button===0&&!e.target.closest("[role=button]")&&e.target.closest(".tile");
+  const tile=e.isPrimary&&e.button===0&&!e.target.closest("[role=button]")&&e.target.closest(HOLDABLE);
   if(!tile)return;
   hold={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{
     hold=null;
@@ -38,6 +38,6 @@ window.addEventListener("click",e=>{
   e.stopPropagation();
 },true);
 document.addEventListener("pointerdown",()=>{holdDone=false},true);
-$("app").addEventListener("contextmenu",e=>{if((hold||holdDone)&&e.target.closest(".tile"))e.preventDefault()});
-$("app").addEventListener("dragstart",e=>{if(e.target.closest(".tile"))e.preventDefault()});
+$("app").addEventListener("contextmenu",e=>{if((hold||holdDone)&&e.target.closest(HOLDABLE))e.preventDefault()});
+$("app").addEventListener("dragstart",e=>{if(e.target.closest(HOLDABLE))e.preventDefault()});
 $("quickClose").onclick=()=>$("quickDialog").close();

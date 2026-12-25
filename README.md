@@ -86,8 +86,15 @@ Photos come first, and everything around them is quiet.
 
 - A plant is one record in the `plants` store and always passes through `normalizePlant` when it is read, so the rest of the app can rely on its fields. A new field needs a line there.
 - Save one plant with `put(p)`. Change several with `changeTogether(list, change)`, which saves all of them or none.
+- A plant stands where `p.info.plats` says, and its earlier places are in `p.moves`. Call `noteMove(p, place)` before changing it, and use `placeOn(p, date)` to know where it stood. A place is known by its name only, so it is renamed with `renamePlace`.
 - Images are stored separately in `photos` and `thumbs`, by the ID of the photo.
 - Data that belongs to no plant is registered with `share(key, {get, set, clean, merge})` and saved with `saveShared(key, value)`. It is then loaded at startup and included in backups automatically.
+
+## Forms
+
+- Connect a form to its button with `savesForm(buttonId, save, fields)`. It is then saved once, however many times the button is tapped, and Enter works in the fields.
+- A form with text, numbers or dates belongs in `RESUMABLE` in `js/25-ark.js`, so that it can be brought back after it has been closed by accident.
+- Messages are shown with `toast(text, {label, run})`. Whatever is removed or changed in one tap should have a button that undoes it.
 
 ## Making changes
 
