@@ -665,6 +665,9 @@ test("a place gets a map: a photo with a pin for every plant",async p=>{
   /* The page of the plant shows where it stands, and so does the collection when only this place is shown */
   eq(await p.evaluate(()=>{const id=plantsAt("Växtskåpet")[0].id;go(id);showTab("om");const on=document.querySelectorAll(".map.where .pin.on");return [on.length,on[0]&&on[0].dataset.id===id]}),[1,true]);await p.click(".map.where .map-edit");await p.click("#mapDone");await p.waitForFunction(()=>!$("mapDialog").open);eq(await p.locator(".map.where .pin.on").count(),1);
   await p.evaluate(()=>showPlace("Växtskåpet"));eq(await p.locator("#gridWrap .map .pin").count(),1);await p.evaluate(()=>setFilter(""));eq(await p.locator("#gridWrap .map").count(),0);
+  /* A place with a new name takes over the map of the old one */
+  await p.evaluate(async()=>{await changeTogether(plantsAt("Växtskåpet"),q=>{q.info.plats="Skåpet"});openMap("Skåpet")});eq(await text(p,"#mapOld"),"Använd kartan över Växtskåpet");await p.click("#mapOld");await p.waitForFunction(()=>mapOf("Skåpet")&&!mapOf("Växtskåpet")&&$("mapOld").hidden);eq([await p.locator("#mapPins .pin").count(),await p.isVisible("#mapOld")],[1,false]);
+  await p.evaluate(async()=>{$("mapDialog").close();await changeTogether(plantsAt("Skåpet"),q=>{q.info.plats="Växtskåpet"});await saveShared("maps",maps.map(m=>({...m,place:"Växtskåpet"})))});
   await p.evaluate(()=>{go("stats");openMap("Växtskåpet")});await p.click("#mapDelete");await p.waitForFunction(()=>!maps.length);await p.click("#toast button");await p.waitForFunction(()=>maps.length===1);
 });
 test("the latest photos of the collection, and all of them by month",async p=>{

@@ -80,6 +80,14 @@ function paintMap(){
   $("mapLeft").innerHTML=left.map(p=>`<button type="button" data-id="${p.id}" aria-pressed="${p===next}"><span class="prow-pic">${plantPic(p)}</span><b>${escapeHtml(p.name)}</b></button>`).join("");
   $("mapPickText").textContent=m?"Byt foto":"Ta eller välj ett foto";
   $("mapDelete").hidden=!m;
+  /* A place that has been given a new name can take over the map of the old one, where no plants are left */
+  const old=m?null:maps.find(x=>x.group===activeGroup&&!plantsAt(x.place).length);
+  $("mapOld").hidden=!old;
+  if(old)$("mapOld").textContent=`Använd kartan över ${old.place}`;
+  $("mapOld").onclick=async()=>{
+    await saveShared("maps",[...maps.filter(x=>x!==old),{...old,place:mapping.place,at:new Date().toISOString()}]);
+    paintMap();
+  };
 }
 async function setPins(pins){
   await saveMap(mapping.place,{pins});

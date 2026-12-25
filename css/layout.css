@@ -516,6 +516,6 @@ html[data-theme=dark] .cal .now b{color:#FF8ACB}
 .map-left .prow-pic{width:74px;height:84px}
 .map-left .prow-pic :is(img,.no-pic){width:74px;border-radius:20px 5px 20px 5px}
 .map-left [aria-pressed=true] .prow-pic :is(img,.no-pic){box-shadow:0 0 0 3px var(--glow)}
-.map-left b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:6px;font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+.map-left b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:6px;font-size:12px;line-height:1.2;overflow-wrap:anywhere}
 .map-pick{position:relative;margin-top:14px;cursor:pointer}
 .map-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}

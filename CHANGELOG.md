@@ -5,6 +5,7 @@ Newest version first. The app's user interface is in Swedish, so Swedish UI labe
 ## 3.43.1 – 2026-12-25
 
 - The map of a place is also shown in the collection when only that place is chosen, and under "Om växten", where the pin of the plant is marked. `mapPicture` and `whereHtml` in `js/52-karta.js`
+- A place that has been given a new name can take over the map of the old one.
 
 ## 3.43.0 – 2026-12-25
 
