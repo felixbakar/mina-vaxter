@@ -391,6 +391,20 @@
   </div>
 </dialog>
 
+<dialog id="mapDialog">
+  <div class="modal">
+    <h2 id="mapTitle">Karta</h2>
+    <p id="mapText" role="status"></p>
+    <div class="map-left" id="mapLeft" role="group" aria-label="Växter som inte är utplacerade"></div>
+    <div class="map" id="mapStage"><img id="mapImg" alt=""><div id="mapPins"></div></div>
+    <label class="compare-btn wide map-pick" for="mapFile"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg><span id="mapPickText">Ta eller välj ett foto</span><input id="mapFile" type="file" accept="image/*"></label>
+    <div class="modal-actions">
+      <button class="secondary danger" id="mapDelete">Ta bort kartan</button>
+      <button class="primary" id="mapDone">Klar</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="tourDialog">
   <div class="modal">
     <h2 id="tourTitle">Mätrunda</h2>
@@ -937,6 +951,7 @@
 <script src="js/49-nytt.js"></script>
 <script src="js/50-sortera.js"></script>
 <script src="js/51-ljus.js"></script>
+<script src="js/52-karta.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

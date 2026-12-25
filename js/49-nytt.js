@@ -2,6 +2,7 @@
    The changelog is for developers. This is for the user: what can be done, and where it is. The latest first.
    v is the version a thing arrived in. After an update a message offers the list, if there is something new in it. */
 const NEWS=[
+  {v:"3.43.0",icon:"camera",title:"Karta över växtskåpet",text:"Fota skåpet eller hyllan och tryck där varje växt står. Finns under Översikt, Planering, Platser."},
   {v:"3.42.0",icon:"share",title:"Alla växter i en bild",text:"Dela allt som är till salu med namn och pris, eller hela samlingen. Finns under Till salu och under Översikt, Samlingen."},
   {v:"3.41.0",icon:"film",title:"Film utan flimmer",text:"Välj Jämna ut ljuset när du gör en film, så blir mörka och ljusa foton mer lika."},
   {v:"3.40.0",icon:"gallery",title:"Sortera in bilder",text:"Välj alla foton från telefonen på en gång och tryck på rätt växt för varje bild. Finns under Översikt, Samlingen."},

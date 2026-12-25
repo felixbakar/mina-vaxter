@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.43.0 – 2026-12-25
+
+- A place can have a map: a photo of the cabinet, shelf or window, with a pin for every plant that stands there. A pin opens its plant and shows when there is something to do. Pins are placed by tapping the photo, dragged to move, and tapped to be placed again. `js/52-karta.js`
+- The reminder about feeding can be undone, like the one about watering. `feedNow` in `js/13-skotsel.js`
+- The part of a backup that holds everything outside the plants may be longer than 6 MB. `readExtras` in `js/11-backup.js`
+
 ## 3.42.2 – 2026-12-25
 
 - A form is saved once, however many times the button is tapped. While the phone was busy saving photos, a second tap created the plant, the wish, the reminder, the cost, the problem or the logged care once more. The button is dimmed when saving takes a while. `savesForm` in `js/03-navigering.js`, which also replaces the separate guards some forms had.

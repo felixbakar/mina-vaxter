@@ -194,9 +194,18 @@ async function* readPlants(file,step=4194304){
   }
 }
 /* The extras object is written before the plants, so it is found at the start of the file */
-const EXTRAS_BYTES=6*1048576;   /* sensor readings for ten years are about half a megabyte */
+const EXTRAS_BYTES=[1048576,8*1048576,32*1048576];   /* sensor readings for ten years are half a megabyte, and so is a map with a photo */
 async function readExtras(file){
-  const text=await file.slice(0,EXTRAS_BYTES).text(),key=/^.{0,300}?"extras":\s*(?=\{)/s.exec(text);
+  for(const size of EXTRAS_BYTES){
+    const found=extrasIn(await file.slice(0,size).text());
+    if(found!==undefined)return found;
+    if(size>=file.size)break;
+  }
+  return null;
+}
+/* undefined when the object goes on after the end of the text */
+function extrasIn(text){
+  const key=/^.{0,300}?"extras":\s*(?=\{)/s.exec(text);
   if(!key)return null;
   let depth=0,quoted=false;
   for(let i=key[0].length;i<text.length;i++){
@@ -208,7 +217,6 @@ async function readExtras(file){
       try{return JSON.parse(text.slice(key[0].length,i+1))}catch(e){return null}
     }
   }
-  return null;
 }
 
 /* ── Merge ── */

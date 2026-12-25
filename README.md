@@ -59,6 +59,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/49-nytt.js` | "Nytt i appen": what is new, for the user |
 | `js/50-sortera.js` | Photos of several plants from the phone, sorted in one tap at a time |
 | `js/51-ljus.js` | Evens out the light between the photos of a film |
+| `js/52-karta.js` | A photo of a place with a pin for every plant |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

@@ -644,6 +644,26 @@ test("the readings of several places are compared in one chart",async p=>{
   const b=await p.locator("#comparePlaces svg").first().boundingBox();await p.mouse.click(b.x+b.width-15,b.y+30);ok(/62 % Växtskåpet, /.test(await text(p,"#comparePlaces .gc-tip")),await text(p,"#comparePlaces .gc-tip"));
   await p.click("#comparePlaces .cmp-key >> text=Fönstret");eq(await p.$$eval("#comparePlaces .gc-line",e=>e.length),1);await p.click("#comparePlaces >> text=Temperatur");eq(await p.$$eval("#comparePlaces .gc-line",e=>e.length),2);
 });
+test("a place gets a map: a photo with a pin for every plant",async p=>{
+  await load(p,placed());await p.evaluate(()=>{ui.part="plan";go("stats")});
+  await p.locator(".place",{hasText:"Växtskåpet"}).locator("text=Gör en karta med foto").click();await still(p,"mapDialog");eq(await p.isVisible("#mapStage"),false);
+  const jpg=Buffer.from(await p.evaluate(()=>{const c=document.createElement("canvas");c.width=600;c.height=800;const x=c.getContext("2d");x.fillStyle="#cbb";x.fillRect(0,0,600,800);return c.toDataURL("image/jpeg").split(",")[1]}),"base64");
+  await p.setInputFiles("#mapFile",{name:"skap.jpg",mimeType:"image/jpeg",buffer:jpg});await p.waitForFunction(()=>!$("mapStage").hidden);
+  const names=await p.$$eval("#mapLeft b",e=>e.map(x=>x.textContent));eq(names.length,2);eq(await text(p,"#mapText"),`Var står ${names[0]}? Tryck på fotot.`);
+  const box=()=>p.locator("#mapStage").boundingBox(),pins=()=>p.evaluate(()=>mapOf("Växtskåpet").pins.map(q=>[Math.round(q.x*10),Math.round(q.y*10)]));
+  let b=await box();await p.mouse.click(b.x+b.width*.3,b.y+b.height*.2);await p.waitForFunction(()=>document.querySelectorAll("#mapPins .pin").length===1);
+  b=await box();await p.mouse.click(b.x+b.width*.7,b.y+b.height*.3);await p.waitForFunction(()=>/Alla växter är utplacerade/.test($("mapText").textContent));eq(await pins(),[[3,2],[7,3]]);eq(await p.isVisible("#mapLeft"),false);
+  /* Drag one, take the other up and put it somewhere else, and move that one with the keyboard */
+  b=await box();await p.mouse.move(b.x+b.width*.3,b.y+b.height*.2);await p.mouse.down();await p.mouse.move(b.x+b.width*.4,b.y+b.height*.3,{steps:4});await p.mouse.move(b.x+b.width*.5,b.y+b.height*.4,{steps:4});await p.mouse.up();await p.waitForFunction(()=>mapOf("Växtskåpet").pins.some(q=>Math.abs(q.x-.5)<.01&&Math.abs(q.y-.4)<.01));eq((await pins()).length,2);
+  await p.waitForTimeout(80);await p.mouse.click(b.x+b.width*.7,b.y+b.height*.3);await p.waitForFunction(()=>document.querySelectorAll("#mapPins .pin").length===1);b=await box();await p.mouse.click(b.x+b.width*.2,b.y+b.height*.3);await p.waitForFunction(()=>document.querySelectorAll("#mapPins .pin").length===2);
+  await p.locator("#mapPins .pin").nth(1).focus();for(let i=0;i<5;i++){await p.keyboard.press("ArrowRight");await p.waitForTimeout(40)}eq((await pins())[1],[3,3]);await shot(p,"karta-andra");
+  await p.click("#mapDone");await p.waitForSelector(".place .map .pin");await shot(p,"karta");
+  /* It follows a backup, leaves out plants that have been moved, and opens the plant that is tapped */
+  const f=await exportFile(p);await p.evaluate(()=>saveShared("maps",[]));await p.evaluate(()=>openBackupDialog());await p.setInputFiles("#importFile",f);await p.click("#askOk");await p.waitForFunction(()=>maps.length===1&&maps[0].pins.length===2&&!$("backupDialog").open);
+  eq(await p.evaluate(()=>[normalizeMaps([{place:"A",image:"data:text/html;base64,AAAA",ratio:1,pins:[]},{place:"B",image:"data:image/jpeg;base64,AA",ratio:1,pins:[{id:"x",x:2,y:0},{id:'"><b',x:0,y:0}]}]).map(m=>[m.place,m.pins.length])]),[[["B",0]]],"what is read from a file is checked");
+  await p.evaluate(async()=>{await changeTogether([plantsAt("Växtskåpet")[0]],q=>{q.info.plats="Köket"});go("stats")});eq(await p.locator(".place .map .pin").count(),1);await p.locator(".place .map .pin").click();await p.waitForFunction(()=>!!currentPlant());
+  await p.evaluate(()=>{go("stats");openMap("Växtskåpet")});await p.click("#mapDelete");await p.waitForFunction(()=>!maps.length);await p.click("#toast button");await p.waitForFunction(()=>maps.length===1);
+});
 test("the latest photos of the collection, and all of them by month",async p=>{
   const s=seed();s.plants.push({id:"many",name:"Många",group:"monstera",createdAt:iso(-400),documents:[],photos:Array.from({length:120},(_,i)=>({id:"mm"+i,date:iso(-300+i),data:s.plants[0].photos[0].data}))});
   await load(p,s);await p.evaluate(()=>{ui.part="alla";go("stats")});eq(await p.locator("#latestPhotos .gal button").count(),6);const n=await p.evaluate(()=>allPhotos().length);
@@ -710,7 +730,9 @@ test("several plants are measured one after the other",async p=>{
 test("everything that is stored outside the plants is part of the backup",async p=>{
   await load(p);await p.evaluate(async()=>{
     await saveShared("dose",normalizeDose({ml:2,liter:5}));await saveWishes(normalizeWishes([{id:"w1",name:"Burle"}]));await saveShared("mix",normalizeMix([{name:"Bark",parts:2}]));
-    await saveChores(normalizeChores([{id:"c1",name:"Rengör",next:today()}]));await saveCosts(normalizeCosts([{id:"k1",name:"Jord",amount:50}]));await saveClimate([{place:"Skåpet",date:today(),temperature:[21,20,22]}])});
+    await saveChores(normalizeChores([{id:"c1",name:"Rengör",next:today()}]));await saveCosts(normalizeCosts([{id:"k1",name:"Jord",amount:50}]));await saveClimate([{place:"Skåpet",date:today(),temperature:[21,20,22]}]);
+    /* Photos of several places, so that this part of the file is longer than what is read first */
+    await saveShared("maps",normalizeMaps(["Skåpet","Köket"].map(place=>({place,image:"data:image/jpeg;base64,"+"A".repeat(1200000),ratio:.75,pins:[{id:"albo1",x:.5,y:.5}],at:"2026-01-01"}))))});
   const all=()=>p.evaluate(()=>JSON.stringify(sharedData())),before=await all();
   /* What is stored under a key of its own has to be registered. The places of photos are worked out again when they are needed. */
   eq(await p.evaluate(async()=>{await saveChain;const keys=await withTx(META,"readonly",t=>t.objectStore(META).getAllKeys());return keys.filter(k=>!SHARED.has(k)&&k!=="fits")}),[]);eq(await p.evaluate(()=>[...SHARED.keys()].filter(k=>!sharedData()[k]||!Object.keys(sharedData()[k]).length)),[],"all of them are filled in here");

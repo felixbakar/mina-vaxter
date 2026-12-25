@@ -492,3 +492,26 @@ html[data-theme=dark] .cal .now b{color:#FF8ACB}
 .news li{grid-template-columns:44px minmax(0,1fr)}
 .news li:first-child{border-top:0}
 .news .fresh i{background:var(--leaf);color:var(--lime)}
+
+/* Map of a place: a photo with a pin for every plant */
+.map{position:relative;overflow:hidden;border-radius:22px 5px 22px 5px;background:var(--wait)}
+.map>img{display:block;width:100%;height:100%;object-fit:cover}
+.pin{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;padding:0;border-radius:14px 4px 14px 4px;box-shadow:0 0 0 2.5px #fff,0 3px 10px rgba(8,30,21,.5);background:var(--leaf);overflow:visible}
+.pin::before{content:"";position:absolute;inset:-6px}   /* large enough for a finger */
+.pin :is(img,.no-pic){display:grid;place-items:center;width:36px;height:36px;object-fit:cover;border-radius:14px 4px 14px 4px;pointer-events:none}
+.pin .leafmark{width:22px;height:22px}
+.pin.due::after{content:"";position:absolute;top:-6px;right:-6px;width:13px;height:13px;border-radius:50%;background:var(--glow);box-shadow:0 0 0 2.5px #fff}
+.map-edit{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(8,30,21,.74);color:#fff}
+.map-edit .ic{width:21px;height:21px}
+#mapStage{margin-top:14px;cursor:crosshair;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#mapStage .pin{touch-action:none;cursor:grab}
+.map-left{display:flex;align-items:flex-start;gap:10px;margin:12px -22px 0;padding:3px 22px;overflow-x:auto;scrollbar-width:none}
+.map-left::-webkit-scrollbar{display:none}
+.map-left button{flex:none;width:74px;text-align:left;opacity:.6}
+.map-left button[aria-pressed=true]{opacity:1}
+.map-left .prow-pic{width:74px;height:84px}
+.map-left .prow-pic :is(img,.no-pic){width:74px;border-radius:20px 5px 20px 5px}
+.map-left [aria-pressed=true] .prow-pic :is(img,.no-pic){box-shadow:0 0 0 3px var(--glow)}
+.map-left b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:6px;font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+.map-pick{position:relative;margin-top:14px;cursor:pointer}
+.map-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}
