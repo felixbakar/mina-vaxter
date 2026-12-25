@@ -160,6 +160,7 @@ function compareHtml(p,photos){
   </details>`;
 }
 function rootPhotosHtml(p,roots){
+  if(!roots.length&&!cuttingInfo(p))return "";   /* the first one is added from the menu */
   return `<details class="fold sec" id="rootFold" ${ui.open.roots?"open":""} ontoggle="ui.open.roots=this.open">
     <summary><h2 class="display">Rotutveckling</h2><span class="sum-right"><span class="count" aria-label="${plural(roots.length,"bild","bilder")}">${roots.length}</span>${ICONS.chev}</span></summary>
     <div class="fold-body">

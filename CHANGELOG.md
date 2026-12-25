@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.32.0 – 2026-12-25
+
+- During the first week of a month the collection shows what happened in the one before: new leaves, photos, the plant with the most leaves and the one that grew the most. It can be shared as the picture of the month. `monthRecapHtml` in `js/21-vaxtaret.js`
+- "Rotutveckling" is no longer shown, empty, on plants that are not cuttings and have no photos of roots.
+
 ## 3.31.0 – 2026-12-25
 
 - A cutting that has been sold, given away or has died no longer keeps counting its days, and the family tree says what became of it. `goneOn` and `goneText` in `js/30-tidigare.js`

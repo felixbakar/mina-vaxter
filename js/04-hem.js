@@ -128,7 +128,7 @@ function renderHome(root){
   const backup=backupRowHtml();
   if(backup)cards.splice(Math.min(1,cards.length),0,backup);   /* second, so that it is visible without swiping past everything else */
   const body=mine.length
-    ? `${todoHtml(cards,mine.length>1)}${toolsHtml(mine)}<div id="gridWrap">${gridHtml(mine)}</div>${holdHintHtml()}${thenNowHtml(mine)}`
+    ? `${todoHtml(cards,mine.length>1)}${toolsHtml(mine)}<div id="gridWrap">${gridHtml(mine)}</div>${holdHintHtml()}${monthRecapHtml()}${thenNowHtml(mine)}`
     : `${cards.length?todoHtml(cards,false):""}<section class="sale-empty"><strong>Samlingen är tom just nu.</strong>Sålda växter ligger kvar under Till salu och andra tidigare växter under Översikt. Du kan lägga till en ny växt med knappen nedan.</section>`;
   root.innerHTML=`${mastHtml(groupTitle())}${tabsHtml("home")}${installHtml()}${body}`;
 }

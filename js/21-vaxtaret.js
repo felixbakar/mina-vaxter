@@ -3,9 +3,11 @@ function reviewYear(iso=today()){
   const [y,m,d]=iso.split("-").map(Number);
   return m===12&&d>=10?y:m===1?y-1:null;
 }
-function yearStats(year){
-  const inYear=iso=>!!iso&&iso.slice(0,4)===String(year);
-  const out={year,leaves:0,photos:0,added:0,rooted:0,watered:0,champion:null,grower:null};
+function yearStats(year){return periodStats(String(year))}
+/* What happened in a period, given as the start of its dates: "2026" or "2026-11" */
+function periodStats(period){
+  const inYear=iso=>!!iso&&iso.startsWith(period);
+  const out={leaves:0,photos:0,added:0,rooted:0,watered:0,champion:null,grower:null};
   scope().forEach(p=>{
     const photos=plantPhotos(p).filter(x=>inYear(x.date)),whole=mainPhotos(p).filter(x=>inYear(x.date)),leaves=photos.filter(x=>x.newLeaf).length;
     out.photos+=photos.length;
@@ -37,6 +39,19 @@ function yearReviewHtml(year=reviewYear()){
     <div class="yr-figures">${yearFigures(s).map(f=>`<div><strong class="display">${f[0]}</strong><span>${f[1]}</span></div>`).join("")}</div>
     ${pics}${s.grower?`<p>Mest på höjden: ${plantLink(s.grower.p)}, ${dec(s.grower.cm)} cm.</p>`:""}
     <button class="due-btn" id="yearShare" onclick="shareYear(${year})">Dela som bild</button></section>`;
+}
+
+/* ── The month that was, shown in the collection during the first days of the next one ── */
+const RECAP_DAYS=7;
+function recapMonth(iso=today()){return +iso.slice(8)<=RECAP_DAYS?monthOf(iso,-1):null}
+function monthRecapHtml(month=recapMonth()){
+  if(!month)return "";
+  const s=periodStats(month),c=s.champion;
+  if(!s.leaves&&s.photos<3)return "";
+  return `<section class="yr recap" id="monthRecap"><h2 class="display">${cap(MONTHS_LONG[+month.slice(5)-1])}</h2>
+    <div class="yr-figures">${yearFigures(s).map(f=>`<div><strong class="display">${f[0]}</strong><span>${f[1]}</span></div>`).join("")}</div>
+    ${c?`<p>Flest nya blad fick ${plantLink(c.p)}${c.leaves>1?`, ${c.leaves} st`:""}.</p>`:""}${s.grower?`<p>Mest på höjden: ${plantLink(s.grower.p)}, ${dec(s.grower.cm)} cm.</p>`:""}
+    <button class="due-btn" onclick="shareMonth(this,'${month}')">Dela som bild</button></section>`;
 }
 
 /* ── Shareable image, 1080 × 1350 ── */

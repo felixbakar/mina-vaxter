@@ -695,6 +695,13 @@ test("a plant that has left shows its history but nothing to do",async p=>{
   eq(await p.evaluate(()=>["care","hints","chores","potCard","docs"].filter(id=>$(id))),["docs"]);await p.evaluate(()=>showTab("om"));ok(/Såld\s*För 900\skr/.test(await text(p,".events")),await text(p,".events"));
   eq(await p.evaluate(()=>eventsPerDay(plusDays(today(),-3),today()).get(plusDays(today(),-3)).some(x=>x.text==="Såld")),true);
 });
+test("the month that was is summed up during the first week of the next",async p=>{
+  eq(await p.evaluate(()=>["2027-01-01","2027-01-07","2027-01-08","2026-03-05","2026-12-25"].map(recapMonth)),["2026-12","2026-12",null,"2026-02",null]);
+  const s=seed(),a=s.plants.find(x=>x.id==="albo1"),img=a.photos[0].data;a.createdAt="2026-01-01";a.photos=[["2026-05-02",true],["2026-05-20",true],["2026-06-01",true],["2026-05-31",false]].map(([date,newLeaf],i)=>({id:"r"+i,date,newLeaf,data:img}));a.documents=[{id:"h1",date:"2026-05-01",height:"50"},{id:"h2",date:"2026-05-30",height:"56,5"}];
+  s.plants=s.plants.filter(x=>x.group==="other"||x.id==="albo1");await load(p,s);
+  const html=await p.evaluate(()=>{const d=document.createElement("div");d.innerHTML=monthRecapHtml("2026-05");$("app").append(d);return d.innerText.replace(/\s+/g," ")});ok(/^Maj 2 nya blad 3 bilder Flest nya blad fick Albo #1, 2 st\. Mest på höjden: Albo #1, 6,5 cm\. Dela som bild$/.test(html.trim()),html);
+  if(SHOTS)await p.locator("#monthRecap >> nth=-1").screenshot({path:path.join(SHOTS,"manaden.png")});eq(await p.evaluate(()=>monthRecapHtml("2026-04")),"");
+});
 test("the screen is kept on while a backup is made and let go afterwards",async p=>{
   await load(p);await p.evaluate(()=>{window._lock=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async t=>{_lock.push("on "+t);return {release:async()=>{_lock.push("off")}}}}})});
   await exportFile(p);await p.waitForFunction(()=>_lock.length>=2);const l=await p.evaluate(()=>_lock);eq([l[0],l.filter(x=>x==="off").length],["on screen",l.length/2]);

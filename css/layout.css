@@ -485,3 +485,4 @@ html[data-theme=dark] .cal .now b{color:#FF8ACB}
 #photosBody section:first-child h3{margin-top:6px}
 .gc-span{fill:var(--leaf2);opacity:.16}
 .rg-legend .gc-span-key{width:18px;height:12px;border:0;border-radius:4px 1px 4px 1px;background:var(--leaf2);opacity:.35}
+.recap{margin-top:46px}
