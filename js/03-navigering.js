@@ -184,7 +184,7 @@ function plantPic(p){
 }
 /* A row that opens a plant: picture, name, what it is about and an optional value or day to the right */
 function plantRow(p,text,right=""){
-  return `<button class="prow" onclick="openPlant('${p.id}')"><span class="prow-pic">${plantPic(p)}</span><span class="prow-text"><b>${escapeHtml(p.name)}</b>${text?`<span>${escapeHtml(text)}</span>`:""}</span>${right?`<strong>${right}</strong>`:""}</button>`;
+  return `<button class="prow" onclick="${p.id?`openPlant('${p.id}')`:"openChores()"}"><span class="prow-pic">${plantPic(p)}</span><span class="prow-text"><b>${escapeHtml(p.name)}</b>${text?`<span>${escapeHtml(text)}</span>`:""}</span>${right?`<strong>${right}</strong>`:""}</button>`;
 }
 /* Shows which plant a form is about, under its heading */
 function sheetFor(dialogId,p){

@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.24.0 – 2026-12-25
+
+- "Egna påminnelser": anything that comes back or has to be done once, for one plant or for the whole collection. They are listed under "Planering" and "Skötsel", appear among the other reminders, in "Kommande" and in the calendar, and are part of the backup. "Vrid växten" and "Torka av bladen" are tied to the care log, so doing one does the other. `js/44-paminnelser.js`
+
 ## 3.23.0 – 2026-12-25
 
 - The app keeps count of the leaves. "Tappade blad" can be filled in when documenting, and "Blad för blad" says how many leaves there are now: the latest count, plus the new and minus the lost ones since. The ad and the care card use the same number. `leavesNow` in `js/14-tillvaxt.js`

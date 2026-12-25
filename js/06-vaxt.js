@@ -35,6 +35,7 @@ function eventsOf(p,from="",to="9999"){
     if(p.cutting.pottedDate)ev.push({date:p.cutting.pottedDate,k:"cut",icon:"pot",type:"Planterad",note:"Flyttad till kruka"});
   }
   ev.push(...issueEvents(p));
+  chores.filter(c=>c.plant===p.id&&!choreCare(c)).forEach(c=>c.log.forEach(date=>ev.push({date,k:"",icon:"check",type:c.name,note:""})));
   if(p.left)ev.push({date:p.left.date,k:"",icon:LEFT_REASONS[p.left.reason].icon,type:LEFT_REASONS[p.left.reason].done,note:p.left.note});
   ev.push({date:p.createdAt||today(),k:"",icon:"shoot",type:"Tillagd i appen",note:""});
   ev.sort(latestFirst);
@@ -212,7 +213,7 @@ function renderPlant(root,p){
   const sick=activeIssues(p).length,tab=plantTab();
   const body={
     tillvaxt:()=>rootGuideHtml(p)+leavesHtml(p)+growthHtml(p)+closeUpsHtml(p)+compareHtml(p,photos)+rootPhotosHtml(p,roots),
-    skotsel:()=>(sick?healthHtml(p):"")+careHtml(p)+hintsHtml(p)+potHtml(p)+docsHtml(p)+(sick?"":healthHtml(p)),
+    skotsel:()=>(sick?healthHtml(p):"")+careHtml(p)+hintsHtml(p)+(isGone(p)?"":choresHtml(p))+potHtml(p)+docsHtml(p)+(sick?"":healthHtml(p)),
     om:()=>profileHtml(p,photos,roots)
   }[tab]();
   root.innerHTML=`<div class="plant-side">${heroHtml(p,photos,sel)}

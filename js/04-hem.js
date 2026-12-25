@@ -28,7 +28,7 @@ function render(){
 
 /* ───────── Reminders ───────── */
 const REMIND_DAYS=7;
-const DUE_ICONS={water:"water",change:"water",feed:"feed",repot:"pot",photo:"camera",root:"root",issue:"bug",backup:"save"};
+const DUE_ICONS={water:"water",change:"water",feed:"feed",repot:"pot",photo:"camera",root:"root",issue:"bug",chore:"bell",backup:"save"};
 /* One reminder. done and later are [label, code]. In the plant view the photo is left out, since it is already on the page. */
 function dueCard(kind,{list=[],title,sub,done,later}){
   const pics=currentPlant()?"":list.slice(0,3).map(plantPic).join("");
@@ -53,9 +53,9 @@ function dueCards(kind,mine){
   return [dueCard(kind,{list:list.map(x=>x.p),title:`${list.length} ${k.title}`,sub:escapeHtml(list.slice(0,3).map(x=>x.p.name).join(", "))+(more>0?` och ${more} till`:"")+mix,
     done:[k.button,k.run],later:[open?"Dölj":"En i taget",`toggleOpen('due_${kind}')`]}),...(open?rows():[])];
 }
-/* Everything to do for these plants. Problems come first. */
+/* Everything to do for these plants. Problems come first and the user's own reminders last. */
 function allDue(mine,kinds=Object.keys(DUE_KINDS)){
-  return [...mine.flatMap(p=>issuesDue(p).map(i=>issueDueRow(p,i))),...kinds.flatMap(k=>dueCards(k,mine))];
+  return [...mine.flatMap(p=>issuesDue(p).map(i=>issueDueRow(p,i))),...kinds.flatMap(k=>dueCards(k,mine)),...choresDue(currentPlant()&&view).map(choreDueRow)];
 }
 /* The section at the top of the collection. With nothing to do it says what comes next instead. */
 function todoHtml(cards,many){
@@ -63,7 +63,7 @@ function todoHtml(cards,many){
   if(cards.length)body=`<div class="due${cards.length===1?" one":""}" role="group" aria-label="Påminnelser" tabindex="0">${cards.join("")}</div>`;
   else{
     const next=agendaItems().find(i=>i.cls!=="leaf");
-    body=`<p class="todo-none">${ic("check")}<span>Inget att göra idag.${next?` Näst på tur är ${escapeHtml(next.p.name)}, ${escapeHtml(next.type.charAt(0).toLowerCase()+next.type.slice(1))} ${dayLabel(next.n).toLowerCase()}.`:""}</span></p>`;
+    body=`<p class="todo-none">${ic("check")}<span>Inget att göra idag.${next?` Näst på tur är ${next.p.id?escapeHtml(next.p.name)+", ":""}${escapeHtml(next.type.charAt(0).toLowerCase()+next.type.slice(1))} ${dayLabel(next.n).toLowerCase()}.`:""}</span></p>`;
   }
   return `<section class="todo"><div class="sec-head"><h2 class="display">Att göra${cards.length?` <small>${cards.length}</small>`:""}</h2>${many?`<button class="link-btn" onclick="openBulkDialog()">Logga flera</button>`:""}</div>${body}</section>`;
 }
@@ -166,7 +166,7 @@ const SORTS=[["egen","Min ordning"],["bild","Senaste bild"],["namn","Namn A till
 function savedSort(){
   try{const v=localStorage.getItem(SORT_KEY);return SORTS.some(s=>s[0]===v)?v:"egen"}catch(e){return "egen"}
 }
-function needsCare(p){return !!issuesDue(p).length||Object.values(DUE_KINDS).some(k=>k.due(p))}
+function needsCare(p){return !!issuesDue(p).length||Object.values(DUE_KINDS).some(k=>k.due(p))||!!choresDue(p.id).length}
 /* Filters are derived from the data: locations from the plant cards, and states that at least one plant is in */
 function filterOptions(mine){
   const out=[["","Alla"]];

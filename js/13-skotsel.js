@@ -39,18 +39,21 @@ function lastCare(p,key){
 
 /* Quick log: one tap logs today's care, a second tap undoes it */
 function quickDoc(p){return (p.documents||[]).find(d=>d.quick&&d.date===today())||null}
-async function quickLog(id,key){
-  const p=plantById(id);
-  if(!p)return;
-  p.documents=p.documents||[];
+async function setQuickCare(p,key,on){
   let d=quickDoc(p);
+  if(!d&&!on)return;
   if(!d){d=Object.assign(emptyDoc(today()),{quick:true});p.documents.push(d)}
-  d[key]=!d[key];
-  const on=d[key];
+  d[key]=on;
   if(!CARE.some(c=>d[c.key]))p.documents=p.documents.filter(x=>x!==d);
   if(on&&key==="watered"&&p.water)p.water.snooze=null;
   if(on&&key==="fertilized"&&p.feed)p.feed.snooze=null;
   await put(p);
+}
+async function quickLog(id,key){
+  const p=plantById(id);
+  if(!p)return;
+  const on=!(quickDoc(p)||{})[key];
+  await setQuickCare(p,key,on);
   render();
   /* The page has been redrawn, so the tile that was tapped shows its answer itself */
   const tile=[...document.querySelectorAll(".ql-btn")][CARE.findIndex(c=>c.key===key)];

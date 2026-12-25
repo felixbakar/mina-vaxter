@@ -19,6 +19,7 @@ function eventsPerDay(from,to){
     /* Waterings from the drop are not among the events of the plant */
     if(p.water)p.water.log.forEach(d=>{if(!watered.has(d))add(d,{p,text:"Vattnad",mark:"water"})});
   });
+  chores.filter(c=>!c.plant&&c.group===activeGroup).forEach(c=>c.log.forEach(d=>add(d,{p:WHOLE[c.group],text:c.name,mark:"other"})));
   return days;
 }
 function monthOf(iso,step=0){

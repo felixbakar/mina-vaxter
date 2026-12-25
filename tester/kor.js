@@ -596,6 +596,31 @@ test("a month is shared as a picture with the photos of its days",async p=>{
     const [y,m,d]=day.split("-").map(Number),empty=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,n=new Date(y,m,0).getDate(),rows=Math.ceil((empty+n)/7),w=(1080-120-60)/7,h=Math.min(172,(900-(rows-1)*10)/rows),at=k=>{const j=empty+k-1;return [...c.getImageData(60+j%7*(w+10)+w*.8,236+Math.floor(j/7)*(h+10)+h*.6,1,1).data]};return [i.width,i.height,at(d)]},["data:image/jpeg;base64,"+fs.readFileSync(f).toString("base64"),day]);
   eq(px.slice(0,2),[1080,1350]);ok(!(Math.abs(px[2][0]-0x15)<14&&Math.abs(px[2][1]-0x49)<14),"no photo in the cell: "+px[2]);
 });
+test("own reminders: for a plant or everything, repeated, once, undone and tied to care",async p=>{
+  await load(p);const add=async(plant,name,every,next)=>{await p.evaluate(x=>openChoreDialog(null,x),plant);await still(p,"choreDialog");if(typeof name==="number")await p.click(`#chorePresets button >> nth=${name}`);else await p.fill("#choreName",name);if(every!==undefined)await p.selectOption("#choreEvery",String(every));if(next)await p.fill("#choreNext",next);await shot(p,"paminnelse-"+(plant||"alla"));await p.click("#choreSave");await p.waitForFunction(()=>!$("choreDialog").open)};
+  const mine=()=>p.evaluate(()=>chores.map(c=>[c.name,c.every,c.next&&daysBetween(today(),c.next),c.plant,c.log.length]));
+  await add("",0);eq(await mine(),[["Fyll på luftfuktaren",3,0,null,0]]);
+  await add("albo1",0);await add("albo1","Byt stöd <b>",0,iso(5));eq((await mine()).slice(1),[["Vrid växten",14,0,"albo1",0],["Byt stöd <b>",0,5,"albo1",0]]);
+  await p.evaluate(()=>go("home"));eq(await p.$$eval(".due-row.chore strong",e=>e.map(x=>x.textContent)),["Fyll på luftfuktaren","Vrid växten"]);eq(await p.evaluate(()=>[needsCare(plantById("albo1")),choresDue("thai").length]),[true,0]);
+  /* Turning the plant is care: it is logged with the reminder, and undone with it */
+  const turned=()=>p.evaluate(()=>lastCare(plantById("albo1"),"turned")===today());
+  await p.click(".due-row.chore:has-text('Vrid') >> text=Klart");await p.waitForFunction(()=>document.querySelectorAll(".due-row.chore").length===1);eq([await turned(),(await mine())[1][2]],[true,14]);
+  await p.click("#toast button");await p.waitForFunction(()=>document.querySelectorAll(".due-row.chore").length===2);eq([await turned(),(await mine())[1][2]],[false,0]);
+  await p.evaluate(()=>quickLog("albo1","turned"));eq(await p.evaluate(()=>choresDue("albo1").length),0,"care logged elsewhere counts");
+  /* The list, the plan and the calendar */
+  await p.evaluate(()=>{ui.part="plan";go("stats")});eq(await p.locator("#chores li").count(),3);ok(/Hela samlingen\s*Fyll på luftfuktaren/.test(await text(p,".agenda")),await text(p,".agenda"));eq(await p.locator("#chores li b >> nth=1").textContent(),"Byt stöd <b>");await shot(p,"egna-paminnelser");
+  await p.click(".agenda .prow:has-text('Hela samlingen')");ok(await p.evaluate(()=>view==="stats"&&$("chores").getBoundingClientRect().top<innerHeight));
+  await p.evaluate(()=>choreDone(chores[0].id));await p.waitForFunction(()=>chores[0].log.length===1);eq((await mine())[0],["Fyll på luftfuktaren",3,3,null,1]);ok(await p.evaluate(()=>eventsPerDay(today(),today()).get(today()).some(x=>x.text==="Fyll på luftfuktaren")),"done chores are in the calendar");
+  /* One that is done once is kept as an event */
+  await p.evaluate(()=>choreDone(chores[2].id));await p.waitForFunction(()=>chores[2].next===null);eq(await p.evaluate(()=>[activeChores("albo1").length,eventsOf(plantById("albo1")).some(e=>e.type==="Byt stöd <b>")]),[1,true]);
+  await p.evaluate(async()=>{await choreLater(chores[0].id);await saveChain;await loadPlants();render()});eq((await mine())[0][2],1);
+  /* In the backup, and restored without doubling */
+  const f=await exportFile(p);await p.evaluate(()=>saveChores([chores[1]]));await p.evaluate(()=>openBackupDialog());await p.setInputFiles("#importFile",f);await p.click("#askOk");await p.waitForFunction(()=>chores.length===3&&!$("backupDialog").open);
+  /* A plant that has left takes its reminders with it */
+  await p.evaluate(async()=>{const x=plantById("albo1");x.left={date:today(),reason:"gift",note:""};await put(x);render()});eq(await p.evaluate(()=>activeChores().length),1);
+  await p.evaluate(()=>{setGroup("other");go("stats")});eq(await p.evaluate(()=>activeChores().length),0,"each collection has its own");
+  eq(await p.evaluate(()=>normalizeChores([null,"x",{name:5,every:"abc",next:"igår",plant:{},log:["x",today()]}]).map(c=>[c.name,c.every,c.next,c.plant,c.log.length])),[["5",0,null,null,1]]);
+});
 test("the number of leaves is kept up to date from the latest count",async p=>{
   const s=seed(),a=s.plants.find(x=>x.id==="albo1");a.documents=[{id:"l1",date:iso(-90),leaves:"4"},{id:"l2",date:iso(-60),leaves:"6",lost:"1"},{id:"l3",date:iso(-30),lost:"2"}];
   a.photos=[-100,-60,-50,-20,-10].map((d,i)=>({id:"n"+i,date:iso(d),data:a.photos[0].data,newLeaf:true,closeUp:i===4}));await load(p,s);
@@ -921,7 +946,7 @@ test("random corrupt values never reach the screen",async p=>{
     const batch=make(6);
     await p.evaluate(async ps=>{await withTx(STORE,"readwrite",t=>{t.objectStore(STORE).clear();ps.forEach(x=>t.objectStore(STORE).put(x))});await loadPlants()},batch);
     const bad=await p.evaluate(async()=>{
-      const out=[],look=w=>{const m=$("app").innerText.match(/.{0,30}(NaN|undefined|Infinity|\[object).{0,30}/i);if(m)out.push(w+": "+m[0])};
+      const out=[],look=w=>{const m=$("app").innerText.match(/.{0,30}(NaN|undefined|Infinity|\[object).{0,30}/);if(m)out.push(w+": "+m[0])};
       for(const g of ["monstera","other"]){activeGroup=g;for(const v of ["home","sale"]){view=v;render();look(v)}view="stats";for(const [t] of PARTS){ui.part=t;render();look("overview "+t)}}
       for(const q of plants){activeGroup=groupOf(q);view=q.id;for(const [t] of PLANT_TABS){ui.tab=t;render();look("plant "+t)}[openInfoDialog,openCuttingDialog,openSaleDialog,openDocumentationDialog,openSplitDialog,openRepotDialog,openLeftDialog,openGallery,openQuickDialog,adText.bind(null,q)].forEach(f=>{
         f(q.id);

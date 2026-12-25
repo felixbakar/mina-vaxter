@@ -27,6 +27,7 @@ function agendaItems(){
     const l=leafForecast(p);
     if(l&&l.daysLeft>=0)add(p,l.date,"Nytt blad väntas","leaf");
   });
+  activeChores().forEach(({c,p,day})=>add(p,day,c.name,"chore"));
   return out.sort((a,b)=>a.n-b.n||a.type.localeCompare(b.type,"sv"));
 }
 function dayLabel(n){
@@ -161,7 +162,7 @@ function leafYearHtml(){
 }
 function renderStats(root){
   const part=shownPart(),body={
-    plan:()=>`<div class="cols"><section class="sec"><div class="sec-head"><h2 class="display">Kommande</h2><span class="count">två veckor</span></div>${agendaHtml()}</section>${calendarHtml()}${placesHtml()}</div>`,
+    plan:()=>`<div class="cols"><section class="sec"><div class="sec-head"><h2 class="display">Kommande</h2><span class="count">två veckor</span></div>${agendaHtml()}</section>${choresHtml()}${calendarHtml()}${placesHtml()}</div>`,
     vaxt:()=>`${leafYearHtml()}<div class="cols">${compareGrowthHtml()}${sameAgeHtml()}${rankingHtml()}${insightsHtml()}${yearReviewHtml()}</div>`,
     alla:()=>`<div class="cols">${sizeHtml()}${rootingHtml()}${wishesHtml()}${economyHtml()}${formerHtml()}</div>`
   }[part]();
