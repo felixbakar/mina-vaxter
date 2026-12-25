@@ -12,10 +12,8 @@ function normalizeCosts(list){
       date:goodDate(c.date)?c.date:today(),group:c.group==="other"?"other":"monstera"};
   });
 }
-async function saveCosts(list){
-  costs=list;
-  await metaPut("costs",list);
-}
+function saveCosts(list){return saveShared("costs",list)}
+share("costs",{get:()=>costs,set:v=>{costs=v},clean:normalizeCosts,merge:addMissing});
 /* Every amount with its date, so that a year can be picked out: {kind, date, amount} */
 function moneyMoves(){
   const out=[];

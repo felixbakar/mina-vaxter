@@ -670,6 +670,19 @@ test("several plants are measured one after the other",async p=>{
   /* Closed half way: what was filled in is kept */
   await p.evaluate(()=>startTour(["albo1","thai"]));await p.fill("#tourHeight","95");await p.click("#tourNext");await p.keyboard.press("Escape");await p.waitForFunction(()=>/1 växt mättes/.test($("toast").textContent));eq(await p.evaluate(()=>metricPoints(plantById("albo1"),"height").pop().v),95);
 });
+test("everything that is stored outside the plants is part of the backup",async p=>{
+  await load(p);await p.evaluate(async()=>{
+    await saveShared("dose",normalizeDose({ml:2,liter:5}));await saveWishes(normalizeWishes([{id:"w1",name:"Burle"}]));await saveShared("mix",normalizeMix([{name:"Bark",parts:2}]));
+    await saveChores(normalizeChores([{id:"c1",name:"Rengör",next:today()}]));await saveCosts(normalizeCosts([{id:"k1",name:"Jord",amount:50}]));await saveClimate([{place:"Skåpet",date:today(),temperature:[21,20,22]}])});
+  const all=()=>p.evaluate(()=>JSON.stringify(sharedData())),before=await all();
+  /* What is stored under a key of its own has to be registered. The places of photos are worked out again when they are needed. */
+  eq(await p.evaluate(async()=>{await saveChain;const keys=await withTx(META,"readonly",t=>t.objectStore(META).getAllKeys());return keys.filter(k=>!SHARED.has(k)&&k!=="fits")}),[]);eq(await p.evaluate(()=>[...SHARED.keys()].filter(k=>!sharedData()[k]||!Object.keys(sharedData()[k]).length)),[],"all of them are filled in here");
+  const f=await exportFile(p);await p.evaluate(async()=>{for(const k of SHARED.keys())await saveShared(k,SHARED.get(k).clean(null))});ok((await all())!==before);
+  await p.evaluate(()=>openBackupDialog());await p.setInputFiles("#importFile",f);await p.click("#askOk");await p.waitForFunction(()=>!$("backupDialog").open);eq(await all(),before);
+  await p.evaluate(async()=>{await saveChain;await loadPlants()});eq(await all(),before,"after a reload");
+  /* Restoring once more changes nothing, and what has been changed in the app since is kept */
+  await p.evaluate(()=>saveWishes([{...wishes[0],name:"Ändrad"}]));await p.evaluate(()=>openBackupDialog());await p.setInputFiles("#importFile",f);await p.click("#askOk");await p.waitForFunction(()=>!$("backupDialog").open);eq(await p.evaluate(()=>[wishes.map(w=>w.name),chores.length,costs.length,climate.length]),[["Ändrad"],1,1,1]);
+});
 test("the screen is kept on while a backup is made and let go afterwards",async p=>{
   await load(p);await p.evaluate(()=>{window._lock=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async t=>{_lock.push("on "+t);return {release:async()=>{_lock.push("off")}}}}})});
   await exportFile(p);await p.waitForFunction(()=>_lock.length>=2);const l=await p.evaluate(()=>_lock);eq([l[0],l.filter(x=>x==="off").length],["on screen",l.length/2]);

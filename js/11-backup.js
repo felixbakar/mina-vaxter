@@ -53,7 +53,7 @@ async function plantParts(p){
 }
 async function buildBackup(step,onlyId=null){
   const all=(await getAll()).filter(p=>!onlyId||p.id===onlyId);
-  const parts=[`{"app":"MonsteraTimeline","version":1,${onlyId?'"scope":"plant",':""}"exportedAt":"${new Date().toISOString()}",${onlyId?"":`"extras":${JSON.stringify({dose,wishes,mix,chores,costs,climate})},`}"plants":[`];
+  const parts=[`{"app":"MonsteraTimeline","version":1,${onlyId?'"scope":"plant",':""}"exportedAt":"${new Date().toISOString()}",${onlyId?"":`"extras":${JSON.stringify(sharedData())},`}"plants":[`];
   let missing=0;
   for(let i=0;i<all.length;i++){
     step(i+1,all.length);
@@ -293,7 +293,7 @@ async function importBackup(file){
     await sweepImages();
     await loadPlants();
     await forgetAllFits();   /* a photo in the file may have been turned or cropped since */
-    await mergeExtras(await readExtras(file));
+    await mergeShared(await readExtras(file));
     /* A complete file is itself a backup, so use its date as the date of the latest backup */
     const prev=getLastBackup();
     if(made&&!isNaN(new Date(made))&&!/"scope":\s*"plant"/.test(head)&&(!prev||prev<made))setLastBackup(made);

@@ -75,6 +75,12 @@ Photos come first, and everything around them is quiet.
 - **Forms** are built from the parts in `css/forms.css`: `.tick` (a tile that fills when chosen), `.seg` (one of a few), `.act` (a list of actions) and `.pick` (large buttons).
 - **Motion** answers something the user did, except when the leaf is drawn at launch. Nothing may depend on an animation to be visible, and `calmMotion()` respects the setting for reduced motion.
 
+## Data
+
+- A plant is one record in the `plants` store and always passes through `normalizePlant` when it is read, so the rest of the app can rely on its fields. A new field needs a line there.
+- Images are stored separately in `photos` and `thumbs`, by the ID of the photo.
+- Data that belongs to no plant is registered with `share(key, {get, set, clean, merge})` and saved with `saveShared(key, value)`. It is then loaded at startup and included in backups automatically.
+
 ## Making changes
 
 1. Edit the code. New files in `js/` or `css/` must also be added to `index.html` and to the `FILES` list in `sw.js`.

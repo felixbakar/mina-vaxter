@@ -20,11 +20,10 @@ function normalizeChores(list){
       log:[...new Set((Array.isArray(c.log)?c.log:[]).filter(goodDate))].sort().slice(-CHORE_LOG)};
   });
 }
-async function saveChores(list){
-  /* Reminders about a plant that has been deleted for good are dropped */
-  chores=list.filter(c=>!c.plant||plantById(c.plant)||trash.some(p=>p.id===c.plant));
-  await metaPut("chores",chores);
-}
+/* Reminders about a plant that has been deleted for good are dropped */
+function hasPlant(c){return !c.plant||!!plantById(c.plant)||trash.some(p=>p.id===c.plant)}
+function saveChores(list){return saveShared("chores",list.filter(hasPlant))}
+share("chores",{get:()=>chores,set:v=>{chores=v},clean:normalizeChores,merge:(mine,file)=>addMissing(mine,file.filter(hasPlant))});
 /* Stands in for a plant in rows and lists when a reminder is about everything. One object each, so that rows can be grouped by it. */
 const WHOLE=Object.fromEntries(Object.keys(GROUPS).map(group=>[group,{id:"",name:"Hela samlingen",group,photos:[],documents:[]}]));
 function choreEveryText(n){const x=CHORE_EVERY.find(e=>e[0]===n);return x?x[1]:`Var ${n}:${ordinalEnd(n)} dag`}

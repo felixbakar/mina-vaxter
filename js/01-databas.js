@@ -212,6 +212,34 @@ function metaGet(key){return withTx(META,"readonly",tx=>tx.objectStore(META).get
 function metaPut(key,value){
   return queueSave(()=>withTx(META,"readwrite",tx=>{value===null?tx.objectStore(META).delete(key):tx.objectStore(META).put(value,key)}));
 }
+/* ── Data outside the plants ──
+   Lists and settings that belong to no plant. Each has its own key in the META store and is part of complete backups.
+   A module registers what it owns with share(), so that nothing else has to know about it:
+   get and set for the variable, clean to turn anything that is read into a valid value, and merge(mine, file) for what
+   it should be after a backup has been restored. */
+const SHARED=new Map();
+function share(key,part){SHARED.set(key,part)}
+async function saveShared(key,value){
+  SHARED.get(key).set(value);
+  await metaPut(key,value);
+}
+async function loadShared(){
+  await Promise.all([...SHARED].map(async([key,s])=>s.set(s.clean(await metaGet(key)))));
+}
+async function mergeShared(file){
+  if(!isObject(file))return;
+  for(const [key,s] of SHARED){
+    const mine=s.get(),next=s.merge(mine,s.clean(file[key]));
+    if(next!==mine)await saveShared(key,next);
+  }
+}
+function sharedData(){return Object.fromEntries([...SHARED].map(([key,s])=>[key,s.get()]))}
+/* The two usual ways to merge: add what is missing to a list, and keep a setting that has been made */
+function addMissing(mine,file){
+  const have=new Set(mine.map(x=>x.id)),add=file.filter(x=>!have.has(x.id));
+  return add.length?[...mine,...add]:mine;
+}
+function keepMine(mine,file){return mine||file}
 /* Writes several plants in one transaction, for changes that must never be half done.
    Only for plants whose images are already stored. */
 function putTogether(list){
@@ -289,7 +317,7 @@ async function loadPlants(moving){
   if(old.length)all=all.filter(Boolean);
   plants=all.filter(p=>!p.trashedAt);
   trash=all.filter(p=>p.trashedAt);
-  await loadExtras();
+  await loadShared();
 }
 
 /* ───────── Data validation ─────────

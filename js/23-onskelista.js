@@ -1,5 +1,4 @@
-/* ───────── Shared data outside the plants: fertilizer mix, soil mix, reminders, costs, sensor readings and wish list ─────────
-   Stored in the META store and included in complete backups under "extras". */
+/* ───────── Fertilizer mix and wish list ───────── */
 let dose=null,wishes=[];
 function normalizeDose(d){
   if(!isObject(d))return null;
@@ -16,30 +15,8 @@ function normalizeWishes(list){
       link:safeLink(w.link),note:textOf(w.note).slice(0,300),group:w.group==="other"?"other":"monstera",added:goodDate(w.added)?w.added:today()};
   });
 }
-async function loadExtras(){
-  dose=normalizeDose(await metaGet("dose"));
-  wishes=normalizeWishes(await metaGet("wishes"));
-  mix=normalizeMix(await metaGet("mix"));
-  chores=normalizeChores(await metaGet("chores"));
-  costs=normalizeCosts(await metaGet("costs"));
-  climate=normalizeClimate(await metaGet("climate"));
-}
-/* Wishes, reminders and costs from the file are added to those in the app, and an existing fertilizer or soil mix is kept */
-async function mergeExtras(x){
-  if(!isObject(x))return;
-  const add=normalizeWishes(x.wishes).filter(w=>!wishes.some(q=>q.id===w.id));
-  if(add.length)await saveWishes([...wishes,...add]);
-  const more=normalizeChores(x.chores).filter(c=>!chores.some(q=>q.id===c.id));
-  if(more.length)await saveChores([...chores,...more]);
-  const paid=normalizeCosts(x.costs).filter(c=>!costs.some(q=>q.id===c.id));
-  if(paid.length)await saveCosts([...costs,...paid]);
-  const days=normalizeClimate(x.climate);
-  if(days.length)await saveClimate(withClimate(days,climate));   /* what is in the app already wins */
-  const d=normalizeDose(x.dose);
-  if(d&&!dose){dose=d;await metaPut("dose",d)}
-  const m=normalizeMix(x.mix);
-  if(m&&!mix){mix=m;await metaPut("mix",m)}
-}
+share("dose",{get:()=>dose,set:v=>{dose=v},clean:normalizeDose,merge:keepMine});
+share("wishes",{get:()=>wishes,set:v=>{wishes=v},clean:normalizeWishes,merge:addMissing});
 
 /* ── Fertilizer mix ── */
 function doseText(d=dose){
@@ -62,8 +39,7 @@ function openDose(){
 async function saveDose(){
   const d=readDose();
   if(JSON.stringify(d)===JSON.stringify(dose))return;
-  dose=d;
-  await metaPut("dose",d);
+  await saveShared("dose",d);
 }
 ["doseMl","doseLiter"].forEach(id=>$(id).addEventListener("input",()=>paintDose(Number($("dosePart").querySelector(".on").dataset.part))));
 $("dosePart").addEventListener("click",e=>{const b=e.target.closest(".preset");if(b)paintDose(Number(b.dataset.part))});
@@ -71,10 +47,7 @@ $("dosePart").addEventListener("click",e=>{const b=e.target.closest(".preset");i
 $("feedDialog").addEventListener("close",()=>saveDose().then(render));
 
 /* ── Wish list ── */
-async function saveWishes(list){
-  wishes=list;
-  await metaPut("wishes",list);
-}
+function saveWishes(list){return saveShared("wishes",list)}
 function wishesHtml(){
   const list=wishes.filter(w=>w.group===activeGroup),sum=list.reduce((s,w)=>s+(w.price||0),0);
   return `<section class="sec" id="wishes"><div class="sec-head"><h2 class="display">Önskelista</h2>${sum?`<span class="count">${kr(sum)}</span>`:""}</div>

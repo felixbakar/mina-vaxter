@@ -5,6 +5,7 @@ Newest version first. The app's user interface is in Swedish, so Swedish UI labe
 ## 3.30.0 – 2026-12-25
 
 - "Mät växter" in "Logga flera" goes through the chosen plants one at a time and asks for height, leaves and the largest leaf, with the latest values in the empty fields. Enter goes to the next field and the next plant. `js/47-matrunda.js`
+- Everything stored outside the plants (mixes, wishes, reminders, costs, sensor readings) is registered with `share()` by the module that owns it, and is loaded, backed up and restored in one place. `js/01-databas.js`
 
 ## 3.29.0 – 2026-12-25
 

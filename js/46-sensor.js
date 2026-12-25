@@ -14,10 +14,9 @@ function normalizeClimate(list){
     temperature:three(c.temperature,"temperature"),humidity:three(c.humidity,"humidity")}))
     .filter(c=>c.place&&goodDate(c.date)&&(c.temperature||c.humidity)).sort(byDate).slice(-CLIMATE_DAYS);
 }
-async function saveClimate(list){
-  climate=normalizeClimate(list);
-  await metaPut("climate",climate);
-}
+function saveClimate(list){return saveShared("climate",normalizeClimate(list))}
+/* Days that are already in the app are kept as they are when a backup is restored */
+share("climate",{get:()=>climate,set:v=>{climate=v},clean:normalizeClimate,merge:(mine,file)=>file.length?normalizeClimate(withClimate(file,mine)):mine});
 /* New days replace old ones for the same place, so the same file can be read again when it has grown */
 function withClimate(old,add){
   const key=c=>[c.group,c.place,c.date].join("\n"),fresh=new Set(add.map(key));

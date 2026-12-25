@@ -6,6 +6,7 @@ const MONTH=365.25/12;
 const REPOT_CHOICES=[[0,"Ingen påminnelse"],[12,"Efter ett år"],[18,"Efter ett och ett halvt år"],[24,"Efter två år"],[36,"Efter tre år"]];
 const MIX_START=[{name:"Krukjord",parts:2},{name:"Orkidébark",parts:2},{name:"Perlit",parts:1}];
 let mix=null,repotTarget=null;
+share("mix",{get:()=>mix,set:v=>{mix=v},clean:v=>normalizeMix(v),merge:keepMine});
 function normalizeMix(list){
   const out=objectsOf(list).slice(0,12).map(x=>({name:textOf(x.name).trim().slice(0,40),parts:num(x.parts)})).filter(x=>x.name&&x.parts>0&&x.parts<=100);
   return out.length?out:null;
@@ -132,7 +133,7 @@ async function saveRepot(){
     }
     if(every)p.repot={every,since:p.repot?p.repot.since:today(),snooze:null};else delete p.repot;
     await put(p);
-    if(m&&JSON.stringify(m)!==JSON.stringify(mix)){mix=m;await metaPut("mix",m)}
+    if(m&&JSON.stringify(m)!==JSON.stringify(mix))await saveShared("mix",m)
     $("repotDialog").close();
     render();
     toast(`${p.name} är omplanterad`,{label:"Ångra",run:()=>undoOn(p.id,q=>{
