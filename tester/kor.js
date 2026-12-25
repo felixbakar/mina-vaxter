@@ -1598,7 +1598,7 @@ test("a new photo is not thrown away by a tap outside the form",async p=>{
   await p.evaluate(()=>openPhotoDialog("albo1"));await p.mouse.click(200,10);eq(await state(),[false,false,false],"without a photo there is nothing to ask");
 });
 test("a sheet is lifted above the keyboard while a field has focus",async p=>{
-  await load(p);await p.evaluate(()=>{go("albo1");openInfoDialog("albo1")});await p.waitForTimeout(350);
+  await load(p);await p.evaluate(()=>{go("albo1");openInfoDialog("albo1")});await still(p,"infoDialog");
   /* The test browser has no keyboard on screen, so the visible area is made smaller by hand */
   const area=(height,offsetTop=0)=>p.evaluate(([h,o])=>{Object.defineProperty(visualViewport,"height",{configurable:true,value:h});Object.defineProperty(visualViewport,"offsetTop",{configurable:true,value:o});visualViewport.dispatchEvent(new Event("resize"))},[height,offsetTop]);
   const at=()=>p.evaluate(()=>{const r=$("infoDialog").getBoundingClientRect(),b=$("infoSave").getBoundingClientRect(),f=document.activeElement.getBoundingClientRect();return {top:r.top,bottom:Math.round(r.bottom),save:Math.round(b.bottom),field:[f.top,f.bottom]}}),H=await p.evaluate(()=>innerHeight);
