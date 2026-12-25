@@ -522,3 +522,9 @@ html[data-theme=dark] .cal .now b{color:#FF8ACB}
 .place h3 .lnk{display:inline-grid;place-items:center;width:40px;height:40px;margin:-11px -6px -11px -6px;vertical-align:middle}
 .place h3 .ic{width:18px;height:18px}
 .place>.link-btn{justify-self:start;margin:-8px 0 -10px}
+.pin.text{width:auto;height:auto;max-width:40%;margin:0;padding:5px 10px;border-radius:14px 4px 14px 4px;transform:translate(-50%,-50%);background:var(--paper);color:var(--ink);font-size:13px;font-weight:750;line-height:1.2}
+.pin.text span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.map-views .metric-row{margin:0 -20px;padding:2px 20px}
+.map-views p{margin:8px 0 0;color:var(--muted);font-size:14px}
+#gridWrap .map{margin-bottom:12px}
+#gridWrap .map-views{margin-bottom:22px}

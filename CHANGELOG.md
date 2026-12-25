@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.46.0 – 2026-12-25
+
+- The map of a place can show names, light, days to the next watering or the number of leaves instead of pictures. With the light measured at every plant it becomes a map of the light in the cabinet. `MAP_VIEWS` in `js/52-karta.js`
+- Photos are made smaller with the best smoothing the browser has. `resizeImage` in `js/01-databas.js`
+
 ## 3.45.1 – 2026-12-25
 
 - "Sortera in bilder" recognises photos that the app already has. It only worked for small photos, not for those of a phone, since a canvas skips pixels when a large picture becomes very small. Each photo is also decoded fewer times. `squaresOf` in `js/50-sortera.js`

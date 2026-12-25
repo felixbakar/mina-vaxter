@@ -135,6 +135,7 @@ function resizeImage(file,maxSide=PHOTO_SIDE,quality=.88,turns=0){
         const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
         c.width=turns%2?h:w;
         c.height=turns%2?w:h;
+        ctx.imageSmoothingQuality="high";   /* Safari takes the quickest way otherwise, which shows on fine details */
         ctx.translate(c.width/2,c.height/2);
         ctx.rotate(turns*Math.PI/2);
         ctx.drawImage(img,-w/2,-h/2,w,h);

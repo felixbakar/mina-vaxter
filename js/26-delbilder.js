@@ -34,6 +34,7 @@ function loadImage(url){
 /* Fills the box with the photo, without stretching it */
 function drawCover(ctx,img,x,y,w,h){
   const k=Math.max(w/img.width,h/img.height),sw=w/k,sh=h/k;
+  ctx.imageSmoothingQuality="high";
   ctx.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,x,y,w,h);
 }
 /* place comes from steadyPlaces. Without one the photo fills its box. */

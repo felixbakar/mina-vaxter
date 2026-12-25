@@ -698,6 +698,10 @@ test("a place gets a map: a photo with a pin for every plant",async p=>{
   await p.waitForTimeout(80);await p.mouse.click(b.x+b.width*.7,b.y+b.height*.3);await p.waitForFunction(()=>document.querySelectorAll("#mapPins .pin").length===1);b=await box();await p.mouse.click(b.x+b.width*.2,b.y+b.height*.3);await p.waitForFunction(()=>document.querySelectorAll("#mapPins .pin").length===2);
   await p.locator("#mapPins .pin").nth(1).focus();for(let i=0;i<5;i++){await p.keyboard.press("ArrowRight");await p.waitForTimeout(40)}eq((await pins())[1],[3,3]);await shot(p,"karta-andra");
   await p.click("#mapDone");await p.waitForSelector(".place .map .pin");await shot(p,"karta");
+  /* The pins can show something else than the plant. A view without any values is not offered. */
+  await p.evaluate(async()=>{const x=plantsAt("Växtskåpet")[0];x.documents.push({id:"lj",date:today(),ppfd:"234"});await put(x);repaintMaps()});
+  eq(await p.$$eval(".place .map-views .preset",e=>e.map(x=>x.textContent)),["Växt","Namn","Ljus","Blad"]);await p.click(".place .map-views >> text=Ljus");eq(await p.$$eval(".place .map .pin",e=>e.map(x=>x.textContent)),["234"]);ok(/234/.test(await p.getAttribute(".place .map .pin","aria-label")));
+  await p.click(".place .map-views >> text=Namn");eq(await p.$$eval(".place .map .pin",e=>e.map(x=>x.textContent).sort()),await p.evaluate(()=>plantsAt("Växtskåpet").map(x=>x.name).sort()));await p.click(".place .map-views >> text=Växt");
   /* Holding a pin opens the quick log, as for a tile */
   await p.evaluate(()=>document.querySelector(".place .map .pin").scrollIntoView({block:"center"}));const pin=await p.locator(".place .map .pin").first().boundingBox();await p.mouse.move(pin.x+18,pin.y+18);await p.mouse.down();await p.waitForSelector("#quickDialog[open]");await p.mouse.up();await p.waitForTimeout(80);eq(await p.evaluate(()=>[view,$("quickDialog").open]),["stats",true]);await p.click("#quickClose");
   /* It follows a backup, leaves out plants that have been moved, and opens the plant that is tapped */
