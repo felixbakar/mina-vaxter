@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.18.1 – 2026-12-25
+
+- The view for fitting a photo was completely black on tablets, computers and phones held sideways. A test now opens the camera and the fitting on four screen sizes. `css/layout.css`
+- With the phone held sideways, the camera and the fitting show the picture to the left and the controls to the right, and the buttons on the large photo are no longer covered by the bar at the bottom. `css/camera.css`
+- The installed app may be turned sideways on Android tablets. `manifest.webmanifest`
+
 ## 3.18.0 – 2026-12-25
 
 - A button beside the play button keeps the plant in place while the timeline is played or scrubbed. Every photo is fitted to the one before, without changing the photos. The places are stored, so only new photos have to be fitted. Films use the same places. `js/38-stilla.js`

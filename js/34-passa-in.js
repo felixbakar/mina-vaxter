@@ -50,6 +50,7 @@ function setFit(t){fit.t=tamed(t);paintFit()}
 function sizeFit(){
   if(!fit)return;
   const st=$("fitStage"),box=$("fitBox"),k=Math.min(st.clientWidth/fit.ratio,st.clientHeight),dpr=Math.min(2,window.devicePixelRatio||1),cv=$("fitCanvas");
+  if(!(k>1))return;   /* not laid out yet */
   box.style.width=Math.round(k*fit.ratio)+"px";box.style.height=Math.round(k)+"px";
   cv.width=Math.round(k*fit.ratio*dpr);cv.height=Math.round(k*dpr);
   paintFit();

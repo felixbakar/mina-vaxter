@@ -1192,6 +1192,23 @@ test("the timeline can keep the plant in place, and only new photos are placed a
   await p.evaluate(()=>forgetFit("del","s1"));await p.waitForFunction(()=>validFits(currentPlant()).list.length===1);
   await p.click("#steadyBtn");eq(await p.evaluate(()=>$("heroImg").style.transform),"");
 });
+test("camera and fitting fit the screen, upright, sideways and on a tablet",async p=>{
+  await load(p);
+  await p.evaluate(()=>{const cv=document.createElement("canvas"),c=cv.getContext("2d");cv.width=640;cv.height=480;setInterval(()=>{c.fillStyle="#597";c.fillRect(0,0,640,480)},50);Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{getUserMedia:async()=>cv.captureStream(20)}})});
+  for(const [width,height] of [[390,844],[320,568],[780,360],[820,1180]]){
+    await p.setViewportSize({width,height});
+    /* Everything that can be tapped has to be on the screen, and the picture must have a size */
+    const check=async(dialog,box)=>{
+      const r=await p.evaluate(([d,b])=>{const W=innerWidth,H=innerHeight,out=[...$(d).querySelectorAll("button,input")].filter(e=>e.offsetParent).filter(e=>{const r=e.getBoundingClientRect();return r.left<-1||r.top<-1||r.right>W+1||r.bottom>H+1||!r.width}).map(e=>e.id),q=$(b).getBoundingClientRect();return [out,Math.round(q.width),Math.round(q.height)]},[dialog,box]);
+      eq(r[0],[],`${dialog} ${width}×${height}`);ok(r[1]>120&&r[2]>120,`${box} is ${r[1]}×${r[2]} at ${width}×${height}`);
+    };
+    await p.evaluate(()=>{openPhotoDialog("albo1");return openCamera("photo")});await live(p);await check("cameraDialog","camBox");
+    if(SHOTS)await p.screenshot({path:path.join(SHOTS,`kamera-${width}.png`)});
+    await p.evaluate(()=>{$("cameraDialog").close();$("photoDialog").close();editPhoto("albo1",mainPhotos(plantById("albo1"))[2].id);return openFit()});await check("fitDialog","fitCanvas");
+    if(SHOTS)await p.screenshot({path:path.join(SHOTS,`passa-in-${width}.png`)});
+    await p.evaluate(()=>{$("fitDialog").close();$("photoDialog").close()});
+  }
+},{camera:true});
 test("a film can keep the plant still",async p=>{
   await load(p);await p.evaluate(ROOM);if(!await p.evaluate(()=>filmMime()))return;
   await p.evaluate(async()=>{const x=plants.find(q=>q.id==="del"),shot=t=>{const cv=document.createElement("canvas");cv.width=600;cv.height=800;drawFit(cv.getContext("2d"),600,800,room(5),t);return cv.toDataURL("image/jpeg")};
