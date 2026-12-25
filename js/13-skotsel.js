@@ -251,9 +251,8 @@ $("infoCancel").onclick=()=>$("infoDialog").close();
 
 /* Daily light integral (DLI) = PPFD × hours × 0.0036. The zones are guideline values for monstera. */
 function dliInfo(p){
-  const d=(p.documents||[]).filter(x=>num(x.ppfd)>0).sort(byDate).pop();
-  const h=num(p.info&&p.info.lampa);
-  return {ppfd:d?num(d.ppfd):null,date:d?d.date:null,h:h>0?h:null,dli:d&&h>0?num(d.ppfd)*h*0.0036:null};
+  const q=latestClimate(p,"ppfd"),d=q&&q.v>0?q:null,h=num(p.info&&p.info.lampa);
+  return {ppfd:d?d.v:null,date:d?d.date:null,h:h>0?h:null,dli:d&&h>0?d.v*h*0.0036:null};
 }
 function lightHtml(p){
   const i=dliInfo(p);

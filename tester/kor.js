@@ -618,13 +618,15 @@ test("the latest photos of the collection, and all of them by month",async p=>{
   const id=await p.evaluate(()=>{const b=document.querySelector("#photosBody .gal button");b.click();return b.dataset.id});eq(await p.evaluate(()=>[$("photosDialog").open,$("lightbox").classList.contains("show"),lightboxPhotoId]),[false,true,id]);
 });
 test("log files from different sensors are understood",async p=>{
-  await load(p);const read=t=>p.evaluate(t=>{const r=readSensorLog(t);return r&&[r.rows,r.days.map(d=>[d.date,d.temperature,d.humidity])]},t);
+  await load(p);const read=t=>p.evaluate(t=>{const r=readSensorLog(t);return r&&[r.rows,r.days.map(d=>[d.date,d.temperature,d.humidity,...(d.ppfd?[d.ppfd]:[])])]},t);
   const want=[4,[["2026-11-01",[21,20,22],[60,55,65]],["2026-11-02",[18.5,18,19],[70,70,70]]]];
   eq(await read("Timestamp,Temperature_C,Humidity_%\n2026-11-01 08:00,20,55\n2026-11-01 20:00,22,65\n2026-11-02 08:00,18,70\n2026-11-02 20:00,19,70\n"),want,"commas");
   eq(await read("\ufeffEnhet: Skåpet\r\nDatum;Tid;Temperatur (°C);Luftfuktighet (%)\r\n2026-11-01;08:00;20,0;55\r\n2026-11-01;20:00;22,0;65\r\n2026-11-02;08:00;18,0;70\r\n2026-11-02;20:00;19,0;70\r\n"),want,"Swedish, with a line above the heading");
   eq(await read('"Time","Temp(°F)","RH"\n"11/01/2026 08:00",68,55\n"11/01/2026 20:00",71.6,65\n"11/13/2026 08:00",64.4,70\n'),[3,[["2026-11-01",[21,20,22],[60,55,65]],["2026-11-13",[18,18,18],[70,70,70]]]],"Fahrenheit and the month first");
   const s=new Date(iso(-2)+"T12:00:00").getTime()/1000;eq(await read(`timestamp\ttemp\n${s}\t21\n${s*1000}\t23\n`),[2,[[iso(-2),[22,21,23],null]]],"seconds and milliseconds");
   eq(await read("datum;temp;fukt\n1.11.2026;21;60\n2026-11-02;999;101\n"+iso(3)+";20;50\nskräp;1;2\n"),[1,[["2026-11-01",[21,21,21],[60,60,60]]]],"impossible values and future days are left out");
+  eq(await read("time,ppfd\n2026-11-01 02:00,0\n2026-11-01 12:00,240\n2026-11-01 14:00,260\n2026-11-02 03:00,1\n"),[2,[["2026-11-01",null,null,[250,240,260]]]],"light only counts while it is on");
+  eq(await read("tid;temperatur;lux\n2026-11-01 12:00;22;15000\n2026-11-01 23:00;20;0\n"),[2,[["2026-11-01",[21,20,22],null,[250,250,250]]]],"lux is turned into PPFD");
   for(const t of ["","hej","a,b,c\n1,2,3","datum;temp\n"])eq(await read(t),null,JSON.stringify(t));
 });
 test("sensor readings for a place are drawn, used in remarks, undone and backed up",async p=>{
@@ -707,6 +709,14 @@ test("suggested reminders fit what they are about",async p=>{
   eq(await names("albo1"),["Vrid växten","Torka av bladen","Fukta mosspinnen"]);eq(await names(""),["Fyll på luftfuktaren","Rengör växtskåpet"]);
   await p.evaluate(()=>openChoreDialog(null,"albo1"));await still(p,"choreDialog");await p.click("#chorePresets >> text=Fukta mosspinnen");eq(await p.inputValue("#choreEvery"),"3");await p.click("#choreSave");await p.waitForFunction(()=>chores.length===1);
   await p.evaluate(()=>choreDone(chores[0].id));await p.waitForFunction(()=>chores[0].log.length===1);eq(await p.evaluate(()=>eventsOf(plantById("albo1"))[0].type),"Fukta mosspinnen","no care of its own, so it is an event");
+});
+test("light from a sensor is used for the daily light of the plants at the place",async p=>{
+  await load(p);await p.evaluate(async()=>{const x=plantById("albo1");x.info={plats:"Skåpet",lampa:"16"};x.documents=[{id:"o",date:plusDays(today(),-20),ppfd:"100"}];await put(x);await saveClimate([{place:"Skåpet",group:"monstera",date:plusDays(today(),-1),ppfd:[300,250,320]}]);ui.metric="ppfd";go("albo1")});
+  eq(await p.evaluate(()=>{const i=dliInfo(plantById("albo1"));return [i.ppfd,i.date===plusDays(today(),-1),Math.round(i.dli*10)/10]}),[300,true,17.3]);
+  await p.evaluate(()=>{ui.part="plan";ui.placeMetric="ppfd";go("stats")});ok(/300 PPFD/.test(await text(p,"#places")),await text(p,"#places"));
+  /* A newer reading of the plant itself wins */
+  await p.evaluate(async()=>{const x=plantById("albo1");x.documents.push({id:"n",date:today(),ppfd:"150"});await put(x)});eq(await p.evaluate(()=>dliInfo(plantById("albo1")).ppfd),150);
+  await p.evaluate(async()=>{const x=plantById("albo1");delete x.info.plats;x.documents=[];await put(x)});eq(await p.evaluate(()=>dliInfo(plantById("albo1")).ppfd),null);
 });
 test("the screen is kept on while a backup is made and let go afterwards",async p=>{
   await load(p);await p.evaluate(()=>{window._lock=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async t=>{_lock.push("on "+t);return {release:async()=>{_lock.push("off")}}}}})});

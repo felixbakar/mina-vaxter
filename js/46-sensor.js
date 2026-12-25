@@ -1,18 +1,20 @@
 /* ───────── Readings from a sensor ─────────
-   Thermometers and hygrometers with an app can usually save their log as a CSV file. Here such a file becomes one entry
-   per day for a place: the average, the lowest and the highest. Kept in the META store under "climate", and in complete
-   backups: {place, group, date, temperature: [average, lowest, highest] or null, humidity: the same}. */
+   Thermometers and hygrometers with an app can usually save their log as a CSV file, and so can a home-built sensor. Here
+   such a file becomes one entry per day for a place: the average, the lowest and the highest. Kept in the META store under
+   "climate", and in complete backups: {place, group, date, temperature: [average, lowest, highest] or null, humidity and
+   ppfd: the same}. The light is the average while it is on, which is what PPFD means in the rest of the app. */
 let climate=[];
 const CLIMATE_DAYS=4000,SENSOR_MB=20;
-const SENSOR_LIMITS={temperature:[-30,60],humidity:[0,100]};
+const SENSOR_LIMITS={temperature:[-30,60],humidity:[0,100],ppfd:[0,3000]};
+const LIGHT_ON=5,LUX_PER_PPFD=60;   /* below this it is night, and a rule of thumb for white LED lamps */
 function normalizeClimate(list){
   const three=(v,key)=>{
     const [lo,hi]=SENSOR_LIMITS[key];
     return Array.isArray(v)&&v.length===3&&v.every(n=>typeof n==="number"&&n>=lo&&n<=hi)&&v[1]<=v[0]&&v[0]<=v[2]?v:null;
   };
   return objectsOf(list).map(c=>({place:textOf(c.place).slice(0,60),group:c.group==="other"?"other":"monstera",date:c.date,
-    temperature:three(c.temperature,"temperature"),humidity:three(c.humidity,"humidity")}))
-    .filter(c=>c.place&&goodDate(c.date)&&(c.temperature||c.humidity)).sort(byDate).slice(-CLIMATE_DAYS);
+    temperature:three(c.temperature,"temperature"),humidity:three(c.humidity,"humidity"),ppfd:three(c.ppfd,"ppfd")}))
+    .filter(c=>c.place&&goodDate(c.date)&&(c.temperature||c.humidity||c.ppfd)).sort(byDate).slice(-CLIMATE_DAYS);
 }
 function saveClimate(list){return saveShared("climate",normalizeClimate(list))}
 /* Days that are already in the app are kept as they are when a backup is restored */
@@ -45,18 +47,19 @@ function sensorDay(text,monthFirst=false){
   m=/^(\d{10})(\d{3})?$/.exec(text);
   return m?localDay(new Date(+m[1]*1000)):null;
 }
-/* Gives {days: [{date, temperature, humidity}], rows}, or null when the file has no columns that can be understood */
+/* Gives {days: [{date, temperature, humidity, ppfd}], rows}, or null when the file has no columns that can be understood */
 function readSensorLog(text){
   const lines=text.replace(/^\ufeff/,"").split(/\r\n|\r|\n/).filter(l=>l.trim());
   let head=null,mark="",at=-1;
   for(let i=0;i<Math.min(lines.length,30)&&!head;i++)for(const m of [";","\t",","]){
     const cells=splitRow(lines[i],m).map(c=>c.toLowerCase());
-    if(cells.length>1&&cells.some(c=>/dat|time|tid|stamp/.test(c))&&cells.some(c=>/temp|°c|℃|°f|hum|fukt|\brh\b/.test(c))){head=cells;mark=m;at=i;break}
+    if(cells.length>1&&cells.some(c=>/dat|time|tid|stamp/.test(c))&&cells.some(c=>/temp|°c|℃|°f|hum|fukt|\brh\b|ppfd|\bpar\b|lux/.test(c))){head=cells;mark=m;at=i;break}
   }
   if(!head)return null;
   const find=(...tests)=>{for(const t of tests){const i=head.findIndex(c=>t.test(c));if(i>=0)return i}return -1};
-  const col={date:find(/dat(e|um)/,/stamp/,/tid|time/),temperature:find(/^temp(?!.*(min|max|low|high))/,/temp/,/°c|℃|°f/),humidity:find(/^(relative )?hum(?!.*(min|max|low|high))/,/hum|fukt|\brh\b/)};
+  const col={date:find(/dat(e|um)/,/stamp/,/tid|time/),temperature:find(/^temp(?!.*(min|max|low|high))/,/temp/,/°c|℃|°f/),humidity:find(/^(relative )?hum(?!.*(min|max|low|high))/,/hum|fukt|\brh\b/),ppfd:find(/ppfd|\bpar\b/,/lux/)};
   const fahrenheit=col.temperature>=0&&/°\s*f|℉|fahrenheit|_f\b|\(f\)/.test(head[col.temperature]);
+  const lux=col.ppfd>=0&&/lux/.test(head[col.ppfd]);
   const rows=lines.slice(at+1).map(l=>splitRow(l,mark));
   const monthFirst=rows.some(r=>{const m=/^(\d{1,2})[-/.](\d{1,2})[-/.]\d{4}/.exec(r[col.date]||"");return m&&+m[2]>12});
   const days=new Map(),now=today();
@@ -65,11 +68,12 @@ function readSensorLog(text){
     const date=sensorDay(r[col.date]||"",monthFirst);
     if(!date||date>now)return;
     let any=false;
-    ["temperature","humidity"].forEach(key=>{
+    Object.keys(SENSOR_LIMITS).forEach(key=>{
       if(col[key]<0)return;
       let v=num((r[col[key]]||"").replace(/[^\d.,+-]/g,""));
       if(v===null)return;
       if(key==="temperature"&&fahrenheit)v=(v-32)/1.8;
+      if(key==="ppfd"){if(lux)v/=LUX_PER_PPFD;if(v<LIGHT_ON)return}
       if(v<SENSOR_LIMITS[key][0]||v>SENSOR_LIMITS[key][1])return;
       if(!days.has(date))days.set(date,{});
       const d=days.get(date),s=d[key]||(d[key]={sum:0,n:0,lo:v,hi:v});
@@ -79,7 +83,7 @@ function readSensorLog(text){
     if(any)used++;
   });
   const round=v=>Math.round(v*10)/10,three=s=>s?[round(s.sum/s.n),round(s.lo),round(s.hi)]:null;
-  return days.size?{rows:used,days:[...days].map(([date,d])=>({date,temperature:three(d.temperature),humidity:three(d.humidity)})).sort(byDate)}:null;
+  return days.size?{rows:used,days:[...days].map(([date,d])=>({date,temperature:three(d.temperature),humidity:three(d.humidity),ppfd:three(d.ppfd)})).sort(byDate)}:null;
 }
 
 /* ── The form ── */
@@ -101,8 +105,8 @@ function paintSensor(){
   $("sensorClear").hidden=!have;
   if(!l){$("sensorText").textContent=have?`${plural(have,"dag","dagar")} från sensorn finns redan för den här platsen.`:"";return}
   const mean=key=>{const v=l.days.map(d=>d[key]).filter(Boolean).map(d=>d[0]);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
-  const t=mean("temperature"),h=mean("humidity"),first=l.days[0].date,last=l.days[l.days.length-1].date;
-  $("sensorText").textContent=`${plural(l.rows,"mätning","mätningar")} från ${shortDate(first)}${last===first?"":` till ${shortDate(last)}`}. I snitt ${[t!==null?`${dec(t)} °C`:"",h!==null?`${dec(h)} % luftfuktighet`:""].filter(Boolean).join(" och ")}.`;
+  const t=mean("temperature"),h=mean("humidity"),l1=mean("ppfd"),first=l.days[0].date,last=l.days[l.days.length-1].date;
+  $("sensorText").textContent=`${plural(l.rows,"mätning","mätningar")} från ${shortDate(first)}${last===first?"":` till ${shortDate(last)}`}. I snitt ${[t!==null?`${dec(t)} °C`:"",h!==null?`${dec(h)} % luftfuktighet`:"",l1!==null?`${dec(l1,0)} PPFD`:""].filter(Boolean).join(", ").replace(/, (?=[^,]*$)/," och ")}.`;
 }
 $("sensorFile").onchange=async e=>{
   const file=e.target.files[0];
@@ -111,7 +115,7 @@ $("sensorFile").onchange=async e=>{
   if(file.size>SENSOR_MB*1048576)toast(`Filen är för stor. Högst ${SENSOR_MB} MB går att läsa.`);
   else{
     sensorLog=await file.text().then(readSensorLog).catch(()=>null);
-    if(!sensorLog)toast("Hittade inga mätvärden. Filen ska vara en CSV-fil med datum och temperatur eller luftfuktighet.");
+    if(!sensorLog)toast("Hittade inga mätvärden. Filen ska vara en CSV-fil med datum och temperatur, luftfuktighet eller ljus.");
   }
   paintSensor();
 };

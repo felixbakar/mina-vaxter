@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.34.0 – 2026-12-25
+
+- The log of a sensor may contain light, as PPFD or lux. Only the hours when the lamp is on are counted, lux is turned into PPFD with a rule of thumb for white LED lamps (60 lux per PPFD), and the daily light of the plants at the place is worked out from it. `js/46-sensor.js`, `dliInfo` in `js/13-skotsel.js`
+
 ## 3.33.2 – 2026-12-25
 
 - "Vitt" says that the outline has to follow the edge of the leaf, since a light wall behind it is counted as white. `js/48-vitt.js`

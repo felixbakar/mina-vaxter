@@ -35,7 +35,7 @@ function placeLog(){
       });
     });
   });
-  climate.filter(c=>c.group===activeGroup).forEach(c=>["temperature","humidity"].forEach(key=>{
+  climate.filter(c=>c.group===activeGroup).forEach(c=>PLACE_KEYS.forEach(key=>{
     if(!c[key])return;
     const day=dayOf(key,c.place,c.date),[mean,lo,hi]=c[key];
     day.v=[mean];day.lo=lo;day.hi=hi;   /* a whole day of readings says more than a single one */
