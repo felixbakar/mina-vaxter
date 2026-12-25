@@ -241,6 +241,7 @@ test("a form is saved once however many times its button is tapped while the pho
   /* The actions without a form */
   eq(await p.evaluate(async()=>{const w=wishes[0].id,n=plants.length;await Promise.all([buyWish(w),buyWish(w)]);return [plants.length-n,wishes.length]}),[1,0]);
   eq(await p.evaluate(async()=>{const x=plants.find(q=>q.water);setGroup("other");await Promise.all([waterNow(x.id),waterNow(x.id)]);return $("toast").textContent.endsWith("Ångra")}),true);
+  eq(await p.evaluate(async()=>{const x=plants.find(q=>q.id==="hoya");await Promise.all([feedNow(x.id),feedNow(x.id)]);return [$("toast").textContent.endsWith("Ångra"),quickDoc(x).fertilized]}),[true,true]);
   /* Nor does the second tap reach what was behind the sheet */
   await p.evaluate(()=>{go("home");openPlantDialog();$("plantName").value="Till"});await still(p,"plantDialog");const at=await p.locator("#cancelPlant").boundingBox();
   await p.evaluate(()=>{window.hits=0;document.body.addEventListener("click",e=>{if(!e.target.closest("dialog"))hits++})});await p.mouse.dblclick(at.x+at.width/2,at.y+at.height/2,{delay:20});eq(await p.evaluate(()=>[hits,!!document.querySelector("dialog[open]")]),[0,false]);
@@ -287,6 +288,7 @@ test("feeding reminder",async p=>{
   await p.click("#feedPresets >> text=En gång i månaden");await p.click("#feedSave");
   await p.waitForSelector(".due-row.feed");
   ok((await text(p,".due-row.feed")).includes("40 dagar över tiden"),"wrong count: "+await text(p,".due-row.feed"));
+  await p.click(".due-row.feed >> text=Gödslad");await p.waitForFunction(()=>!document.querySelector(".due-row.feed"));await p.click("#toast button");await p.waitForSelector(".due-row.feed");await p.waitForTimeout(650);
   await p.click(".due-row.feed >> text=Gödslad");await p.waitForFunction(()=>!document.querySelector(".due-row.feed"));
   eq(await p.evaluate(()=>feedInfo(currentPlant()).daysLeft),30);
 });

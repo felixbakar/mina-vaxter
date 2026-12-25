@@ -40,7 +40,7 @@ function lastCare(p,key){
 
 /* Quick log: one tap logs today's care, a second tap undoes it */
 function quickDoc(p){return (p.documents||[]).find(d=>d.quick&&d.date===today())||null}
-async function setQuickCare(p,key,on){
+function markCare(p,key,on){
   let d=quickDoc(p);
   if(!d&&!on)return;
   if(!d){d=Object.assign(emptyDoc(today()),{quick:true});p.documents.push(d)}
@@ -48,6 +48,9 @@ async function setQuickCare(p,key,on){
   if(!CARE.some(c=>d[c.key]))p.documents=p.documents.filter(x=>x!==d);
   if(on&&key==="watered"&&p.water)p.water.snooze=null;
   if(on&&key==="fertilized"&&p.feed)p.feed.snooze=null;
+}
+async function setQuickCare(p,key,on){
+  markCare(p,key,on);
   await put(p);
 }
 async function quickLog(id,key){
@@ -110,7 +113,16 @@ function feedDue(p){
 function feedDueRow(p,i){
   const over=-i.daysLeft;
   return dueCard("feed",{list:[p],title:currentPlant()?"Ge näring":`Ge näring till ${escapeHtml(p.name)}`,sub:(over>0?`${plural(over,"dag","dagar")} över tiden`:"Dags idag")+(dose?`. Blanda ${doseText()}`:""),
-    done:["Gödslad",`quickLog('${p.id}','fertilized')`],later:["Senare",`snoozeFeed('${p.id}')`]});
+    done:["Gödslad",`feedNow('${p.id}')`],later:["Senare",`snoozeFeed('${p.id}')`]});
+}
+async function feedNow(id){
+  const p=plantById(id);
+  if(!p)return;
+  if((quickDoc(p)||{}).fertilized){toast(`${p.name} är redan gödslad idag`);return}
+  const snooze=p.feed&&p.feed.snooze||null;
+  await setQuickCare(p,"fertilized",true);
+  render();
+  toast(`${p.name} gödslad`,{label:"Ångra",run:()=>undoOn(id,q=>{markCare(q,"fertilized",false);if(q.feed)q.feed.snooze=snooze},"Gödslingen är ångrad")});
 }
 async function snoozeFeed(id){
   const p=plantById(id);
