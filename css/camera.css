@@ -31,7 +31,13 @@
 .cam-panel{flex:none;padding:12px 24px calc(16px + env(safe-area-inset-bottom,0px))}
 .cam-slider{display:flex;align-items:center;gap:12px;min-height:44px;font-size:14px}
 .cam-slider label{margin:0;font-size:14px;font-weight:600}
-.cam-slider input{flex:1;width:auto;accent-color:var(--lime)}
+/* Drawn here, since Safari's own track is almost black and disappears against the dark background */
+.cam-slider input{flex:1;width:auto;min-width:0;height:44px;margin:0;padding:0;border:0;background:none;-webkit-appearance:none;appearance:none}
+.cam-slider input::-webkit-slider-runnable-track{height:6px;border-radius:5px 2px 5px 2px;background:#4B6457}
+.cam-slider input::-moz-range-track{height:6px;border-radius:5px 2px 5px 2px;background:#4B6457}
+.cam-slider input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px #06160F}
+.cam-slider input::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px #06160F}
+.cam-slider input:focus-visible{outline:2px solid var(--lime);outline-offset:-6px}
 .cam-slider span{min-width:42px;text-align:right;font-variant-numeric:tabular-nums;color:#B9CDBE}
 .cam-slider.off{opacity:.45}
 .cam-buttons{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:8px}
