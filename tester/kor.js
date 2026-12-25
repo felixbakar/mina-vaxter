@@ -1430,6 +1430,13 @@ test("photos from the phone are sorted in by tapping the plant they show",async 
   await tap("Ny växt");await p.fill("#askInput","Gloriosum");await p.click("#askOk");await p.waitForFunction(()=>$("sortCount").textContent==="Bild 3 av 3");await p.click("#sortDone");await p.waitForFunction(()=>$("askDialog").open);ok(/1 bild är kvar/.test(await text(p,"#askDialog")));await p.click("#askCancel");eq([await count(),await p.evaluate(()=>$("sortDialog").open)],["Bild 3 av 3",true]);await p.waitForTimeout(400);   /* not a double tap */
   await p.click("#sortDone");await p.click("#askOk");await p.waitForFunction(()=>$("roundDialog").open);eq(await p.$$eval(".round-row b",e=>e.map(x=>x.textContent)),["Gloriosum"]);
 });
+test("a large and detailed photo is recognised once it has been stored, and a similar one is not",async p=>{
+  await load(p);eq(await p.evaluate(async()=>{
+    const big=(seed,shift=0)=>{let q=seed*7919+1;const R=()=>{q=(q*1103515245+12345)&0x7fffffff;return q/0x7fffffff},c=document.createElement("canvas"),x=c.getContext("2d");c.width=2400;c.height=3200;x.fillStyle="#cbc4b8";x.fillRect(0,0,2400,3200);
+      for(let i=0;i<700;i++){x.fillStyle=`hsl(${90+R()*60} ${30+R()*40}% ${15+R()*50}%)`;x.beginPath();x.ellipse(R()*2400+shift,R()*3200,24+R()*200,16+R()*130,R()*3,0,7);x.fill()}return c};
+    const file=c=>new Promise(r=>c.toBlob(r,"image/jpeg",.92)),one=await file(big(1)),x=plantById("del"),day=plusDays(today(),-7);x.photos.push({id:"stor",date:day,data:await resizeImage(one)});await put(x);
+    const found=async b=>{const hit=await alreadyIn(await loadImage(URL.createObjectURL(b)),day);return hit&&hit.id};return [await found(one),await found(await file(big(1,120))),await found(await file(big(2)))]}),["del",null,null]);
+});
 test("a photo of a new leaf is announced with its number",async p=>{
   await load(p);await p.evaluate(()=>go("albo1"));const n=await p.evaluate(()=>mainPhotos(currentPlant()).filter(x=>x.newLeaf).length);
   await p.evaluate(()=>openPhotoDialog("albo1"));await p.setInputFiles("#photoFile",{name:"a.png",mimeType:"image/png",buffer:fs.readFileSync(path.join(ROOT,"ikoner/ikon-192.png"))});

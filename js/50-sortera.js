@@ -1,7 +1,7 @@
 /* ───────── Sorting photos in ─────────
    Photos of several plants, taken with the phone's own camera. Each one is shown large, a tap on a plant saves it there
    with the day it was taken, and the next one appears. New leaves are marked in the summary, as after a photo round. */
-const SAME_SIDE=16,SAME_LIMIT=5,SAME_MAX=40;   /* two photos are the same when their brightness differs less than SAME_LIMIT of 255 */
+const SAME_SIDE=16,SAME_PART=16,SAME_LIMIT=5,SAME_MAX=40;   /* two photos are the same when their brightness differs less than SAME_LIMIT of 255 */
 let sorting=null;   /* {files, i, url, day, typed, added: [{i, plantId, photoId, job}], queue, failed, letGo} */
 function openSorter(files){
   if(!files.length)return;
@@ -33,7 +33,8 @@ function showSorted(){
   s.day=photoTakenDate(f);
   /* The plants cannot be tapped until the photo is on the screen, or a double tap would sort a photo nobody has seen */
   $("sortPlants").inert=true;
-  $("sortPhoto").onload=$("sortPhoto").onerror=()=>setTimeout(()=>{if(sorting===s&&s.files[s.i]===f)$("sortPlants").inert=false},250);
+  s.seen=new Promise(resolve=>{$("sortPhoto").onload=()=>resolve(true);$("sortPhoto").onerror=()=>resolve(false)});
+  s.seen.then(()=>setTimeout(()=>{if(sorting===s&&s.files[s.i]===f)$("sortPlants").inert=false},250));
   $("sortPhoto").src=s.url;
   $("sortCount").textContent=`Bild ${s.i+1} av ${s.files.length}`;
   $("sortBack").disabled=!s.i;
@@ -47,31 +48,36 @@ async function describeSorted(s,f){
   if(!here())return;
   $("sortDate").value=day||today();
   if(!day)$("sortNote").textContent="Bilden saknar datum. Ändra det om den är äldre.";
-  const had=day&&await alreadyIn(f,day);
+  const had=day&&await s.seen&&here()&&await alreadyIn($("sortPhoto"),day);
   if(had&&here())$("sortNote").textContent=`Bilden finns redan på ${had.name}.`;
 }
 /* The brightness of a photo in 16 × 16 squares, and whether two photos are the same when compared that way */
-async function brightnessOf(url){
-  const cv=document.createElement("canvas"),c=cv.getContext("2d",{willReadFrequently:true});
-  cv.width=cv.height=SAME_SIDE;
+async function brightnessOf(url){return squaresOf(await loadImage(url))}
+function squaresOf(img){
+  /* Drawn larger than the squares and averaged here, since a canvas skips pixels when it shrinks a picture a lot */
+  const side=SAME_SIDE*SAME_PART,cv=document.createElement("canvas"),c=cv.getContext("2d",{willReadFrequently:true}),out=new Array(SAME_SIDE*SAME_SIDE).fill(0);
+  cv.width=cv.height=side;
   c.imageSmoothingQuality="high";
-  c.drawImage(await loadImage(url),0,0,SAME_SIDE,SAME_SIDE);
-  const px=c.getImageData(0,0,SAME_SIDE,SAME_SIDE).data;
-  return Array.from({length:SAME_SIDE*SAME_SIDE},(_,i)=>px[i*4]*.3+px[i*4+1]*.59+px[i*4+2]*.11);
+  c.drawImage(img,0,0,side,side);
+  const px=c.getImageData(0,0,side,side).data;
+  for(let y=0,i=0;y<side;y++)for(let x=0;x<side;x++,i+=4)out[Math.floor(y/SAME_PART)*SAME_SIDE+Math.floor(x/SAME_PART)]+=(px[i]*.3+px[i+1]*.59+px[i+2]*.11)/(SAME_PART*SAME_PART);
+  return out;
 }
 function sameBrightness(a,b){return a.reduce((sum,v,i)=>sum+Math.abs(v-b[i]),0)/a.length<SAME_LIMIT}
 /* The plant that already has this photo. Only photos from the same day are compared. */
-async function alreadyIn(file,day){
+async function alreadyIn(img,day){
   const list=plants.flatMap(p=>p.photos.filter(x=>x.date===day).map(x=>({p,x}))).slice(0,SAME_MAX);
   if(!list.length)return null;
-  const thumb=URL.createObjectURL(await resizeImage(file,THUMB_SIDE));
-  try{
-    const mine=await brightnessOf(thumb);
-    for(const {p,x} of list){
-      const other=await photoUrl(x.id,"thumb").then(brightnessOf).catch(()=>null);
-      if(other&&sameBrightness(mine,other))return p;
-    }
-  }finally{URL.revokeObjectURL(thumb)}
+  /* By way of the size of a thumbnail, since shrinking a large photo in one step gives another result */
+  const small=document.createElement("canvas"),[w,h]=sizeOf(img),k=THUMB_SIDE/Math.max(w,h),c=small.getContext("2d");
+  small.width=Math.max(1,Math.round(w*k));small.height=Math.max(1,Math.round(h*k));
+  c.imageSmoothingQuality="high";
+  c.drawImage(img,0,0,small.width,small.height);
+  const mine=squaresOf(small);
+  for(const {p,x} of list){
+    const other=await photoUrl(x.id,"thumb").then(brightnessOf).catch(()=>null);
+    if(other&&sameBrightness(mine,other))return p;
+  }
   return null;
 }
 /* The next photo is shown at once. Saving goes on behind it, one photo at a time. */

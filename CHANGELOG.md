@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.45.1 – 2026-12-25
+
+- "Sortera in bilder" recognises photos that the app already has. It only worked for small photos, not for those of a phone, since a canvas skips pixels when a large picture becomes very small. Each photo is also decoded fewer times. `squaresOf` in `js/50-sortera.js`
+- Holding a pin in the map of a place opens the quick log, as for a plant in the collection.
+
 ## 3.45.0 – 2026-12-25
 
 - "Leta efter dubbletter" in the settings finds photos from the same day that look the same, also on two different plants, and entries, plants, wishes, reminders and costs that are there twice. It is meant for what the double taps fixed in 3.42.1 and 3.42.2 may have left behind. Nothing is removed until the user says which one, and a removal can be undone. `js/54-dubbletter.js`
