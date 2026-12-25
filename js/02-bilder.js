@@ -278,7 +278,7 @@ async function savePhoto(){
       const photo=plant.photos.find(x=>x.id===editing);
       if(!photo)return;
       const newLeaf=fields.newLeaf&&!photo.newLeaf;
-      if(file)photo.data=await resizeImage(file);
+      if(file){photo.data=await resizeImage(file);forgetFit(plant.id,photo.id)}
       Object.assign(photo,fields,{date:pastDate($("photoDate").value)});
       await put(plant);
       const to=plantById($("photoPlant").value);

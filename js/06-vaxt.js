@@ -111,7 +111,7 @@ function heroHtml(p,photos,sel){
       <div class="hero-foot">
         ${name}
         <div><div class="hero-day display" id="heroDay"></div>
-        ${n>1?`<button class="play" id="playBtn" aria-label="Spela upp tidslinjen" onclick="togglePlay()">${ICONS.play}${ICONS.pause}</button>`:""}</div>
+        ${n>1?`${steadyButton(p)}<button class="play" id="playBtn" aria-label="Spela upp tidslinjen" onclick="togglePlay()">${ICONS.play}${ICONS.pause}</button>`:""}</div>
       </div>
     </div>
     ${n>1?`<div class="scrub">
@@ -224,6 +224,7 @@ function renderPlant(root,p){
     <div class="tab-body" role="tabpanel">${body}</div>${shelfHtml(p)}</div>`;
 
   if(photos.length)showFrame(sel,{smooth:false});
+  if(steadyOn&&photos.length>1)steadyPlant(p,false);
   if($("leafRow"))$("leafRow").scrollLeft=1e6;   /* the latest leaf and the next one */
   if($("cmpBox")){
     const c=ui.cmp[p.id];
@@ -243,6 +244,7 @@ function showFrame(i,opt={}){
   ui.sel[p.id]=ph.id;
   const img=$("heroImg");
   showPhoto(img,ph.id);
+  placeHero(p,ph.id);
   img.alt=`${p.name}, ${formatDate(ph.date)}`;
   /* Preload the neighbouring images so that scrubbing has no delay */
   [i+1,i-1,i+2].forEach(k=>{if(photos[k])photoUrl(photos[k].id).catch(()=>{})});
@@ -312,7 +314,7 @@ $("app").addEventListener("pointerup",e=>{
   const {photos,i}=frameState(p),to=i+(dx<0?1:-1);
   if(!photos[to])return;
   pickFrame(to);
-  if(!calmMotion())$("heroImg").animate([{transform:`translateX(${dx<0?28:-28}px) scale(1.06)`,opacity:.5},{transform:"none",opacity:1}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});
+  if(!calmMotion())$("heroImg").animate([{transform:`translateX(${dx<0?28:-28}px) scale(1.06)`,opacity:.5}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});
 });
 function openHeroLightbox(){
   const p=currentPlant(),swiped=heroTouch&&heroTouch.swiped;

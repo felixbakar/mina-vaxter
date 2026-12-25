@@ -30,21 +30,6 @@ async function filmFrame(photo,t=FIT_START){
   drawFit(c.getContext("2d"),FILM_W,FILM_H,img,t,t!==FIT_START);
   return c;
 }
-/* Fits every photo to the one before, so that the plant stays in place through the film. Where no safe place is
-   found the photo is shown as it is, and the next one is fitted to that. Done before the recording starts, since the
-   search would make the film stutter. */
-async function filmFits(photos,alive,progress){
-  const fits=[FIT_START];
-  let before=await filmFrame(photos[0]);
-  for(let i=1;i<photos.length&&alive();i++){
-    progress(i+1);
-    await new Promise(r=>setTimeout(r,20));
-    const img=await loadImage(await photoUrl(photos[i].id)).catch(()=>null),found=img&&matchPhotos(before,img);
-    fits.push(found?tamed(found):FIT_START);
-    if(img)before=await filmFrame(photos[i],fits[i]);
-  }
-  return fits;
-}
 function filmDraw(ctx,a,b,k,p,photo,day){
   ctx.globalAlpha=1;
   ctx.drawImage(a,0,0);
@@ -74,9 +59,11 @@ async function makeFilm(){
   const ctx=$("filmCanvas").getContext("2d");
   let rec=null,stream=null;
   try{
-    if($("filmStill").checked&&!me.fits)me.fits=await filmFits(photos,alive,n=>{$("filmMake").textContent=`Passar in ${n} av ${photos.length}`});
+    /* Before the recording starts, since the search would make the film stutter */
+    let fits=null;
+    if($("filmStill").checked)fits=await makeFits(p,alive,i=>{$("filmMake").textContent=`Passar in ${i} av ${photos.length}`});
     if(!alive())return;
-    const fits=$("filmStill").checked?me.fits:[],frame=i=>filmFrame(photos[i],fits[i]);
+    const places=fits?fitsInBox(fits,FILM_W,FILM_H):new Map(),frame=i=>filmFrame(photos[i],places.get(photos[i].id));
     let cur=await frame(0),next=null;
     const day=i=>daysBetween(photos[0].date,photos[i].date);
     filmDraw(ctx,cur,null,0,p,photos[0],0);

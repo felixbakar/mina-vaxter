@@ -1,11 +1,11 @@
 /* Usage: node tester/kor.js [filter]   (requires playwright). Screenshots: BILDER=dir node tester/kor.js
    BROWSER=webkit runs the same tests in the engine used by Safari and all browsers on iPhone.
-   WORKERS=1 runs one test at a time, which is easier to follow. The default is 3, but 1 in WebKit,
+   WORKERS=1 runs one test at a time, which is easier to follow. The default is 2, but 1 in WebKit,
    which only draws the page in front. */
 let pw;try{pw=require("playwright")}catch(e){pw=require("/opt/node22/lib/node_modules/playwright")}
 const fs=require("fs"),path=require("path"),os=require("os");
 const BROWSER=process.env.BROWSER||"chromium";
-const WORKERS=Number(process.env.WORKERS)||(BROWSER==="webkit"?1:3);
+const WORKERS=Number(process.env.WORKERS)||(BROWSER==="webkit"?1:2);
 const ROOT=path.join(__dirname,".."),PORT=8123,URL0=`http://localhost:${PORT}/mina-vaxter/`;
 const seed=()=>JSON.parse(JSON.stringify(require("./testvaxter.js")()));
 let versionOverride=null,workerOverride=null,files=0;
@@ -20,6 +20,8 @@ const text=(p,sel)=>p.evaluate(s=>document.querySelector(s)?.innerText??null,sel
 const shot=async(p,n)=>{if(SHOTS)await p.screenshot({path:path.join(SHOTS,n+".png"),fullPage:true})};
 /* Opens one of the tabs in the plant view */
 const tab=(p,t)=>p.evaluate(t=>{ui.tab=t;render()},t);
+/* Waits until a sheet has stopped moving */
+const still=(p,id)=>p.waitForFunction(id=>!$(id).getAnimations().length,id);
 const toastText=p=>p.evaluate(()=>document.getElementById("toast").textContent);
 const iso=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 
@@ -347,7 +349,7 @@ test("repotting: soil is calculated, pot and mix are saved, and everything can b
   eq(await p.evaluate(()=>[12,17,21].map(c=>dec(potLitres(c)))),["0,9","2,7","5"]);
   await p.click("#potCard >> text=Planta om");
   eq(await p.evaluate(()=>[$("repotOld").value,$("repotNew").value,$("mixResult").textContent]),["14","17","Blanda ungefär 1,2 liter. Den gamla jordklumpen fyller resten."]);
-  await p.check("#repotAll",{force:true});ok(/2,7 liter\.$/.test(await text(p,"#mixResult")),"all soil replaced");
+  await still(p,"repotDialog");await p.check("#repotAll",{force:true});ok(/2,7 liter\.$/.test(await text(p,"#mixResult")),"all soil replaced");
   await p.click("#mixAdd");await p.keyboard.type("Kokos");eq(await p.$$eval("#mixRows output",e=>e.map(x=>x.textContent)),["9 dl","9 dl","4 dl","4 dl"]);
   await p.locator("#mixRows button").nth(2).click();eq(await p.locator("#mixRows .mix-row").count(),3);
   await p.fill("#repotNew","19");await p.selectOption("#repotEvery","18");await p.fill("#repotNote","Beskar rötterna");
@@ -1077,7 +1079,7 @@ test("photo round: shoot, skip, mark a new leaf and remove a bad shot",async p=>
 },{camera:true});
 test("chosen plants can be photographed one after the other",async p=>{
   await load(p);await p.evaluate(()=>openBulkDialog());eq(await p.evaluate(()=>$("bulkPhotos").hidden),true);
-  const names=await p.$$eval("#bulkList label",e=>e.slice(0,2).map(x=>x.textContent.trim()));
+  await still(p,"bulkDialog");const names=await p.$$eval("#bulkList label",e=>e.slice(0,2).map(x=>x.textContent.trim()));
   for(const i of [1,0])await p.locator("#bulkList input").nth(i).check({force:true});eq(await text(p,"#bulkPhotos"),"Fotografera 2 växter");
   await p.click("#bulkPhotos");await live(p);eq([await text(p,"#camName"),(await text(p,"#camRefText")).slice(0,6)],[names[0],"1 av 2"]);
   await p.click("#camShutter");await p.waitForFunction(n=>$("camName").textContent===n,names[1]);await p.click("#camShutter");await p.waitForFunction(()=>$("roundDialog").open);
@@ -1173,12 +1175,29 @@ test("the camera says how to move to repeat the previous photo",async p=>{
   await p.waitForFunction(()=>$("camHint").hidden,null,{timeout:15000});   /* somewhere else: say nothing */
   await p.click("#camClose");await p.waitForFunction(()=>!aim&&!camStream);
 },{camera:true});
+test("the timeline can keep the plant in place, and only new photos are placed again",async p=>{
+  await load(p);await p.evaluate(ROOM);
+  await p.evaluate(async()=>{const x=plants.find(q=>q.id==="del"),shot=t=>{const cv=document.createElement("canvas");cv.width=600;cv.height=800;drawFit(cv.getContext("2d"),600,800,room(5),t);return cv.toDataURL("image/jpeg")};window.shot=shot;
+    x.photos=[FIT_START,{z:1.12,r:.05,x:.05,y:0}].map((t,i)=>({id:"s"+i,date:plusDays(today(),i-9),data:shot(t)}));await put(x);go("del")});
+  eq(await p.evaluate(()=>$("heroImg").style.transform),"");await p.click("#steadyBtn");await p.waitForFunction(()=>/Klart\. Växten står stilla på 2 av 2/.test($("toast").textContent),null,{timeout:20000});
+  /* The same spot of the room is in the same place of the box in both photos */
+  const spots=()=>p.evaluate(async()=>{const box=$("hero").getBoundingClientRect(),W=$("hero").clientWidth,H=$("hero").clientHeight,m=fitsInBox(validFits(currentPlant()),W,H),wide=Math.max(W,H*.75);
+    const made=[FIT_START,{z:1.12,r:.05,x:.05,y:0}],ap=(t,[x,y])=>[t.x+t.z*(x*Math.cos(t.r)-y*Math.sin(t.r)),t.y+t.z*(x*Math.sin(t.r)+y*Math.cos(t.r))];
+    return [[.2,.3],[-.3,-.2]].map(q=>["s0","s1"].map((id,i)=>{const t=m.get(id),[x,y]=ap(made[i],q),v=ap({z:t.z,r:t.r,x:t.x*W/wide,y:t.y*W/wide},[x,y]);return v}))});
+  for(const [a,b] of await spots())ok(Math.hypot(a[0]-b[0],a[1]-b[1])<.02,`${a} / ${b}`);
+  const first=await p.evaluate(()=>{showFrame(0);return $("heroImg").style.transform}),second=await p.evaluate(()=>{showFrame(1);return $("heroImg").style.transform});ok(first&&second&&first!==second,`${first} / ${second}`);
+  /* A new photo: the earlier ones keep their places. The choice is remembered. */
+  const n=await p.evaluate(async()=>{const real=matchPhotos;let n=0;matchPhotos=(...a)=>{n++;return real(...a)};const x=currentPlant();x.photos.push({id:"s2",date:today(),data:shot({z:1.05,r:-.04,x:-.06,y:.03})});await put(x);render();for(let i=0;i<200&&!validFits(x).complete;i++)await new Promise(r=>setTimeout(r,50));matchPhotos=real;return n});eq(n,1);
+  eq(await p.evaluate(async()=>{fitStore=null;await loadFits();return [validFits(currentPlant()).list.length,lsGet(STEADY_KEY)]}),[3,"1"],"stored");
+  await p.evaluate(()=>forgetFit("del","s1"));await p.waitForFunction(()=>validFits(currentPlant()).list.length===1);
+  await p.click("#steadyBtn");eq(await p.evaluate(()=>$("heroImg").style.transform),"");
+});
 test("a film can keep the plant still",async p=>{
   await load(p);await p.evaluate(ROOM);if(!await p.evaluate(()=>filmMime()))return;
   await p.evaluate(async()=>{const x=plants.find(q=>q.id==="del"),shot=t=>{const cv=document.createElement("canvas");cv.width=600;cv.height=800;drawFit(cv.getContext("2d"),600,800,room(5),t);return cv.toDataURL("image/jpeg")};
     x.photos=[FIT_START,{z:1.12,r:.05,x:.05,y:0},{z:1.05,r:-.04,x:-.06,y:.03}].map((t,i)=>({id:"s"+i,date:plusDays(today(),i-9),data:shot(t)}));await put(x);go("del");openFilmDialog("del")});
   await p.check("#filmStill");await p.selectOption("#filmSpeed","450");await p.click("#filmMake");await p.waitForSelector("#filmSave:visible",{timeout:40000});
-  const f=await p.evaluate(()=>film.fits.map(t=>[t.z,t.r,t.x]));ok(f.length===3&&Math.abs(f[1][0]-1/1.12)<.03&&Math.abs(f[1][1]+.05)<.02&&Math.abs(f[2][0]-1/1.05)<.03&&Math.abs(f[2][1]-.04)<.02,JSON.stringify(f));
+  const f=await p.evaluate(()=>validFits(currentPlant()).list.map(e=>[e[2],e[3],e[4]]));ok(f.length===3&&Math.abs(f[1][0]-1/1.12)<.03&&Math.abs(f[1][1]+.05)<.02&&Math.abs(f[2][0]-1/1.05)<.03&&Math.abs(f[2][1]-.04)<.02,JSON.stringify(f));
 });
 /* ── iPhone ── */
 const IPHONE={ua:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 EdgiOS/140.0 Mobile/15E148 Safari/604.1",touch:true};
@@ -1189,11 +1208,11 @@ test("iPhone users get home screen advice that can be dismissed",async p=>{
   await p.click(".install >> text=Dölj");eq(await text(p,".install"),null);
 },IPHONE);
 test("a sheet closes when its handle is pulled down, and unsaved changes can be brought back",async p=>{
-  await load(p);await p.evaluate(()=>{go("albo1");openInfoDialog("albo1")});await p.waitForTimeout(350);
-  const open=()=>p.evaluate(()=>$("infoDialog").open),pull=async(dy,steps=8)=>{const b=await p.locator("#infoDialog .grab").boundingBox();await p.mouse.move(b.x+b.width/2,b.y+12);await p.mouse.down();for(let i=1;i<=steps;i++){await p.mouse.move(b.x+b.width/2,b.y+12+dy*i/steps);await p.waitForTimeout(30)}await p.mouse.up();await p.waitForTimeout(400)};
+  await load(p);await p.evaluate(()=>{go("albo1");openInfoDialog("albo1")});await still(p,"infoDialog");
+  const open=()=>p.evaluate(()=>$("infoDialog").open),pull=async(dy,steps=8)=>{const b=await p.locator("#infoDialog .grab").boundingBox();await p.mouse.move(b.x+b.width/2,b.y+12);await p.mouse.down();for(let i=1;i<=steps;i++){await p.mouse.move(b.x+b.width/2,b.y+12+dy*i/steps);await p.waitForTimeout(30)}await p.mouse.up();await p.waitForTimeout(60);await still(p,"infoDialog");await p.waitForTimeout(60)};
   await pull(50,12);eq(await open(),true,"a short pull must not close the sheet");eq(await p.evaluate(()=>$("infoDialog").style.transform),"");
   await pull(200);eq(await open(),false,"a long pull must close the sheet");eq(await p.evaluate(()=>$("toast").classList.contains("show")),false,"nothing was changed, so there is nothing to say");
-  await p.evaluate(()=>openInfoDialog("albo1"));await p.fill("#info_sort","Halvskriven");await p.waitForTimeout(300);await pull(200);eq(await open(),false);
+  await p.evaluate(()=>openInfoDialog("albo1"));await p.fill("#info_sort","Halvskriven");await still(p,"infoDialog");await pull(200);eq(await open(),false);
   await p.click("#toast button");eq([await open(),await p.inputValue("#info_sort")],[true,"Halvskriven"]);
   await p.mouse.click(200,20);eq(await open(),false,"a tap outside must close the sheet");await p.click("#toast button");await p.keyboard.press("Escape");eq(await open(),false);
   await p.click("#toast button");await p.click("#infoSave");await p.waitForFunction(()=>plants.find(x=>x.id==="albo1").info.sort==="Halvskriven"&&!$("infoDialog").open);

@@ -2,12 +2,17 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.18.0 – 2026-12-25
+
+- A button beside the play button keeps the plant in place while the timeline is played or scrubbed. Every photo is fitted to the one before, without changing the photos. The places are stored, so only new photos have to be fitted. Films use the same places. `js/38-stilla.js`
+- The sliders in the camera were almost invisible in Safari, whose own track is black. `css/camera.css`
+
 ## 3.17.0 – 2026-12-25
 
 - The camera says how to move to repeat the previous photo ("Gå närmare", "Rikta åt höger", "Luta åt vänster"), and the frame turns green when it is right. Nothing is said when the two cannot be compared. `js/37-sikte.js`
 - "Logga flera" can photograph the chosen plants one after the other. `js/13-skotsel.js`
 - Fitting a photo to the previous one takes about half the time, with the same accuracy in the test pictures. `js/34-passa-in.js`
-- Tests run three at a time in Chromium, and corrupt data is tried in the new fields, forms and tabs as well. `tester/kor.js`, `tester/fuzz.js`
+- Tests run several at a time in Chromium, and corrupt data is tried in the new fields, forms and tabs as well. `tester/kor.js`, `tester/fuzz.js`
 
 ## 3.16.0 – 2026-12-25
 

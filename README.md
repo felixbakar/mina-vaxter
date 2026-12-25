@@ -45,6 +45,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/35-kalender.js` | Month calendar with photos, care and what is planned |
 | `js/36-vattenbyte.js` | New water for cuttings, and the cuttings that are rooting |
 | `js/37-sikte.js` | Says how to move the camera to repeat the previous photo |
+| `js/38-stilla.js` | Keeps the plant in place when the timeline is played or filmed |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

@@ -139,7 +139,13 @@ select.sort.on{background-color:var(--lime);border-color:var(--lime)}
 .hero>img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 .hero-badges{position:absolute;left:20px;top:calc(18px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
 .hero-foot{position:absolute;left:0;right:0;bottom:0;padding:84px 22px 16px 20px;background:linear-gradient(transparent,rgba(8,30,21,.3) 38%,rgba(8,30,21,.76));color:#fff;text-shadow:0 1px 16px rgba(8,30,21,.5);pointer-events:none}
-.hero-foot>div{display:flex;align-items:center;justify-content:space-between;min-height:56px;margin-top:4px}
+.hero-foot>div{display:flex;align-items:center;gap:10px;min-height:56px;margin-top:4px}
+.hero-day{margin-right:auto}
+.steady{pointer-events:auto;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:rgba(8,30,21,.55);color:#fff}
+.steady[aria-pressed=true]{background:var(--lime);color:#0F3D2C}
+.steady.busy{animation:busy 1s ease-in-out infinite alternate}
+@keyframes busy{to{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.steady.busy{animation:none;opacity:.7}}
 .hero{container-type:inline-size}
 .hero h1{font-size:clamp(46px,14vw,76px);font-size:clamp(46px,14cqw,76px);overflow-wrap:anywhere;hyphens:none;text-wrap:balance}
 .hero-day{font-size:32px;color:var(--lime)}
@@ -410,3 +416,4 @@ html[data-theme=dark] .cal .now b{color:#FF8ACB}
 .root-line .rooted{background:var(--leaf2)}
 .root-row+.rg-note{margin:0 0 22px 58px}
 #bulkPhotos{margin-top:14px}
+#leftReasons{margin-top:16px}
