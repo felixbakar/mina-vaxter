@@ -487,3 +487,8 @@ html[data-theme=dark] .cal .now b{color:#FF8ACB}
 .gc-span{fill:var(--leaf2);opacity:.16}
 .rg-legend .gc-span-key{width:18px;height:12px;border:0;border-radius:4px 1px 4px 1px;background:var(--leaf2);opacity:.35}
 .recap{margin-top:46px}
+
+/* ── What is new ── */
+.news li{grid-template-columns:44px minmax(0,1fr)}
+.news li:first-child{border-top:0}
+.news .fresh i{background:var(--leaf);color:var(--lime)}

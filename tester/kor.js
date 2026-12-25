@@ -758,6 +758,15 @@ test("a backup that only fits in part says how much was restored, and can be res
   await p.evaluate(()=>{IDBObjectStore.prototype.put=_put});await p.setInputFiles("#importFile",f);await p.click("#askOk");await p.waitForFunction(()=>plants.length===6&&!$("backupDialog").open);
   const ids=x=>JSON.parse(x).map(q=>[q.x.id,q.x.photos.length,Object.keys(q.im).length]).sort();eq(ids(await dump(p)),ids(whole),"nothing is doubled");
 });
+test("after an update the app offers a list of what is new",async p=>{
+  await load(p);eq(await p.evaluate(()=>lsGet(NEWS_KEY)===APP_VERSION&&newsSince===null),true,"someone who has just begun is not told");
+  const start=async seen=>{await p.evaluate(v=>v===null?localStorage.removeItem(NEWS_KEY):localStorage.setItem(NEWS_KEY,v),seen);await p.reload();await p.waitForSelector(".tile");return p.evaluate(()=>$("toast").classList.contains("show")?$("toast").textContent:"")};
+  ok(/^Appen är uppdaterad med \d+ nyheter/.test(await start(null)),"from before there was a list");eq(await start(await p.evaluate(()=>APP_VERSION)),"","nothing new the next time");
+  const n=await p.evaluate(()=>newsAfter("3.28.0").length);ok((await start("3.28.0")).includes(`med ${n} nyheter`));await p.click("#toast button");await still(p,"newsDialog");eq(await p.evaluate(()=>[document.querySelectorAll("#newsList li").length===NEWS.length,document.querySelectorAll("#newsList .fresh").length]),[true,n]);await shot(p,"nytt-i-appen");
+  await p.evaluate(()=>{$("newsDialog").close();openBackupDialog()});await p.click("#openNews");await still(p,"newsDialog");eq(await p.evaluate(()=>$("backupDialog").open),false);
+  eq(await p.evaluate(()=>[["3.9.0","3.10.0"],["3.10.0","3.10.0"],["4.0.0","3.99.9"],["3.10.1","3.10"]].map(([a,b])=>Math.sign(compareVersions(a,b)))),[-1,0,1,1]);
+  eq(await p.evaluate(()=>NEWS.every((x,i)=>(!i||compareVersions(NEWS[i-1].v,x.v)>=0)&&compareVersions(x.v,APP_VERSION)<=0)),true,"latest first, and nothing that has not been released");
+});
 test("the screen is kept on while a backup is made and let go afterwards",async p=>{
   await load(p);await p.evaluate(()=>{window._lock=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async t=>{_lock.push("on "+t);return {release:async()=>{_lock.push("off")}}}}})});
   await exportFile(p);await p.waitForFunction(()=>_lock.length>=2);const l=await p.evaluate(()=>_lock);eq([l[0],l.filter(x=>x==="off").length],["on screen",l.length/2]);

@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.38.0 – 2026-12-25
+
+- "Nytt i appen" in the settings lists what can be done and where it is. After an update a message offers the list, with what has arrived since the version that was used before marked. `js/49-nytt.js`
+
 ## 3.37.0 – 2026-12-25
 
 - When the phone gets full while several photos are added, the app says how many were saved and closes the form. It used to say that nothing had been saved and keep the form open, so trying again added the first photos twice. `saveMany` in `js/02-bilder.js`

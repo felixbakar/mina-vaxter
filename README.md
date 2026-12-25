@@ -56,6 +56,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/46-sensor.js` | Reads the log of a thermometer or hygrometer (CSV) for a place |
 | `js/47-matrunda.js` | Measures several plants, one after the other |
 | `js/48-vitt.js` | How much of a variegated leaf is white |
+| `js/49-nytt.js` | "Nytt i appen": what is new, for the user |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |
@@ -88,7 +89,7 @@ Photos come first, and everything around them is quiet.
 1. Edit the code. New files in `js/` or `css/` must also be added to `index.html` and to the `FILES` list in `sw.js`.
 2. Bump the number in `version.js`. Otherwise installed clients never receive the update.
 3. Run `node tester/kor.js`, and `node tester/monkey.js` for random taps. GitHub runs the same tests in Chromium and WebKit (the engine used on iPhone) after every push.
-4. Describe the change at the top of [CHANGELOG.md](CHANGELOG.md).
+4. Describe the change at the top of [CHANGELOG.md](CHANGELOG.md). If it is something the user can do, add it to `NEWS` in `js/49-nytt.js` as well, in Swedish.
 5. Push to `main`. The app picks up the new version the next time it is opened with a network connection.
 
 Never commit backup files or personal plant photos.

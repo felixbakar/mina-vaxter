@@ -34,6 +34,7 @@ document.querySelectorAll("dialog").forEach(d=>{
     setTimeout(()=>document.documentElement.classList.remove("intro"),1700);
     render();
     window.addEventListener("hashchange",syncView);
+    offerNews();
     /* Defer cleanup until the first view has been rendered */
     setTimeout(()=>emptyOldTrash().then(sweepImages).then(protectStorage).catch(e=>console.warn("Startup cleanup failed",e)),1500);
   }catch(e){

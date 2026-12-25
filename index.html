@@ -248,6 +248,7 @@
     <div class="acts">
       <label class="act" for="importFile"><i><svg class="ic" aria-hidden="true"><use href="#i-restore"/></svg></i><span><b>Återställ från backup</b><span id="importText">Slås ihop med det du har, inget tas bort</span></span><input id="importFile" type="file" accept="application/json,.json"></label>
       <button type="button" class="act" id="exportCsv"><i><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg></i><span><b>Exportera mätvärden till Excel</b><span>All dokumentation som en tabell</span></span></button>
+      <button type="button" class="act" id="openNews"><i><svg class="ic" aria-hidden="true"><use href="#i-clean"/></svg></i><span><b>Nytt i appen</b><span>Vad som har tillkommit och var du hittar det</span></span></button>
       <button type="button" class="act" id="openTrash"><i><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></i><span><b>Papperskorg</b><span id="trashCount"></span></span></button>
     </div>
     <h3 class="grp display" id="themeLabel">Utseende</h3>
@@ -404,6 +405,14 @@
       <button class="secondary" id="tourSkip">Hoppa över</button>
       <button class="primary" id="tourNext">Nästa</button>
     </div>
+  </div>
+</dialog>
+
+<dialog id="newsDialog">
+  <div class="modal">
+    <h2 id="newsTitle">Nytt i appen</h2>
+    <ul class="hints news" id="newsList"></ul>
+    <div class="modal-actions"><button class="secondary" id="newsClose">Stäng</button></div>
   </div>
 </dialog>
 
@@ -907,6 +916,7 @@
 <script src="js/46-sensor.js"></script>
 <script src="js/47-matrunda.js"></script>
 <script src="js/48-vitt.js"></script>
+<script src="js/49-nytt.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

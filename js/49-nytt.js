@@ -1,0 +1,45 @@
+/* ───────── What is new ─────────
+   The changelog is for developers. This is for the user: what can be done, and where it is. The latest first.
+   v is the version a thing arrived in. After an update a message offers the list, if there is something new in it. */
+const NEWS=[
+  {v:"3.35.0",icon:"leafsize",title:"Mått under varje blad",text:"Mät bladet samma dag som du fotar det, så visas storleken i Blad för blad."},
+  {v:"3.33.0",icon:"white",title:"Hur vitt är bladet?",text:"Öppna en bild och tryck på Mät i bilden, Vitt. Rita runt bladet med fingret."},
+  {v:"3.30.0",icon:"height",title:"Mätrunda",text:"Mät flera växter efter varandra. Tryck på Logga flera, välj växter och tryck på Mät."},
+  {v:"3.29.0",icon:"leaf",title:"Räkna bladen i en bild",text:"Öppna en bild, tryck på Mät i bilden, Antal blad, och tryck på varje blad."},
+  {v:"3.28.0",icon:"table",title:"Mätvärden från en sensor",text:"Läs in loggen från en termometer eller ljussensor. Finns under Översikt, Planering, Platser."},
+  {v:"3.27.0",icon:"gallery",title:"Alla bilder på ett ställe",text:"Senaste bilder under Översikt, Samlingen. Tryck på Alla för varje månad."},
+  {v:"3.26.0",icon:"tag",title:"Ekonomi med utgifter",text:"Lägg in jord, krukor och lampor under Översikt, Samlingen, och se varje år för sig."},
+  {v:"3.26.0",icon:"share",title:"Tidslinjen som bild",text:"Upp till tolv foton i en enda bild. Finns under Mer på växten."},
+  {v:"3.25.0",icon:"bug",title:"Bilder på ett problem",text:"Tryck på Fota på problemet under Skötsel, så ser du om det blir bättre."},
+  {v:"3.25.0",icon:"camera",title:"Välj hur ofta du ska fota",text:"Bildpåminnelse under Mer på växten: varje vecka, varannan, varje månad eller aldrig."},
+  {v:"3.24.0",icon:"bell",title:"Egna påminnelser",text:"För en växt eller hela samlingen. Finns under Skötsel på växten och under Översikt, Planering."},
+  {v:"3.23.0",icon:"fall",title:"Appen räknar bladen åt dig",text:"Fyll i Tappade blad när du dokumenterar. Blad för blad visar hur många som finns nu."},
+  {v:"3.22.0",icon:"macro",title:"Närbilder",text:"Markera en bild som Närbild, så hoppar inte tidslinjen till."},
+  {v:"3.22.0",icon:"card",title:"Skötselkort till köparen",text:"Dela skötselkort under Om växten. Pris, plats och anteckningar kommer aldrig med."},
+  {v:"3.21.0",icon:"light",title:"Att tänka på",text:"Korta råd från dina egna siffror, under Skötsel."},
+  {v:"3.20.0",icon:"still",title:"Samma ålder",text:"Jämför två växter när de var lika gamla, under Översikt, Tillväxt."}
+];
+const NEWS_KEY="mina-vaxter-nytt";
+/* Negative when a is older than b */
+function compareVersions(a,b){
+  const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);
+  return x[0]-y[0]||(x[1]||0)-(y[1]||0)||(x[2]||0)-(y[2]||0);
+}
+let newsSince=null;   /* the version that was used before this one, while the app is open */
+function newsAfter(version){return NEWS.filter(n=>compareVersions(n.v,version)>0)}
+function openNews(){
+  const fresh=new Set(newsSince?newsAfter(newsSince):[]);
+  $("newsList").innerHTML=NEWS.map(n=>`<li${fresh.has(n)?' class="fresh"':""}><i>${ic(n.icon)}</i><div><b>${n.title}</b><p>${n.text}</p></div></li>`).join("");
+  $("newsDialog").showModal();
+}
+/* Called when the app has started. Someone who has just begun is not told about news. */
+function offerNews(){
+  const seen=lsGet(NEWS_KEY),now=self.APP_VERSION;
+  lsSet(NEWS_KEY,now);
+  if(seen===now||!plants.length)return;
+  newsSince=/^\d+\.\d+/.test(seen||"")?seen:"0";
+  const n=newsAfter(newsSince).length;
+  if(n)toast(`Appen är uppdaterad med ${plural(n,"nyhet","nyheter")}`,{label:"Visa",run:openNews});
+}
+$("openNews").onclick=()=>{$("backupDialog").close();openNews()};
+$("newsClose").onclick=()=>$("newsDialog").close();
