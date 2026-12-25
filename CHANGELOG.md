@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.35.1 – 2026-12-25
+
+- The measuring round waits until everything has been saved before it says how many plants were measured, and leaves out those that could not be saved. `js/47-matrunda.js`
+
 ## 3.35.0 – 2026-12-25
 
 - "Blad för blad" shows the size of each leaf, and how white it is, when that was measured on the day of its photo. `leafSizeText` in `js/14-tillvaxt.js`

@@ -1,7 +1,7 @@
 /* ───────── Measuring round ─────────
    Height, leaves and the largest leaf of several plants, one after the other, without opening each of them. */
 const TOUR_FIELDS={height:"tourHeight",leaves:"tourLeaves",largestLeaf:"tourLargest"};
-let tour=null;   /* {ids, i, added: [[plantId, entryId]]} */
+let tour=null;   /* {ids, i, added: [[plantId, entryId, whether it was saved (a promise)]]} */
 function startTour(ids){
   if(!ids.length)return;
   tour={ids,i:0,added:[]};
@@ -34,17 +34,18 @@ async function tourSave(){
   if(p&&Object.values(v).some(x=>x!=="")){
     const d=Object.assign(emptyDoc(today()),v),had=p.documents;
     p.documents=[...had,d];
-    tour.added.push([p.id,d.id]);
-    /* The next plant is shown at once, in the same tap, otherwise the iPhone keyboard closes between them */
-    put(p).catch(()=>{});
+    /* The next plant is shown at once, in the same tap, otherwise the iPhone keyboard closes between them. A save that
+       fails is reported by put, and is not counted when the round is over. */
+    tour.added.push([p.id,d.id,put(p).then(()=>true,()=>false)]);
   }
   tourStep();
 }
 /* What has been filled in is kept however the round ends */
-function finishTour(){
+async function finishTour(){
   if(!tour)return;
-  const added=tour.added;
+  const all=tour.added,added=[];
   tour=null;
+  for(const x of all)if(await x[2])added.push(x);
   render();
   if(!added.length)return;
   toast(`${plural(added.length,"växt","växter")} mättes`,{label:"Ångra",run:async()=>{

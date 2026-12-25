@@ -723,6 +723,12 @@ test("each new leaf shows what was measured on its day",async p=>{
   a.documents=[{id:"q1",date:iso(-60),largestLeaf:"24"},{id:"q2",date:iso(-29),largestLeaf:"27"},{id:"q3",date:iso(-5),largestLeaf:"31,5",white:"0"}];await load(p,s);await p.evaluate(()=>go("albo1"));
   eq(await p.$$eval("#leafRow li:not(.next)",e=>e.map(x=>(x.querySelector(".leaf-size")||{}).textContent||"")),["24 cm","","31,5 cm, 0 % vitt"]);
 });
+test("a measuring round only counts what was really saved",async p=>{
+  await load(p);await p.evaluate(()=>startTour(["albo1","thai"]));await p.fill("#tourHeight","95");await p.click("#tourNext");await p.evaluate(()=>saveChain);
+  await p.evaluate(()=>{const o=IDBObjectStore.prototype.put;window._put=o;IDBObjectStore.prototype.put=function(){throw new DOMException("full","QuotaExceededError")}});
+  await p.fill("#tourHeight","12");await p.click("#tourNext");await p.waitForFunction(()=>/1 växt mättes/.test($("toast").textContent)||/2 växter mättes/.test($("toast").textContent));ok(/1 växt mättes/.test(await toastText(p)),await toastText(p));
+  await p.evaluate(()=>{IDBObjectStore.prototype.put=_put});eq(await p.evaluate(async()=>(await getAll()).filter(x=>x.documents.some(d=>d.date===today()&&["95","12"].includes(d.height))).map(x=>x.id)),["albo1"]);
+});
 test("the screen is kept on while a backup is made and let go afterwards",async p=>{
   await load(p);await p.evaluate(()=>{window._lock=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async t=>{_lock.push("on "+t);return {release:async()=>{_lock.push("off")}}}}})});
   await exportFile(p);await p.waitForFunction(()=>_lock.length>=2);const l=await p.evaluate(()=>_lock);eq([l[0],l.filter(x=>x==="off").length],["on screen",l.length/2]);
