@@ -1127,6 +1127,9 @@ test("an ad is written from the log, can be changed, and is shared with the chos
   await p.evaluate(()=>{navigator.canShare=()=>true;navigator.share=async x=>{window._ad=x}});await p.click("#adShare");await p.waitForFunction(()=>window._ad);const ids=await p.evaluate(()=>{const q=plantById("del");return [_ad.files.length,_ad.text.startsWith("Fin planta\n\n3 blad"),_ad.files[0].name]});eq(ids,[3,true,"Deliciosa-1.jpg"]);
   /* Without sharing the text is copied */
   await p.evaluate(()=>{navigator.share=undefined;navigator.clipboard.writeText=async t=>{window._copy=t}});await p.click("#adShare");await p.waitForFunction(()=>window._copy&&_copy.startsWith("Fin planta"));await p.click("#adCopyTitle");await p.waitForFunction(()=>_copy==="Fin planta");await p.click("#adCopy");await p.waitForFunction(()=>_copy.startsWith("3 blad"));
+  /* When it has been sold, the care card is offered for the buyer */
+  await p.evaluate(()=>{$("adDialog").close()});await p.waitForTimeout(400);await p.locator(".sale-card",{hasText:"Deliciosa"}).locator("text=Såld").click();await p.click("#askOk");await p.waitForFunction(()=>/Skicka med ett skötselkort/.test($("toast").textContent));await p.evaluate(()=>{navigator.canShare=undefined});
+  const [card]=await Promise.all([p.waitForEvent("download"),p.click("#toast button")]);eq(card.suggestedFilename(),"Deliciosa-skotsel.jpg");
   eq(await p.evaluate(()=>[adTitle(normalizePlant({id:"x",name:"Albo #3",createdAt:today(),photos:[],documents:[],group:"monstera",cutting:{startDate:today(),medium:"Vatten",firstRoots:today(),logs:[]}})),adTitle(normalizePlant({id:"y",name:"Ormbunke",createdAt:today(),photos:[],documents:[],group:"other"}))]),["Monstera Albo, rotad stickling","Ormbunke"]);
 });
 test("everything for sale, and the whole collection, are shared as one picture",async p=>{

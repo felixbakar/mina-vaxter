@@ -121,7 +121,9 @@ async function markSold(id){
   p.sale=Object.assign({},p.sale,{sold:true,soldDate:today(),soldPrice});
   await put(p);
   render();
-  toast(`${p.name} markerades som såld`);
+  /* The buyer may want to know what the plant is used to */
+  if(careFacts(p).length)toast(`${p.name} är såld. Skicka med ett skötselkort?`,{label:"Dela kort",run:()=>shareCareCard({},id)});
+  else toast(`${p.name} markerades som såld`);
 }
 async function unsell(id){
   const p=plantById(id);

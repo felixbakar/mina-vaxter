@@ -5,6 +5,7 @@ Newest version first. The app's user interface is in Swedish, so Swedish UI labe
 ## 3.48.0 – 2026-12-25
 
 - "Annons" on a plant that is for sale opens a sheet with a heading, a text and photos, written from the log. All of it can be changed, copied and shared, with as many photos as wanted. A problem that the plant has, or had in the last two months, is part of the text. It replaces the short text that was shared with a single photo. `js/55-annons.js`
+- When a plant has been marked as sold, the message offers its care card for the buyer.
 
 ## 3.47.0 – 2026-12-25
 
