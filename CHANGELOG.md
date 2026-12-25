@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.51.1 – 2026-12-25
+
+- A plant that has been moved is judged by its new place. Remarks, the daily light, the care card and the map used the last reading from the old place. The air is now taken from the latest reading at the new place, and the light has to be measured again. `readingHere` in `js/53-flyttar.js`, `latestClimate` in `js/41-rad.js`
+
 ## 3.51.0 – 2026-12-25
 
 - When a backup is restored, "Välj vilka växter" restores some of the plants and leaves everything else in the app as it is. The list says which of them the app already has. `choosePlants` in `js/11-backup.js`

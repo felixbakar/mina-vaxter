@@ -36,7 +36,7 @@ function plantsAt(place){return scope().filter(p=>!isGone(p)&&p.info&&p.info.pla
 const MAP_VIEWS={
   pic:["Växt"],
   name:["Namn",p=>p.name],
-  light:["Ljus",p=>{const q=metricPoints(p,"ppfd").pop();return q?dec(q.v):""},"Senast uppmätta PPFD för varje växt"],
+  light:["Ljus",p=>{const q=readingHere(p,"ppfd");return q?dec(q.v):""},"Senast uppmätta PPFD för varje växt"],
   water:["Vatten",p=>{const i=waterInfo(p);return !i?"":i.daysLeft>0?plural(i.daysLeft,"dag","dagar"):"Nu"},"Tid till nästa vattning"],
   leaves:["Blad",p=>{const n=leavesNow(p);return n?dec(n.n):""},"Så många blad varje växt har nu"]
 };

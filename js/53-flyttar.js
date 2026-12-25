@@ -27,6 +27,11 @@ function placeOn(p,date){
   const next=(p.moves||[]).find(m=>m.date>date);
   return next?next.from:p.info&&p.info.plats||"";
 }
+/* The latest reading of the plant where it stands now. What was measured before it was moved says nothing about that. */
+function readingHere(p,key){
+  const moved=(p.moves||[]).map(m=>m.date).pop()||"";
+  return metricPoints(p,key).filter(q=>q.date>=moved).pop()||null;
+}
 function moveEvents(p){
   return (p.moves||[]).map(m=>({date:m.date,k:"",icon:"move",type:m.to?`Flyttad till ${m.to}`:`Flyttad från ${m.from}`,note:m.to?`Från ${m.from}`:""}));
 }

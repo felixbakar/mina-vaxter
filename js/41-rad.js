@@ -11,11 +11,13 @@ function freshReading(p,key){
   const q=latestClimate(p,key);
   return q&&daysBetween(q.date,today())<=HINT_FRESH?q:null;
 }
-/* The latest value from the plant itself or from a sensor where it stands: {date, v} */
+/* The latest value from the plant itself or from a sensor where it stands: {date, v}. Without either, the air is taken
+   from what was last measured on another plant at the same place. Light differs from shelf to shelf, so that is not. */
 function latestClimate(p,key){
-  const own=metricPoints(p,key).pop()||null,at=p.info&&p.info.plats,group=groupOf(p);
+  const own=readingHere(p,key),at=p.info&&p.info.plats,group=groupOf(p);
   const there=at?climate.filter(c=>c.group===group&&c.place===at&&c[key]).pop():null;
-  return there&&(!own||there.date>=own.date)?{date:there.date,v:there[key][0]}:own;
+  if(there&&(!own||there.date>=own.date))return {date:there.date,v:there[key][0]};
+  return own||(at&&key!=="ppfd"&&group===activeGroup?placePoints(at,key).pop()||null:null);
 }
 /* What a temperature or a humidity means for monstera: {kind, title, text}, or null when it is fine */
 function climateRemark(key,v){

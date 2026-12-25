@@ -852,6 +852,13 @@ test("light from a sensor is used for the daily light of the plants at the place
   await p.evaluate(async()=>{const x=plantById("albo1");x.documents.push({id:"n",date:today(),ppfd:"150"});await put(x)});eq(await p.evaluate(()=>dliInfo(plantById("albo1")).ppfd),150);
   await p.evaluate(async()=>{const x=plantById("albo1");delete x.info.plats;x.documents=[];await put(x)});eq(await p.evaluate(()=>dliInfo(plantById("albo1")).ppfd),null);
 });
+test("a plant that has been moved is judged by its new place",async p=>{
+  await load(p);await p.evaluate(async()=>{const x=plantById("albo1"),y=plantById("del");x.info={plats:"Fönstret",lampa:"12"};x.documents=[{id:"o",date:plusDays(today(),-10),ppfd:"300",temperature:"12",humidity:"30"}];x.moves=undefined;y.info={plats:"Skåpet"};y.documents=[{id:"y",date:plusDays(today(),-2),temperature:"24",humidity:"70",ppfd:"500"}];await put(x);await put(y)});
+  const now=()=>p.evaluate(()=>{const x=plantById("albo1");return [...["temperature","humidity","ppfd"].map(k=>{const q=latestClimate(x,k);return q&&q.v}),hintsOf(x).map(h=>h.kind).filter(k=>/cold|dry/.test(k)).join()]});eq(await now(),[12,30,300,"cold,dry"]);
+  /* The air of the new place is known from another plant there, and the light has to be measured again */
+  await p.evaluate(async()=>{const x=plantById("albo1");noteMove(x,"Skåpet");x.info.plats="Skåpet";await put(x)});eq(await now(),[24,70,null,""]);
+  await p.evaluate(async()=>{const x=plantById("albo1");x.documents.push({id:"n",date:today(),ppfd:"180",temperature:"22"});await put(x)});eq(await now(),[22,70,180,""]);
+});
 test("each new leaf shows what was measured on its day",async p=>{
   const s=seed(),a=s.plants.find(x=>x.id==="albo1"),img=a.photos[0].data;a.photos=[-60,-30,-5].map((d,i)=>({id:"s"+i,date:iso(d),data:img,newLeaf:true}));
   a.documents=[{id:"q1",date:iso(-60),largestLeaf:"24"},{id:"q2",date:iso(-29),largestLeaf:"27"},{id:"q3",date:iso(-5),largestLeaf:"31,5",white:"0"}];await load(p,s);await p.evaluate(()=>go("albo1"));
