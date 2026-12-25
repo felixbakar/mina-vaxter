@@ -864,7 +864,8 @@ test("photos that were saved before the phone got full are kept and counted",asy
   await p.evaluate(()=>openPhotoDialog("albo1"));await p.setInputFiles("#photoFile",files);await p.waitForFunction(()=>/4 bilder/.test($("savePhoto").textContent));await fullAfter(p,2);await p.click("#savePhoto");
   await p.waitForFunction(()=>/2 av 4 bilder lades till\. Telefonen har slut på utrymme/.test($("toast").textContent));eq([await p.evaluate(()=>$("photoDialog").open),await n()],[false,before+2]);
   /* When not even the first one could be saved, the form stays open so that it can be tried again */
-  await p.evaluate(()=>{IDBObjectStore.prototype.put=_put;openPhotoDialog("albo1")});await p.setInputFiles("#photoFile",files);await p.waitForFunction(()=>/4 bilder/.test($("savePhoto").textContent));await fullAfter(p,0);await p.click("#savePhoto");
+  const more=[];for(const f of files)more.push({...f,buffer:await jpegWithDate(p,"2026-03-06")});
+  await p.evaluate(()=>{IDBObjectStore.prototype.put=_put;openPhotoDialog("albo1")});await p.setInputFiles("#photoFile",more);await p.waitForFunction(()=>/4 bilder/.test($("savePhoto").textContent));await fullAfter(p,0);await p.click("#savePhoto");
   await p.waitForFunction(()=>/Ändringen sparades inte/.test($("toast").textContent));eq([await p.evaluate(()=>{IDBObjectStore.prototype.put=_put;return $("photoDialog").open}),await n()],[true,before+2]);
 });
 test("a backup that only fits in part says how much was restored, and can be restored again",async p=>{
@@ -1415,6 +1416,9 @@ test("multiple photos get the correct dates",async p=>{
   await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);
   ok((await toastText(p)).includes("3 bilder lades till, 1 gick inte"),await toastText(p));
   eq(await p.evaluate(()=>mainPhotos(currentPlant()).map(x=>x.date)),["2026-01-02","2026-02-03",iso(-90),iso(-50),iso(-20),iso(0)]);
+  /* The same photos again are left out, and a single one is pointed out */
+  await p.evaluate(()=>openPhotoDialog("del"));await p.setInputFiles("#photoFile",[f[0],{name:"ny.jpg",mimeType:"image/jpeg",buffer:await jpegWithDate(p,"2026-04-05")},f[1]]);await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);eq(await toastText(p),"1 bild lades till, 2 fanns redan");
+  await p.evaluate(()=>openPhotoDialog("albo1"));await p.setInputFiles("#photoFile",f[0]);await p.waitForFunction(()=>/Den finns redan på Deliciosa\.$/.test($("photoHint").textContent));await p.evaluate(()=>{$("photoDialog").close()});
 });
 test("photos from the phone are sorted in by tapping the plant they show",async p=>{
   await load(p);const jpg=async(name,d)=>({name,mimeType:"image/jpeg",buffer:await jpegWithDate(p,d)}),count=()=>text(p,"#sortCount"),tap=n=>p.click(`#sortPlants button:has(b:text-is("${n}"))`);

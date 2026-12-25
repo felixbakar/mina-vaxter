@@ -268,7 +268,10 @@ $("photoFile").addEventListener("change",async e=>{
   const file=selectedFile,day=await photoTakenDate(file);
   if(turnSource!==file)return;
   if(day)$("photoDate").value=day;
-  setPhotoHint(day?`Bilden togs ${formatDate(day)}.`:"Bilden saknar datum, så dagens datum används. Ändra om det är fel.");
+  const hint=day?`Bilden togs ${formatDate(day)}.`:"Bilden saknar datum, så dagens datum används. Ändra om det är fel.";
+  setPhotoHint(hint);
+  const had=day&&await loadImage(previewUrl).then(img=>alreadyIn(img,day)).catch(()=>null);
+  if(had&&turnSource===file)setPhotoHint(`${hint} Den finns redan på ${had.name}.`);
 });
 async function savePhoto(){
   const plant=plantById(activePlantId),btn=$("savePhoto");
@@ -336,16 +339,19 @@ async function deletePhotos(plantId,ids){
     gone.forEach((x,i)=>{if(images[i])p.photos.push(Object.assign({},x,{data:images[i]}))});
   },`${what} är tillbaka`)}:null);
 }
-/* Saves several photos one at a time. If one fails, the photos already saved are kept. */
+/* Saves several photos one at a time. If one fails, the photos already saved are kept. A photo that the plant has had
+   since before is left out, which happens when the same photos are chosen again in the phone. */
 async function saveMany(plant,files,fields,btn){
-  const fallback=pastDate($("photoDate").value),letGo=keepScreenOn();
-  let done=0,failed=0;
+  const fallback=pastDate($("photoDate").value),letGo=keepScreenOn(),before=new Set(plant.photos.map(x=>x.id));
+  let done=0,failed=0,had=0;
   try{
     for(const f of files){
-      btn.textContent=`Sparar ${done+failed+1} av ${files.length}`;
+      btn.textContent=`Sparar ${done+failed+had+1} av ${files.length}`;
       let data;
       try{data=await resizeImage(f)}catch(e){failed++;continue}
-      plant.photos.push(Object.assign({id:uid(),date:(await photoTakenDate(f))||fallback,data},fields,{newLeaf:false,newLeafPending:false}));
+      const day=await photoTakenDate(f);
+      if(day&&await hasPhoto(data,day,before)){had++;continue}
+      plant.photos.push(Object.assign({id:uid(),date:day||fallback,data},fields,{newLeaf:false,newLeafPending:false}));
       await put(plant);
       done++;
     }
@@ -360,7 +366,13 @@ async function saveMany(plant,files,fields,btn){
   if(fields.rootPhoto)ui.open.roots=true;else delete ui.sel[plant.id];
   closePhotoDialog();
   render();
-  toast(failed?`${plural(done,"bild","bilder")} lades till, ${failed} gick inte att läsa`:`${plural(done,"bild","bilder")} lades till`);
+  toast([`${plural(done,"bild","bilder")} lades till`,had?`${had} fanns redan`:"",failed?`${failed} gick inte att läsa`:""].filter(Boolean).join(", "));
+}
+async function hasPhoto(blob,day,ids){
+  const url=URL.createObjectURL(blob);
+  try{return !!await alreadyIn(await loadImage(url),day,ids,SAME_FILE)}
+  catch(e){return false}
+  finally{URL.revokeObjectURL(url)}
 }
 async function deletePhotoFromDialog(plantId,photoId){
   const btn=$("deletePhotoBtn");

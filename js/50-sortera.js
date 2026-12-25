@@ -1,7 +1,7 @@
 /* ───────── Sorting photos in ─────────
    Photos of several plants, taken with the phone's own camera. Each one is shown large, a tap on a plant saves it there
    with the day it was taken, and the next one appears. New leaves are marked in the summary, as after a photo round. */
-const SAME_SIDE=16,SAME_PART=16,SAME_LIMIT=5,SAME_MAX=40;   /* two photos are the same when their brightness differs less than SAME_LIMIT of 255 */
+const SAME_SIDE=16,SAME_PART=16,SAME_LIMIT=5,SAME_FILE=2,SAME_MAX=40;   /* two photos are the same when their brightness differs less than SAME_LIMIT of 255 */
 let sorting=null;   /* {files, i, url, day, typed, added: [{i, plantId, photoId, job}], queue, failed, letGo} */
 function openSorter(files){
   if(!files.length)return;
@@ -63,10 +63,11 @@ function squaresOf(img){
   for(let y=0,i=0;y<side;y++)for(let x=0;x<side;x++,i+=4)out[Math.floor(y/SAME_PART)*SAME_SIDE+Math.floor(x/SAME_PART)]+=(px[i]*.3+px[i+1]*.59+px[i+2]*.11)/(SAME_PART*SAME_PART);
   return out;
 }
-function sameBrightness(a,b){return a.reduce((sum,v,i)=>sum+Math.abs(v-b[i]),0)/a.length<SAME_LIMIT}
-/* The plant that already has this photo. Only photos from the same day are compared. */
-async function alreadyIn(img,day){
-  const list=plants.flatMap(p=>p.photos.filter(x=>x.date===day).map(x=>({p,x}))).slice(0,SAME_MAX);
+function sameBrightness(a,b,limit=SAME_LIMIT){return a.reduce((sum,v,i)=>sum+Math.abs(v-b[i]),0)/a.length<limit}
+/* The plant that already has this photo. Only photos from the same day are compared. ids are the photos to compare with,
+   when they are not all of them, and SAME_FILE as the limit finds the same file but not another shot of the same thing. */
+async function alreadyIn(img,day,ids=null,limit=SAME_LIMIT){
+  const list=plants.flatMap(p=>p.photos.filter(x=>x.date===day&&(!ids||ids.has(x.id))).map(x=>({p,x}))).slice(0,SAME_MAX);
   if(!list.length)return null;
   /* By way of the size of a thumbnail, since shrinking a large photo in one step gives another result */
   const small=document.createElement("canvas"),[w,h]=sizeOf(img),k=THUMB_SIDE/Math.max(w,h),c=small.getContext("2d");
@@ -76,7 +77,7 @@ async function alreadyIn(img,day){
   const mine=squaresOf(small);
   for(const {p,x} of list){
     const other=await photoUrl(x.id,"thumb").then(brightnessOf).catch(()=>null);
-    if(other&&sameBrightness(mine,other))return p;
+    if(other&&sameBrightness(mine,other,limit))return p;
   }
   return null;
 }

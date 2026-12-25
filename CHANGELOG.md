@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.46.1 – 2026-12-25
+
+- When several photos are added, those that the plant already has are left out, and the message says how many. For a single photo the form says where it already is. `hasPhoto` in `js/02-bilder.js`
+
 ## 3.46.0 – 2026-12-25
 
 - The map of a place can show names, light, days to the next watering or the number of leaves instead of pictures. With the light measured at every plant it becomes a map of the light in the cabinet. `MAP_VIEWS` in `js/52-karta.js`
