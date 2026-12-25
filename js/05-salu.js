@@ -52,7 +52,7 @@ function renderSale(root){
   let soldSec="";
   if(sold.length){
     const got=sold.filter(p=>p.sale.soldPrice!=null).reduce((n,p)=>n+p.sale.soldPrice,0);
-    const rows=sold.map(p=>`<li class="sold-row">${plantRow(p,`Såld ${shortDate(p.sale.soldDate)}${p.sale.soldPrice!=null?`, ${kr(p.sale.soldPrice)}`:""}`)}${careFacts(p).length?`<button class="icon-btn" aria-label="Dela skötselkort för ${escapeHtml(p.name)}" onclick="shareCareCard(this,'${p.id}')">${ic("share")}</button>`:""}<button class="link-btn" onclick="unsell('${p.id}')">Ångra</button></li>`).join("");
+    const rows=sold.map(p=>`<li class="sold-row">${plantRow(p,goneText(p))}${careFacts(p).length?`<button class="icon-btn" aria-label="Dela skötselkort för ${escapeHtml(p.name)}" onclick="shareCareCard(this,'${p.id}')">${ic("share")}</button>`:""}<button class="link-btn" onclick="unsell('${p.id}')">Ångra</button></li>`).join("");
     soldSec=`<details class="fold sec" ${ui.open.sold?"open":""} ontoggle="ui.open.sold=this.open">
       <summary><h2 class="display">Sålda</h2><span class="sum-right"><span class="count">${sold.length}</span>${ICONS.chev}</span></summary>
       <div class="fold-body">${got?`<p class="sec-sub" style="margin-top:0">Sålt för ${kr(got)}</p>`:""}<ul class="sold-list">${rows}</ul></div>

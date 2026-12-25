@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.31.0 – 2026-12-25
+
+- A cutting that has been sold, given away or has died no longer keeps counting its days, and the family tree says what became of it. `goneOn` and `goneText` in `js/30-tidigare.js`
+- A plant that has been sold is no longer offered care, reminders and repotting, and the sale is among its events and in the calendar.
+- "1 månader sedan" was shown after two months, since the number was rounded down. Longer times are given in years. `agoText` in `js/13-skotsel.js`
+
 ## 3.30.0 – 2026-12-25
 
 - "Mät växter" in "Logga flera" goes through the chosen plants one at a time and asks for height, leaves and the largest leaf, with the latest values in the empty fields. Enter goes to the next field and the next plant. `js/47-matrunda.js`

@@ -36,6 +36,7 @@ function eventsOf(p,from="",to="9999"){
   }
   ev.push(...issueEvents(p));
   chores.filter(c=>c.plant===p.id&&!choreCare(c)).forEach(c=>c.log.forEach(date=>ev.push({date,k:"",icon:"check",type:c.name,note:""})));
+  if(isSold(p))ev.push({date:p.sale.soldDate,k:"",icon:"tag",type:"Såld",note:p.sale.soldPrice!=null?`För ${kr(p.sale.soldPrice)}`:""});
   if(p.left)ev.push({date:p.left.date,k:"",icon:LEFT_REASONS[p.left.reason].icon,type:LEFT_REASONS[p.left.reason].done,note:p.left.note});
   ev.push({date:p.createdAt||today(),k:"",icon:"shoot",type:"Tillagd i appen",note:""});
   ev.sort(latestFirst);
@@ -213,7 +214,8 @@ function renderPlant(root,p){
   const sick=activeIssues(p).length,tab=plantTab();
   const body={
     tillvaxt:()=>rootGuideHtml(p)+leavesHtml(p)+growthHtml(p)+closeUpsHtml(p)+compareHtml(p,photos)+rootPhotosHtml(p,roots),
-    skotsel:()=>(sick?healthHtml(p):"")+careHtml(p)+hintsHtml(p)+(isGone(p)?"":choresHtml(p))+potHtml(p)+docsHtml(p)+(sick?"":healthHtml(p)),
+    /* A plant that has left keeps its history, but there is nothing more to do with it */
+    skotsel:()=>isGone(p)?docsHtml(p)+healthHtml(p):(sick?healthHtml(p):"")+careHtml(p)+hintsHtml(p)+choresHtml(p)+potHtml(p)+docsHtml(p)+(sick?"":healthHtml(p)),
     om:()=>profileHtml(p,photos,roots)
   }[tab]();
   root.innerHTML=`<div class="plant-side">${heroHtml(p,photos,sel)}

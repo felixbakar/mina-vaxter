@@ -8,6 +8,11 @@ function normalizeLeft(v,since){
 }
 /* True for every plant the user no longer has. Reminders, lists and averages leave these out. */
 function isGone(p){return isSold(p)||!!p.left}
+/* The day the plant was sold, given away or died, or null while it is still here */
+function goneOn(p){return isSold(p)?p.sale.soldDate:p.left?p.left.date:null}
+function goneText(p){
+  return isSold(p)?`Såld ${shortDate(p.sale.soldDate)}${p.sale.soldPrice!=null?`, ${kr(p.sale.soldPrice)}`:""}`:p.left?`${LEFT_REASONS[p.left.reason].done} ${shortDate(p.left.date)}`:"";
+}
 let leftTarget=null,leftReason="dead";
 function openLeftDialog(id){
   const p=plantById(id);

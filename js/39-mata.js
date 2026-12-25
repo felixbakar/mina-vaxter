@@ -133,7 +133,7 @@ $("measurePot").addEventListener("input",paintMeasure);
 async function saveMeasure(){
   const p=measure&&plantById(measure.plantId),counts=measure&&MEASURES[measure.kind].counts,v=measure&&(counts?measure.taps.length:measuredCm());
   if(!v||!p)return;
-  const d=Object.assign(emptyDoc(measure.photo.date),{[measure.kind]:String(Math.round(v*10)/10),note:counts?"Räknat i bilden":"Mätt i bilden"}),text=counts?`${v} blad är sparat`:`${MEASURES[measure.kind].name} ${dec(v)} cm är sparat`;
+  const d=Object.assign(emptyDoc(measure.photo.date),{[measure.kind]:String(Math.round(v*10)/10),note:counts?"Räknat i bilden":"Mätt i bilden"}),text=counts?`Sparat: ${v} blad`:`${MEASURES[measure.kind].name} ${dec(v)} cm är sparat`;
   p.documents.push(d);
   await put(p);
   $("measureDialog").close();

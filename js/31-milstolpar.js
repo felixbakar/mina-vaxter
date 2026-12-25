@@ -13,7 +13,7 @@ function yearsLater(iso,n){
 }
 /* Reached milestones, latest first: {date, big, unit, icon, small, photo}. big is a number, and icon is shown where there is none. */
 function milestonesOf(p){
-  const out=[],end=p.left?p.left.date:isSold(p)?p.sale.soldDate:today(),from=homeSince(p);
+  const out=[],end=goneOn(p)||today(),from=homeSince(p);
   const leaves=plantPhotos(p).filter(x=>x.newLeaf);
   LEAF_MARKS.forEach(n=>{const x=leaves[n-1];if(x)out.push({date:x.date,big:n,small:n===1?"första bladet":"nya blad",photo:x.id})});
   /* The first measurement says what the plant was like when it came. Only what it has grown to since then counts. */

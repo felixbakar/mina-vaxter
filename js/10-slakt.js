@@ -26,7 +26,7 @@ function cuttingInfo(p){
     medium:c.medium||"",
     pottedDate:c.pottedDate||null,
     potted:!!c.pottedDate,
-    days:daysBetween(c.startDate,c.pottedDate||today()),
+    days:Math.max(0,daysBetween(c.startDate,c.pottedDate||goneOn(p)||today())),   /* the count stops when the plant is potted or leaves */
     rootingDays:c.pottedDate?daysBetween(c.startDate,c.pottedDate):null,
     roots:last?last.roots:null,
     lastLogDate:last?last.date:null,
@@ -135,7 +135,7 @@ function treeNode(p,seen){
   if(seen.has(p.id))return "";
   seen.add(p.id);
   const ci=cuttingInfo(p),kids=childrenOf(p.id);
-  const meta=ci?(ci.potted?`Planterad efter ${plural(ci.rootingDays,"dag","dagar")}`:`Rotar sig, dag ${ci.days}`):"";
+  const meta=isGone(p)?goneText(p):ci?(ci.potted?`Planterad efter ${plural(ci.rootingDays,"dag","dagar")}`:`Rotar sig, dag ${ci.days}`):"";
   return `<li>${plantRow(p,meta)}${kids.length?`<ul>${kids.map(k=>treeNode(k,seen)).join("")}</ul>`:""}</li>`;
 }
 function openTree(){

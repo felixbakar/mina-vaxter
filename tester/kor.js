@@ -683,6 +683,18 @@ test("everything that is stored outside the plants is part of the backup",async 
   /* Restoring once more changes nothing, and what has been changed in the app since is kept */
   await p.evaluate(()=>saveWishes([{...wishes[0],name:"Ändrad"}]));await p.evaluate(()=>openBackupDialog());await p.setInputFiles("#importFile",f);await p.click("#askOk");await p.waitForFunction(()=>!$("backupDialog").open);eq(await p.evaluate(()=>[wishes.map(w=>w.name),chores.length,costs.length,climate.length]),[["Ändrad"],1,1,1]);
 });
+test("a cutting that has been sold no longer counts its days, and the family tree says what became of it",async p=>{
+  const s=seed(),mk=(id,x)=>({id,name:id,parentId:"albo1",group:"monstera",createdAt:iso(-40),photos:[],documents:[],cutting:{startDate:iso(-40),medium:"Vatten",logs:[]},...x});
+  s.plants.push(mk("såld",{sale:{sold:true,forSale:false,soldDate:iso(-30),soldPrice:250}}),mk("död",{left:{date:iso(-25),reason:"dead",note:""}}),mk("kvar",{}));await load(p,s);
+  eq(await p.evaluate(()=>["såld","död","kvar"].map(n=>cuttingInfo(plants.find(x=>x.name===n)).days)),[10,15,40]);
+  await p.evaluate(()=>openTree());const t=await text(p,"#treeBody");ok(/såld\s*Såld .+, 250\skr/.test(t)&&/död\s*Dog /.test(t)&&/kvar\s*Rotar sig, dag 40/.test(t),t);
+  eq(await p.evaluate(()=>[0,1,59,60,76,729,731,1100].map(n=>agoText(plusDays(today(),-n)))),["idag","igår","59 dagar sedan","2 månader sedan","3 månader sedan","1 år sedan","2 år sedan","3 år sedan"]);
+});
+test("a plant that has left shows its history but nothing to do",async p=>{
+  const s=seed(),a=s.plants.find(x=>x.id==="albo1");a.sale={sold:true,forSale:false,soldDate:iso(-3),soldPrice:900};await load(p,s);await p.evaluate(()=>{ui.tab="skotsel";go("albo1")});
+  eq(await p.evaluate(()=>["care","hints","chores","potCard","docs"].filter(id=>$(id))),["docs"]);await p.evaluate(()=>showTab("om"));ok(/Såld\s*För 900\skr/.test(await text(p,".events")),await text(p,".events"));
+  eq(await p.evaluate(()=>eventsPerDay(plusDays(today(),-3),today()).get(plusDays(today(),-3)).some(x=>x.text==="Såld")),true);
+});
 test("the screen is kept on while a backup is made and let go afterwards",async p=>{
   await load(p);await p.evaluate(()=>{window._lock=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async t=>{_lock.push("on "+t);return {release:async()=>{_lock.push("off")}}}}})});
   await exportFile(p);await p.waitForFunction(()=>_lock.length>=2);const l=await p.evaluate(()=>_lock);eq([l[0],l.filter(x=>x==="off").length],["on screen",l.length/2]);
@@ -848,7 +860,7 @@ test("deleted photo, documentation and plant can be undone",async p=>{
   await p.click(".log-item >> nth=0 >> text=Ändra");await p.click("#docDelete");await p.waitForFunction(()=>currentPlant().documents.length===3);await undo();
   await p.waitForFunction(()=>currentPlant().documents.length===4);
   await p.evaluate(()=>editPhoto("albo1","a3"));await p.click("#deletePhotoBtn");await p.click("#deletePhotoBtn");await p.waitForFunction(()=>currentPlant().photos.length===6);
-  eq(await p.evaluate(async()=>await imageBlob("a3")),null);await undo();
+  await p.waitForFunction(async()=>!(await imageBlob("a3")));await undo();   /* the image goes after the plant has been written */
   await p.waitForFunction(()=>currentPlant().photos.length===7);
   ok(await p.evaluate(async()=>!!await imageBlob("a3")&&!!await imageBlob("d4")),"image was not restored");
   await p.click("#dkMore");await p.click(".menu-danger");await p.click("#askOk");await p.waitForFunction(()=>plants.length===5);await undo();

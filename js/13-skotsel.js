@@ -23,7 +23,8 @@ function agoText(iso){
   if(d===0)return "idag";
   if(d===1)return "igår";
   if(d<60)return `${d} dagar sedan`;
-  return `${Math.floor(d/30.4)} månader sedan`;
+  const months=Math.round(d/30.4);
+  return months<24?`${months} månader sedan`:`${Math.floor(d/365.25)} år sedan`;
 }
 function emptyDoc(date){
   return Object.assign({id:uid(),date,note:""},...DOC_NUMBERS.filter(k=>k!=="pot").map(k=>({[k]:""})),...CARE.map(c=>({[c.key]:false})));

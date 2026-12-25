@@ -105,7 +105,7 @@ function rootingHtml(){
 function sizePoints(){
   const change=new Map(),add=(d,n)=>change.set(d,(change.get(d)||0)+n);
   scope().forEach(p=>{
-    const from=homeSince(p),to=isSold(p)?p.sale.soldDate:p.left?p.left.date:null;
+    const from=homeSince(p),to=goneOn(p);
     if(from>today()||(to&&to<from))return;
     add(from,1);
     if(to&&to<=today())add(to,-1);
