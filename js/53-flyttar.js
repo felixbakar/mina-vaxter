@@ -7,6 +7,11 @@ function normalizeMoves(list){
     .filter(m=>m.from!==m.to).sort(byDate).slice(-MOVES_MAX);
   return out.length?out:null;
 }
+/* A place is known by its name, so "växtskåpet" is taken for the Växtskåpet where other plants already stand */
+function knownPlace(name,ids=[]){
+  const same=placesOf(scope().filter(p=>!ids.includes(p.id))).find(x=>x.name.toLowerCase()===name.toLowerCase());
+  return same?same.name:name;
+}
 /* Called before the place of a plant is changed. A second change on the same day corrects the first. */
 function noteMove(p,to){
   const from=p.info&&p.info.plats||"",moves=(p.moves||[]).slice(),last=moves[moves.length-1];

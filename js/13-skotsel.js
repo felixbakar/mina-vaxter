@@ -250,6 +250,7 @@ async function saveInfo(){
   const h=num(v.lampa);
   if(v.lampa&&(h===null||h<0||h>24)){toast("Lampans timmar ska vara mellan 0 och 24");return}
   if([v.kruka,v.pris].some(x=>x&&!(num(x)>=0))){toast("Kruka och pris kan inte vara negativa");return}
+  if(v.plats)v.plats=knownPlace(v.plats,[p.id]);
   noteMove(p,v.plats||"");
   if(Object.keys(v).length)p.info=v;else delete p.info;
   await put(p);
@@ -358,7 +359,7 @@ $("bulkPhotos").onclick=()=>{
 async function saveBulk(){
   const acts=CARE.filter(c=>$("bulk_"+c.key).checked);
   const note=$("bulkNote").value.trim();
-  const place=$("bulkPlace").value.trim(),read={};
+  const typed=$("bulkPlace").value.trim(),place=typed&&knownPlace(typed,[...bulkSel]),read={};
   for(const k in BULK_READINGS){const t=$(BULK_READINGS[k]).value.trim();if(num(t)!==null)read[k]=t}
   const problem=readingProblem(read);
   if(problem){toast(problem);return}

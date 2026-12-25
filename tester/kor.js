@@ -671,6 +671,8 @@ test("moves are remembered, shown among the events and used for older readings",
   await p.click("#toast button");await p.waitForFunction(()=>plantById("albo1").info.plats==="Fönstret");eq(await events(),[["Flyttad till Fönstret","Från Växtskåpet"]],"undone");
   await p.evaluate(async()=>{await saveChain;await loadPlants()});eq((await events()).length,1,"stored");
   await p.evaluate(()=>openInfoDialog("albo1"));await p.fill("#info_plats","Växtskåpet");await p.click("#infoSave");await p.waitForFunction(()=>!$("infoDialog").open);eq(await events(),[]);
+  /* The same name with other capitals is the same place, unless it is the plant's own that is being corrected */
+  eq(await p.evaluate(()=>[knownPlace("växtSKÅPET"),knownPlace("Växtskåpet 2"),knownPlace('fönstret "söder"',plants.filter(q=>q.info&&/söder/.test(q.info.plats)).map(q=>q.id))]),["Växtskåpet","Växtskåpet 2",'fönstret "söder"']);
   /* Readings without a place belong to where the plant stood, and a leaf that was on its way during the move is left out */
   eq(await p.evaluate(async()=>{const x=plantById("albo1");x.moves=normalizeMoves([{date:plusDays(today(),-20),from:"Köket",to:"Växtskåpet"},{date:"skräp",from:"x"}]);x.documents=[{id:"o1",date:plusDays(today(),-30),humidity:"41"},{id:"o2",date:plusDays(today(),-3),humidity:"66"}];await put(x);
     const of=(a,b)=>LEAF_FACTORS.place.of({p:x,from:plusDays(today(),a),to:plusDays(today(),b)});return [placePoints("Köket","humidity").map(q=>q.v),placePoints("Växtskåpet","humidity").some(q=>q.v===66),of(-60,-30),of(-30,-5),of(-10,-1)]}),[[41],true,"Köket",null,"Växtskåpet"]);
