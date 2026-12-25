@@ -6,6 +6,7 @@ Newest version first. The app's user interface is in Swedish, so Swedish UI labe
 
 - When a backup is restored, "Välj vilka växter" restores some of the plants and leaves everything else in the app as it is. The list says which of them the app already has. `choosePlants` in `js/11-backup.js`
 - The dates on the photos for an ad can be read on bright photos too.
+- A question without a field focuses its heading, so that no button looks chosen from the start.
 
 ## 3.50.0 – 2026-12-25
 

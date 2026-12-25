@@ -1891,6 +1891,7 @@ test("dialogs focus their heading, except where a name is asked for",async p=>{
   await load(p);const focus=js=>p.evaluate(js=>{eval(js);const e=document.activeElement,d=e.closest("dialog");const r=e.tagName+(e.id?"#"+e.id:"");d&&d.close();return r},js);
   for(const js of ["openBulkDialog()","openFeedDialog('albo1')","openBackupDialog()","openInfoDialog('albo1')","openPhotoDialog('albo1')","openWishDialog()"])ok((await focus(js)).startsWith("H2"),js+" focused "+await focus(js));
   eq(await focus("openPlantDialog()"),"INPUT#plantName");
+  eq(await focus('ask({title:"Säker?",ok:"Ja",more:"Annat"})'),"H2#askTitle");
 });
 test("all buttons and fields have accessible names",async p=>{
   await load(p);

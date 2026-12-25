@@ -268,6 +268,8 @@ function ask(o){
     cancel.onclick=()=>finish(hasInput?null:false);
     inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();finish(inp.value)}};
     d.onclose=()=>{if(!d.open)finish(hasInput?null:false)};   /* the event from the previous question can arrive after this one has opened */
+    /* Without a field the heading gets the focus, otherwise the first button is marked as if it had been chosen */
+    if(hasInput)$("askTitle").removeAttribute("tabindex");else $("askTitle").tabIndex=-1;
     d.showModal();
     if(hasInput)setTimeout(()=>{inp.focus();inp.select()},50);
   });
