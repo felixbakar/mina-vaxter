@@ -17,17 +17,19 @@ function openFilmDialog(id){
   $("filmMake").disabled=false;
   $("filmMake").textContent="Skapa film";
   $("filmSave").style.display="none";
-  $("filmSpeed").disabled=$("filmStill").disabled=false;
+  lockFilm(false);
+  $("filmStill").checked=steadyOn;   /* the same as in the timeline */
   const c=$("filmCanvas");
   c.width=FILM_W;c.height=FILM_H;
   $("filmDialog").showModal();
   filmFrame(mainPhotos(p)[0]).then(f=>{if(film&&film.id===id&&!film.busy)filmDraw(c.getContext("2d"),f,null,0,p,mainPhotos(p)[0],0)}).catch(()=>{});
 }
 /* Scales the photo down to the film size so that many photos do not exhaust memory */
-async function filmFrame(photo,t=FIT_START){
+async function filmFrame(photo,t=FIT_START,light=null){
   const img=await loadImage(await photoUrl(photo.id)),c=document.createElement("canvas");
   c.width=FILM_W;c.height=FILM_H;
   drawFit(c.getContext("2d"),FILM_W,FILM_H,img,t,t!==FIT_START);
+  if(light)applyLight(c,light);
   return c;
 }
 function filmDraw(ctx,a,b,k,p,photo,day){
@@ -49,13 +51,15 @@ function filmDraw(ctx,a,b,k,p,photo,day){
   const date=shortDate(photo.date);
   ctx.fillText(date,FILM_W-40-ctx.measureText(date).width,FILM_H-42);
 }
+function lockFilm(on){["filmSpeed","filmStill","filmLight"].forEach(id=>{$(id).disabled=on})}
 async function makeFilm(){
   const p=film&&plantById(film.id);
   if(!p||film.busy)return;
   const run=++film.run,me=film,photos=mainPhotos(p),hold=Number($("filmSpeed").value);
   const alive=()=>film===me&&me.run===run;
   me.busy=true;
-  $("filmMake").disabled=$("filmSpeed").disabled=$("filmStill").disabled=true;
+  $("filmMake").disabled=true;
+  lockFilm(true);
   const ctx=$("filmCanvas").getContext("2d"),letGo=keepScreenOn();
   let rec=null,stream=null;
   try{
@@ -63,7 +67,11 @@ async function makeFilm(){
     let fits=null;
     if($("filmStill").checked)fits=await makeFits(p,alive,i=>{$("filmMake").textContent=`Passar in ${i} av ${photos.length}`});
     if(!alive())return;
-    const places=fits?fitsInBox(fits,FILM_W,FILM_H):new Map(),frame=i=>filmFrame(photos[i],places.get(photos[i].id));
+    const places=fits?fitsInBox(fits,FILM_W,FILM_H):new Map();
+    if($("filmLight").checked)$("filmMake").textContent="Jämnar ut ljuset";
+    const light=$("filmLight").checked?await evenLight(photos,places,FILM_W/FILM_H,alive):null;
+    if(!alive())return;
+    const frame=i=>filmFrame(photos[i],places.get(photos[i].id),light&&light[i]);
     let cur=await frame(0),next=null;
     const day=i=>daysBetween(photos[0].date,photos[i].date);
     filmDraw(ctx,cur,null,0,p,photos[0],0);
@@ -97,7 +105,7 @@ async function makeFilm(){
     letGo();
     if(rec&&rec.state!=="inactive")try{rec.stop()}catch(e){}
     if(stream)stream.getTracks().forEach(t=>t.stop());
-    if(alive()){me.busy=false;$("filmMake").disabled=$("filmSpeed").disabled=$("filmStill").disabled=false}
+    if(alive()){me.busy=false;$("filmMake").disabled=false;lockFilm(false)}
   }
 }
 function filmFor(ms,draw,alive){

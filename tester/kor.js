@@ -1648,6 +1648,20 @@ test("a film can keep the plant still",async p=>{
   await p.check("#filmStill");await p.selectOption("#filmSpeed","450");await p.click("#filmMake");await p.waitForSelector("#filmSave:visible",{timeout:40000});
   const f=await p.evaluate(()=>validFits(currentPlant()).list.map(e=>[e[2],e[3],e[4]]));ok(f.length===3&&Math.abs(f[1][0]-1/1.12)<.03&&Math.abs(f[1][1]+.05)<.02&&Math.abs(f[2][0]-1/1.05)<.03&&Math.abs(f[2][1]-.04)<.02,JSON.stringify(f));
 });
+test("a film can even out the light without changing slow differences or burning out the photos",async p=>{
+  await load(p);await p.evaluate(ROOM);if(!await p.evaluate(()=>filmMime()))return;
+  /* Every other photo is dark, and one is yellow from a lamp */
+  await p.evaluate(async()=>{const x=plants.find(q=>q.id==="del"),shot=(tint)=>{const cv=document.createElement("canvas");cv.width=600;cv.height=800;const c=cv.getContext("2d");drawFit(c,600,800,room(5),FIT_START);c.globalCompositeOperation="multiply";c.fillStyle=tint;c.fillRect(0,0,600,800);return cv.toDataURL("image/jpeg")};
+    x.photos=["#fff","#888","#fff","#777","#fff","#ffd070","#fff","#999"].map((t,i)=>({id:"l"+i,date:plusDays(today(),i-9),data:shot(t)}));await put(x);go("del");openFilmDialog("del")});
+  const r=await p.evaluate(async()=>{
+    const list=mainPhotos(currentPlant()),light=await evenLight(list,new Map(),FILM_W/FILM_H,()=>true),px=async(i,on)=>{const cv=await filmFrame(list[i],FIT_START,on?light[i]:null);return cv.getContext("2d").getImageData(0,0,cv.width,cv.height).data};
+    /* Every frame against the first photo as it was taken, which has good light */
+    const first=await px(0,false),far=async on=>{const out=[];for(let i=0;i<list.length;i++){const d=await px(i,on);let sum=0,n=0;for(let q=0;q<d.length;q+=101){if(q%4===3)continue;sum+=Math.abs(d[q]-first[q]);n++}out.push(sum/n)}return Math.max(...out)};
+    const slow=lightGains(Array.from({length:14},(_,i)=>[90+i*3,100+i*3,80+i*3])).slice(5,9).flat(),steps=[.4,.9,1,1.3,2.4].every(g=>{const t=lightTable(g);return t[0]===0&&t[255]===255&&t.every((v,i)=>!i||v>=t[i-1])});
+    return {raw:await far(false),even:await far(true),steps,slow:Math.max(...slow)-Math.min(...slow)}});
+  ok(r.raw>40&&r.even<6,`the frames are ${r.even} from the first photo, ${r.raw} before`);eq([r.steps,r.slow<.03],[true,true],"black, white and a slow change are kept: "+r.slow);
+  await p.check("#filmLight");await p.selectOption("#filmSpeed","450");await p.click("#filmMake");ok(await p.isDisabled("#filmLight"));await p.waitForSelector("#filmSave:visible",{timeout:40000});eq(await p.isDisabled("#filmLight"),false);await shot(p,"film-ljus");
+});
 /* ── iPhone ── */
 const IPHONE={ua:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 EdgiOS/140.0 Mobile/15E148 Safari/604.1",touch:true};
 test("iPhone users get home screen advice that can be dismissed",async p=>{

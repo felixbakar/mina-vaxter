@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.41.0 – 2026-12-25
+
+- "Jämna ut ljuset" in "Gör film" lifts dark photos to the brighter ones around them and takes away a cast from a lamp, so that the film does not flicker. The photos themselves are not changed. `js/51-ljus.js`
+- "Håll växten stilla" in the film form starts out the same as in the timeline.
+
 ## 3.40.0 – 2026-12-25
 
 - "Sortera in bilder" in the overview, for photos taken with the phone's own camera. Choose photos of several plants at once, and tap the plant that each of them shows. The date is read from the photo, a photo that the app already has is recognised, a step can be undone, and a new plant can be created on the way. New leaves are marked in the summary at the end. `js/50-sortera.js`
