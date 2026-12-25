@@ -1,7 +1,9 @@
 /* ───────── Sorting photos in ─────────
    Photos of several plants, taken with the phone's own camera. Each one is shown large, a tap on a plant saves it there
    with the day it was taken, and the next one appears. New leaves are marked in the summary, as after a photo round. */
-const SAME_SIDE=16,SAME_PART=16,SAME_LIMIT=5,SAME_FILE=2,SAME_MAX=40;   /* two photos are the same when their brightness differs less than SAME_LIMIT of 255 */
+const SAME_SIDE=16,SAME_PART=16,SAME_LIMIT=5,SAME_FILE=2,SAME_FAR=32,SAME_MAX=40;
+/* Two photos are the same when their colours differ less than SAME_LIMIT of 255 on average, and hardly any square more than
+   SAME_FAR. The second is what tells two plants in front of the same wall apart. */
 let sorting=null;   /* {files, i, url, day, typed, added: [{i, plantId, photoId, job}], queue, failed, letGo} */
 function openSorter(files){
   if(!files.length)return;
@@ -51,19 +53,26 @@ async function describeSorted(s,f){
   const had=day&&await s.seen&&here()&&await alreadyIn($("sortPhoto"),day);
   if(had&&here())$("sortNote").textContent=`Bilden finns redan på ${had.name}.`;
 }
-/* The brightness of a photo in 16 × 16 squares, and whether two photos are the same when compared that way */
-async function brightnessOf(url){return squaresOf(await loadImage(url))}
+/* The colours of a photo in 16 × 16 squares, and whether two photos are the same when compared that way */
+async function coloursOf(url){return squaresOf(await loadImage(url))}
 function squaresOf(img){
   /* Drawn larger than the squares and averaged here, since a canvas skips pixels when it shrinks a picture a lot */
-  const side=SAME_SIDE*SAME_PART,cv=document.createElement("canvas"),c=cv.getContext("2d",{willReadFrequently:true}),out=new Array(SAME_SIDE*SAME_SIDE).fill(0);
+  const side=SAME_SIDE*SAME_PART,cv=document.createElement("canvas"),c=cv.getContext("2d",{willReadFrequently:true}),out=new Array(SAME_SIDE*SAME_SIDE*3).fill(0);
   cv.width=cv.height=side;
   c.imageSmoothingQuality="high";
   c.drawImage(img,0,0,side,side);
   const px=c.getImageData(0,0,side,side).data;
-  for(let y=0,i=0;y<side;y++)for(let x=0;x<side;x++,i+=4)out[Math.floor(y/SAME_PART)*SAME_SIDE+Math.floor(x/SAME_PART)]+=(px[i]*.3+px[i+1]*.59+px[i+2]*.11)/(SAME_PART*SAME_PART);
+  for(let y=0,i=0;y<side;y++)for(let x=0;x<side;x++,i+=4){
+    const at=(Math.floor(y/SAME_PART)*SAME_SIDE+Math.floor(x/SAME_PART))*3;
+    for(let k=0;k<3;k++)out[at+k]+=px[i+k]/(SAME_PART*SAME_PART);
+  }
   return out;
 }
-function sameBrightness(a,b,limit=SAME_LIMIT){return a.reduce((sum,v,i)=>sum+Math.abs(v-b[i]),0)/a.length<limit}
+function sameColours(a,b,limit=SAME_LIMIT){
+  let sum=0,far=0;
+  a.forEach((v,i)=>{const d=Math.abs(v-b[i]);sum+=d;if(d>SAME_FAR)far++});
+  return sum/a.length<limit&&far<a.length*.01;
+}
 /* The plant that already has this photo. Only photos from the same day are compared. ids are the photos to compare with,
    when they are not all of them, and SAME_FILE as the limit finds the same file but not another shot of the same thing. */
 async function alreadyIn(img,day,ids=null,limit=SAME_LIMIT){
@@ -76,8 +85,8 @@ async function alreadyIn(img,day,ids=null,limit=SAME_LIMIT){
   c.drawImage(img,0,0,small.width,small.height);
   const mine=squaresOf(small);
   for(const {p,x} of list){
-    const other=await photoUrl(x.id,"thumb").then(brightnessOf).catch(()=>null);
-    if(other&&sameBrightness(mine,other,limit))return p;
+    const other=await photoUrl(x.id,"thumb").then(coloursOf).catch(()=>null);
+    if(other&&sameColours(mine,other,limit))return p;
   }
   return null;
 }

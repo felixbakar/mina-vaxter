@@ -183,7 +183,7 @@ input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1)}
 .sort-grid b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:6px;font-size:12px;line-height:1.2;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
 .sort-grid i{position:absolute;top:6px;right:6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;display:grid;place-items:center;background:var(--lime);color:#0F3D2C;font-size:13px;font-style:normal;font-weight:750}
 #sortDialog .modal-actions .secondary{flex:1 1 auto;padding:0 12px}
-.sort-grid .new .no-pic{display:grid;place-items:center;background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--leaf)}
+.sort-grid .new .no-pic{display:grid;place-items:center;background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--leaf2)}
 .sort-grid .new svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 /* A form that takes a while to save, for example while photos are being saved. A quick save is over before it shows. */
 .modal-actions .primary{transition:opacity .15s}

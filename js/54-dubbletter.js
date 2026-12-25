@@ -27,11 +27,11 @@ async function twinPhotos(alive,each){
     const seen=[];
     for(const e of list){
       if(!alive())return out;
-      const light=await photoUrl(e.x.id,"thumb").then(brightnessOf).catch(()=>null);
-      if(!light)continue;
-      const twin=seen.find(s=>(s.p===e.p||!relatives(s.p,e.p))&&sameBrightness(s.light,light));
+      const colours=await photoUrl(e.x.id,"thumb").then(coloursOf).catch(()=>null);
+      if(!colours)continue;
+      const twin=seen.find(s=>(s.p===e.p||!relatives(s.p,e.p))&&sameColours(s.colours,colours));
       if(twin)out.push({photos:[twin,e]});
-      seen.push({...e,light});
+      seen.push({...e,colours});
     }
   }
   return out;

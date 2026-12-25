@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.46.2 – 2026-12-25
+
+- "Leta efter dubbletter" and "Sortera in bilder" compare colours as well as brightness, so that photos of different plants in front of the same or an equally bright wall are not taken for the same photo. `sameColours` in `js/50-sortera.js`
+- Fast taps in the map of a place put out one plant each while the phone is busy saving. `setPins` in `js/52-karta.js`
+
 ## 3.46.1 – 2026-12-25
 
 - When several photos are added, those that the plant already has are left out, and the message says how many. For a single photo the form says where it already is. `hasPhoto` in `js/02-bilder.js`

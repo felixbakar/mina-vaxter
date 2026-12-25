@@ -648,13 +648,15 @@ test("duplicates are found and removed one at a time, and relatives may share a 
   await load(p);await p.evaluate(async()=>{
     const pic=n=>{const c=document.createElement("canvas");c.width=60;c.height=80;const x=c.getContext("2d");x.fillStyle="#ccc";x.fillRect(0,0,60,80);x.fillStyle="#174";x.fillRect(5+n*9,10+n*8,22,30);return c.toDataURL("image/jpeg")},day=plusDays(today(),-4),shot=(id,n)=>({id,date:day,data:pic(n)});
     const a=plantById("albo1"),b=plantById("del"),t=plantById("thai");[a,b,t].forEach(x=>{x.photos=[];x.documents=[]});t.parentId="albo1";b.parentId=null;a.parentId=null;
-    a.photos=[shot("f1",0),shot("f2",3)];b.photos=[shot("f3",3),shot("f4",5)];t.photos=[shot("f5",0)];
+    /* Two walls that are as bright as each other but have different colours */
+    const wall=c=>{const cv=document.createElement("canvas");cv.width=60;cv.height=80;const x=cv.getContext("2d");x.fillStyle=c;x.fillRect(0,0,60,80);x.fillStyle="#2a6b45";x.fillRect(20,25,20,30);return cv.toDataURL("image/jpeg")};
+    a.photos=[shot("f1",0),shot("f2",3),{id:"v1",date:"2026-05-05",data:wall("#888899")}];b.photos=[{id:"v2",date:"2026-05-05",data:wall("#779988")}];b.photos.push(shot("f3",3),shot("f4",5));t.photos=[shot("f5",0)];
     b.documents=[{id:"e1",date:day,watered:true,note:"Hej"},{id:"e2",date:day,watered:true,note:"Hej",quick:true},{id:"e3",date:day,watered:true,note:"Annat"}];
     for(const x of [a,b,t])await put(x);await addPlant("Tom");await addPlant("Tom");
     await saveWishes(normalizeWishes([{id:"w1",name:"Burle"},{id:"w2",name:"Burle"},{id:"w3",name:"Spiritus"}]));openBackupDialog()});
   await p.click("#openTwins");await p.waitForFunction(()=>/ser ut att finnas/.test($("twinText").textContent));await shot(p,"dubbletter");
   eq(await p.evaluate(()=>twins.map(t=>t.photos?t.photos.map(e=>e.x.id).join("="):t.title)),["f2=f3","Deliciosa","Tom","Burle"]);
-  await p.click("#twinList [data-k='1']");await p.waitForFunction(()=>twins.length===3);eq(await p.evaluate(()=>[plantById("albo1").photos.length,plantById("del").photos.map(x=>x.id)]),[2,["f4"]]);
+  await p.click("#twinList [data-k='1']");await p.waitForFunction(()=>twins.length===3);eq(await p.evaluate(()=>[plantById("albo1").photos.length,plantById("del").photos.map(x=>x.id)]),[3,["v2","f4"]]);
   await p.click('#twinList [aria-label="Ta bort: Deliciosa"]');await p.waitForFunction(()=>twins.length===2);eq(await p.evaluate(()=>plantById("del").documents.map(d=>d.id)),["e1","e3"]);
   /* Saying no to deleting a plant leaves it in the list */
   await p.click('#twinList [aria-label="Ta bort: Tom"]');await p.click("#askCancel");await p.waitForTimeout(400);eq(await p.evaluate(()=>[twins.length,plants.filter(x=>x.name==="Tom").length]),[2,2]);await p.click('#twinList [aria-label="Ta bort: Tom"]');await p.click("#askOk");await p.waitForFunction(()=>twins.length===1);
@@ -711,6 +713,10 @@ test("a place gets a map: a photo with a pin for every plant",async p=>{
   /* The page of the plant shows where it stands, and so does the collection when only this place is shown */
   eq(await p.evaluate(()=>{const id=plantsAt("Växtskåpet")[0].id;go(id);showTab("om");const on=document.querySelectorAll(".map.where .pin.on");return [on.length,on[0]&&on[0].dataset.id===id]}),[1,true]);await p.click(".map.where .map-edit");await p.click("#mapDone");await p.waitForFunction(()=>!$("mapDialog").open);eq(await p.locator(".map.where .pin.on").count(),1);
   await p.evaluate(()=>showPlace("Växtskåpet"));eq(await p.locator("#gridWrap .map .pin").count(),1);await p.evaluate(()=>setFilter(""));eq(await p.locator("#gridWrap .map").count(),0);
+  /* Fast taps place one plant each, also while something else is being saved */
+  eq(await p.evaluate(async()=>{const list=plants.filter(q=>groupOf(q)==="monstera"&&!isGone(q)),old=list.map(q=>[q,q.info]);await changeTogether(list,q=>{q.info={...(q.info||{}),plats:"Hyllan"}});await saveMap("Hyllan",{image:maps[0].image,ratio:1,pins:[]});openMap("Hyllan");saveChain=saveChain.then(()=>new Promise(r=>setTimeout(r,300)));
+    const r=$("mapStage").getBoundingClientRect();for(const x of [30,80])$("mapStage").dispatchEvent(new MouseEvent("click",{bubbles:true,detail:1,clientX:r.left+x,clientY:r.top+40}));await saveChain;const n=new Set(mapOf("Hyllan").pins.map(q=>q.id)).size;
+    $("mapDialog").close();await changeTogether(old.map(o=>o[0]),q=>{const o=old.find(x=>x[0]===q)[1];if(o)q.info=o;else delete q.info});await saveShared("maps",maps.filter(m=>m.place!=="Hyllan"));return n}),2);
   /* A place with a new name takes over the map of the old one */
   await p.evaluate(async()=>{await changeTogether(plantsAt("Växtskåpet"),q=>{q.info.plats="Skåpet"});openMap("Skåpet")});eq(await text(p,"#mapOld"),"Använd kartan över Växtskåpet");await p.click("#mapOld");await p.waitForFunction(()=>mapOf("Skåpet")&&!mapOf("Växtskåpet")&&$("mapOld").hidden);eq([await p.locator("#mapPins .pin").count(),await p.isVisible("#mapOld")],[1,false]);
   await p.evaluate(async()=>{$("mapDialog").close();await changeTogether(plantsAt("Skåpet"),q=>{q.info.plats="Växtskåpet"});await saveShared("maps",maps.map(m=>({...m,place:"Växtskåpet"})))});

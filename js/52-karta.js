@@ -109,9 +109,11 @@ function paintMap(){
     paintMap();
   };
 }
-async function setPins(pins){
-  await saveMap(mapping.place,{pins});
-  if(mapping)paintMap();
+/* Drawn before it has been saved, so that the next tap is about the next plant even when the phone is busy */
+function setPins(pins){
+  const job=saveMap(mapping.place,{pins});
+  paintMap();
+  return job;
 }
 function placePin(id,x,y){
   const at=v=>Math.max(0,Math.min(1,v)),pins=mapOf(mapping.place).pins.filter(q=>q.id!==id);
