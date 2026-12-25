@@ -718,6 +718,11 @@ test("light from a sensor is used for the daily light of the plants at the place
   await p.evaluate(async()=>{const x=plantById("albo1");x.documents.push({id:"n",date:today(),ppfd:"150"});await put(x)});eq(await p.evaluate(()=>dliInfo(plantById("albo1")).ppfd),150);
   await p.evaluate(async()=>{const x=plantById("albo1");delete x.info.plats;x.documents=[];await put(x)});eq(await p.evaluate(()=>dliInfo(plantById("albo1")).ppfd),null);
 });
+test("each new leaf shows what was measured on its day",async p=>{
+  const s=seed(),a=s.plants.find(x=>x.id==="albo1"),img=a.photos[0].data;a.photos=[-60,-30,-5].map((d,i)=>({id:"s"+i,date:iso(d),data:img,newLeaf:true}));
+  a.documents=[{id:"q1",date:iso(-60),largestLeaf:"24"},{id:"q2",date:iso(-29),largestLeaf:"27"},{id:"q3",date:iso(-5),largestLeaf:"31,5",white:"0"}];await load(p,s);await p.evaluate(()=>go("albo1"));
+  eq(await p.$$eval("#leafRow li:not(.next)",e=>e.map(x=>(x.querySelector(".leaf-size")||{}).textContent||"")),["24 cm","","31,5 cm, 0 % vitt"]);
+});
 test("the screen is kept on while a backup is made and let go afterwards",async p=>{
   await load(p);await p.evaluate(()=>{window._lock=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async t=>{_lock.push("on "+t);return {release:async()=>{_lock.push("off")}}}}})});
   await exportFile(p);await p.waitForFunction(()=>_lock.length>=2);const l=await p.evaluate(()=>_lock);eq([l[0],l.filter(x=>x==="off").length],["on screen",l.length/2]);

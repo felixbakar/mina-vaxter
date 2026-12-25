@@ -117,14 +117,19 @@ function leavesNowText(p){
   const since=[c.fresh?plural(c.fresh,"nytt","nya"):"",c.lost?plural(c.lost,"tappat","tappade"):""].filter(Boolean).join(" och ");
   return `<p class="leaf-now"><b>${dec(c.n)} blad nu.</b> ${since?`${dec(c.counted.v)} räknades ${dm(c.counted.date)}, sedan dess ${since}.`:`Räknade ${dm(c.counted.date)}.`}</p>`;
 }
+/* What was measured on the day a leaf was photographed is taken to be about that leaf */
+function leafSizeText(p,date){
+  const on=key=>{const q=metricPoints(p,key).find(q=>q.date===date);return q?q.v:null},cm=on("largestLeaf"),white=on("white");
+  return [cm?`${dec(cm)} cm`:"",white!==null?`${dec(white)} % vitt`:""].filter(Boolean).join(", ");
+}
 /* Every new leaf in order, each with its photo and the time since the one before. The next one is last in the row. */
 function leavesHtml(p){
   const list=plantPhotos(p).filter(x=>x.newLeaf);
   if(!list.length)return "";
   const f=leafForecast(p),pend=!!f&&activePending(p),avg=averageLeafInterval(plantPhotos(p)),left=f?f.daysLeft:0;
   const cards=list.map((x,i)=>{
-    const gap=i?daysBetween(list[i-1].date,x.date):null;
-    return `<li><button onclick="openPhotoById('${p.id}','${x.id}')" aria-label="Visa blad ${i+1}, ${escapeHtml(formatDate(x.date))}"><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy"><b class="display">${i+1}</b></button><time>${shortDate(x.date)}</time>${gap===null?"":`<span>efter ${plural(gap,"dag","dagar")}</span>`}</li>`;
+    const gap=i?daysBetween(list[i-1].date,x.date):null,size=leafSizeText(p,x.date);
+    return `<li><button onclick="openPhotoById('${p.id}','${x.id}')" aria-label="Visa blad ${i+1}, ${escapeHtml(formatDate(x.date))}"><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy"><b class="display">${i+1}</b></button><time>${shortDate(x.date)}</time>${gap===null?"":`<span>efter ${plural(gap,"dag","dagar")}</span>`}${size?`<span class="leaf-size">${size}</span>`:""}</li>`;
   });
   const when=left>1?`om ca ${left} dagar`:left>=-1?"att vänta nu":`${-left} dagar sent`;
   if(f)cards.push(`<li class="next"><div>${leafmark()}<b class="display">${list.length+1}</b></div><time>${cap(when)}</time><span>${pend?"På väg":`Runt ${dm(f.date)}`}</span></li>`);

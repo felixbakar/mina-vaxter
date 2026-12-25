@@ -38,7 +38,7 @@ function roundShot(blob){
     return true;
   })().catch(e=>{if(!e||!e.shown)toast("En bild kunde inte sparas");return false});
   r.taken.push(entry);
-  toast("Bilden sparades");
+  toast("Bilden är tagen");   /* it is still being saved, and a failure is reported on its own */
   nextInRound();
 }
 async function finishRound(){

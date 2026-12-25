@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.35.0 – 2026-12-25
+
+- "Blad för blad" shows the size of each leaf, and how white it is, when that was measured on the day of its photo. `leafSizeText` in `js/14-tillvaxt.js`
+- The photo round said that a photo had been saved before it was. It now says that it has been taken, and still reports if saving fails. `js/20-fotorunda.js`
+
 ## 3.34.0 – 2026-12-25
 
 - The log of a sensor may contain light, as PPFD or lux. Only the hours when the lamp is on are counted, lux is turned into PPFD with a rule of thumb for white LED lamps (60 lux per PPFD), and the daily light of the plants at the place is worked out from it. `js/46-sensor.js`, `dliInfo` in `js/13-skotsel.js`
