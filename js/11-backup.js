@@ -124,7 +124,7 @@ function measurementsCsv(){
   const rows=[["Växt","Samling","Plats","Datum",...METRICS.map(m=>m.unit===m.label||m.key==="leaves"?m.label:`${m.label} (${m.unit})`),...CARE.map(c=>c.label),"Tappade blad","Ny kruka (cm)","Anteckning"]];
   plants.slice().sort((a,b)=>a.name.localeCompare(b.name,"sv",{numeric:true})).forEach(p=>{
     p.documents.slice().sort(byDate).forEach(d=>{
-      rows.push([p.name,GROUPS[groupOf(p)].name,p.info&&p.info.plats,d.date,...METRICS.map(m=>number(d[m.key])),...CARE.map(c=>d[c.key]?"Ja":""),number(d.lost),number(d.pot),d.note]);
+      rows.push([p.name,GROUPS[groupOf(p)].name,d.place||placeOn(p,d.date),d.date,...METRICS.map(m=>number(d[m.key])),...CARE.map(c=>d[c.key]?"Ja":""),number(d.lost),number(d.pot),d.note]);
     });
   });
   return {text:"\ufeff"+rows.map(r=>r.map(csvCell).join(";")).join("\r\n"),n:rows.length-1};
@@ -249,6 +249,7 @@ async function mergePlant(local,file,fileTime){
       return Object.assign({},i,{treatments:[...new Set([...i.treatments,...(twin?twin.treatments:[])])].sort()});
     });
   }
+  if(!out.moves&&other.moves)out.moves=other.moves;   /* a file from before moves were remembered has none */
   if(!(local.trashedAt&&file.trashedAt))delete out.trashedAt;
   const time=[local.updatedAt,file.updatedAt].filter(Boolean).sort().pop();
   if(time)out.updatedAt=time;

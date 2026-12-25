@@ -446,7 +446,8 @@ function normalizePlant(p){
     sale:normalizeSale(p.sale,p.createdAt),
     left:normalizeLeft(p.left,p.createdAt),
     hints:normalizeHints(p.hints),
-    info:normalizeInfo(p.info)
+    info:normalizeInfo(p.info),
+    moves:normalizeMoves(p.moves)
   };
   if(parts.water)parts.water.log=(Array.isArray(p.water.log)?p.water.log:[]).filter(goodDate);
   for(const k in parts)if(parts[k])p[k]=parts[k];else delete p[k];

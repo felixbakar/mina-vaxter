@@ -34,7 +34,7 @@ function eventsOf(p,from="",to="9999"){
     (p.cutting.logs||[]).forEach(l=>ev.push({date:l.date,k:"cut",icon:"root",type:"Rötter",note:plural(l.roots,"rot","rötter")}));
     if(p.cutting.pottedDate)ev.push({date:p.cutting.pottedDate,k:"cut",icon:"pot",type:"Planterad",note:"Flyttad till kruka"});
   }
-  ev.push(...issueEvents(p));
+  ev.push(...issueEvents(p),...moveEvents(p));
   chores.filter(c=>c.plant===p.id&&!choreCare(c)).forEach(c=>c.log.forEach(date=>ev.push({date,k:"",icon:"check",type:c.name,note:""})));
   if(isSold(p))ev.push({date:p.sale.soldDate,k:"",icon:"tag",type:"Såld",note:p.sale.soldPrice!=null?`För ${kr(p.sale.soldPrice)}`:""});
   if(p.left)ev.push({date:p.left.date,k:"",icon:LEFT_REASONS[p.left.reason].icon,type:LEFT_REASONS[p.left.reason].done,note:p.left.note});

@@ -15,7 +15,11 @@ function valueDuring(p,key,gap){
   return value;
 }
 const LEAF_FACTORS={
-  place:{label:"Plats",of:g=>valueDuring(g.p,"place",g)||g.p.info&&g.p.info.plats||null},
+  /* A plant that was moved while the leaf was on its way says nothing about either place */
+  place:{label:"Plats",of:g=>{
+    const at=placeOn(g.p,g.from);
+    return at!==placeOn(g.p,g.to)?null:g.p.moves?at:valueDuring(g.p,"place",g)||at||null;
+  }},
   season:{label:"Årstid",of:g=>cap(SEASON_NAMES[+numIso(Math.round((dayNum(g.from)+dayNum(g.to))/2)).slice(5,7)-1])},
   light:{label:"Ljus",of:g=>{const v=num(valueDuring(g.p,"ppfd",g));return v===null?null:LIGHT_STEPS.find(s=>v<s[0])[1]}},
   feed:{label:"Näring",of:g=>{

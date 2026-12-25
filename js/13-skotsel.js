@@ -250,6 +250,7 @@ async function saveInfo(){
   const h=num(v.lampa);
   if(v.lampa&&(h===null||h<0||h>24)){toast("Lampans timmar ska vara mellan 0 och 24");return}
   if([v.kruka,v.pris].some(x=>x&&!(num(x)>=0))){toast("Kruka och pris kan inte vara negativa");return}
+  noteMove(p,v.plats||"");
   if(Object.keys(v).length)p.info=v;else delete p.info;
   await put(p);
   $("infoDialog").close();
@@ -370,9 +371,9 @@ async function saveBulk(){
   for(const id of bulkSel){
     const p=plantById(id);
     if(!p)continue;
-    const step={id,docId:null,place:p.info&&p.info.plats||null};
+    const step={id,docId:null,place:p.info&&p.info.plats||null,moves:p.moves};
     done.push(step);
-    if(place)p.info=Object.assign({},p.info,{plats:place});
+    if(place){noteMove(p,place);p.info=Object.assign({},p.info,{plats:place})}
     if(log){
       const d=Object.assign(emptyDoc(date),read,{note});
       stampPlace(p,d);
@@ -397,6 +398,7 @@ async function undoBulk(steps,moved){
       p.info=Object.assign({},p.info,{plats:s.place});
       if(!s.place)delete p.info.plats;
       if(!Object.keys(p.info).length)delete p.info;
+      if(s.moves)p.moves=s.moves;else delete p.moves;
     }
   });
   render();

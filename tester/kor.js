@@ -644,6 +644,29 @@ test("the readings of several places are compared in one chart",async p=>{
   const b=await p.locator("#comparePlaces svg").first().boundingBox();await p.mouse.click(b.x+b.width-15,b.y+30);ok(/62 % Växtskåpet, /.test(await text(p,"#comparePlaces .gc-tip")),await text(p,"#comparePlaces .gc-tip"));
   await p.click("#comparePlaces .cmp-key >> text=Fönstret");eq(await p.$$eval("#comparePlaces .gc-line",e=>e.length),1);await p.click("#comparePlaces >> text=Temperatur");eq(await p.$$eval("#comparePlaces .gc-line",e=>e.length),2);
 });
+test("moves are remembered, shown among the events and used for older readings",async p=>{
+  await load(p,placed());const at=(...d)=>p.evaluate(d=>d.map(n=>placeOn(plantById("albo1"),plusDays(today(),n))),d),events=()=>p.evaluate(()=>eventsOf(plantById("albo1")).filter(e=>/^Flyttad/.test(e.type)).map(e=>[e.type,e.note]));
+  await p.evaluate(()=>{go("albo1");openInfoDialog("albo1")});await p.fill("#info_plats","Fönstret");await p.click("#infoSave");await p.waitForFunction(()=>!$("infoDialog").open);eq(await events(),[["Flyttad till Fönstret","Från Växtskåpet"]]);eq(await at(-1,0),["Växtskåpet","Fönstret"]);
+  /* A correction the same day replaces the move, and going back removes it */
+  await p.evaluate(()=>openBulkDialog());await p.locator('#bulkList label:has(input[value="albo1"])').click();await p.fill("#bulkPlace","Köket");await p.click("#bulkSave");await p.waitForFunction(()=>!$("bulkDialog").open);eq(await events(),[["Flyttad till Köket","Från Växtskåpet"]]);
+  await p.click("#toast button");await p.waitForFunction(()=>plantById("albo1").info.plats==="Fönstret");eq(await events(),[["Flyttad till Fönstret","Från Växtskåpet"]],"undone");
+  await p.evaluate(async()=>{await saveChain;await loadPlants()});eq((await events()).length,1,"stored");
+  await p.evaluate(()=>openInfoDialog("albo1"));await p.fill("#info_plats","Växtskåpet");await p.click("#infoSave");await p.waitForFunction(()=>!$("infoDialog").open);eq(await events(),[]);
+  /* Readings without a place belong to where the plant stood, and a leaf that was on its way during the move is left out */
+  eq(await p.evaluate(async()=>{const x=plantById("albo1");x.moves=normalizeMoves([{date:plusDays(today(),-20),from:"Köket",to:"Växtskåpet"},{date:"skräp",from:"x"}]);x.documents=[{id:"o1",date:plusDays(today(),-30),humidity:"41"},{id:"o2",date:plusDays(today(),-3),humidity:"66"}];await put(x);
+    const of=(a,b)=>LEAF_FACTORS.place.of({p:x,from:plusDays(today(),a),to:plusDays(today(),b)});return [placePoints("Köket","humidity").map(q=>q.v),placePoints("Växtskåpet","humidity").some(q=>q.v===66),of(-60,-30),of(-30,-5),of(-10,-1)]}),[[41],true,"Köket",null,"Växtskåpet"]);
+});
+test("a place can be renamed with everything that belongs to it, or joined with another",async p=>{
+  await load(p,placed());await p.evaluate(async()=>{await saveClimate([{place:"Växtskåpet",group:"monstera",date:today(),temperature:[21,20,22]}]);await saveShared("maps",normalizeMaps([{place:"Växtskåpet",image:"data:image/jpeg;base64,"+dataUrlOf(),ratio:.75,pins:[{id:"thai",x:.5,y:.5}],at:"2026-01-01"}]));
+    function dataUrlOf(){const c=document.createElement("canvas");c.width=30;c.height=40;return c.toDataURL("image/jpeg").split(",")[1]}
+    const x=plantById("thai");x.documents[0].place="Växtskåpet";x.moves=[{date:"2026-01-05",from:"Köket",to:"Växtskåpet"}];await put(x);ui.part="plan";go("stats")});
+  const all=()=>p.evaluate(()=>JSON.stringify([plants.map(x=>[x.info,x.moves,x.documents.map(d=>d.place)]),climate,maps.map(m=>[m.place,m.pins])])),before=await all();
+  await p.click('[aria-label="Byt namn på Växtskåpet"]');await p.fill("#askInput","Vitrinen");await p.click("#askOk");await p.waitForFunction(()=>/Platsen heter nu Vitrinen/.test($("toast").textContent));const after=await all();ok(!/Växtskåpet/.test(after)&&after===before.replace(/Växtskåpet/g,"Vitrinen"),after);
+  ok(await p.locator(".place",{hasText:"Vitrinen"}).locator(".map .pin").count()===1);await p.click("#toast button");await p.waitForFunction(()=>/heter Växtskåpet igen/.test($("toast").textContent));eq(await all(),before);
+  /* The name of another place joins them, after a question */
+  await p.click('[aria-label="Byt namn på Växtskåpet"]');await p.fill("#askInput",'Fönstret "söder"');await p.click("#askOk");await p.waitForFunction(()=>/^Slå ihop med/.test($("askTitle").textContent)&&$("askDialog").open);await p.waitForTimeout(400);await p.click("#askOk");await p.waitForFunction(()=>/ingår nu i/.test($("toast").textContent));
+  eq(await p.evaluate(()=>[placesOf(scope()).map(x=>[x.name,x.list.length]),maps.map(m=>m.place),climate.map(c=>c.place)]),[[['Fönstret "söder"',3]],['Fönstret "söder"'],['Fönstret "söder"']]);
+});
 test("a place gets a map: a photo with a pin for every plant",async p=>{
   await load(p,placed());await p.evaluate(()=>{ui.part="plan";go("stats")});
   await p.locator(".place",{hasText:"Växtskåpet"}).locator("text=Gör en karta med foto").click();await still(p,"mapDialog");eq(await p.isVisible("#mapStage"),false);

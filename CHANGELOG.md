@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.44.0 – 2026-12-25
+
+- Moves are remembered. "Flyttad till Fönstret" is shown among the events of the plant, readings without a place are counted where the plant stood that day, and "Vad ger blad?" leaves out a leaf that was on its way during a move. `js/53-flyttar.js`
+- A place can get another name. Plants, readings, sensor logs, moves and the map follow along. The name of an existing place joins the two, after a question. Before, a new name left the old readings behind. `renamePlace` in `js/53-flyttar.js`
+
 ## 3.43.1 – 2026-12-25
 
 - The map of a place is also shown in the collection when only that place is chosen, and under "Om växten", where the pin of the plant is marked. `mapPicture` and `whereHtml` in `js/52-karta.js`

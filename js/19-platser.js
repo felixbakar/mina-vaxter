@@ -16,7 +16,7 @@ function stampPlace(p,doc){
   if(name&&PLACE_KEYS.some(k=>num(doc[k])!==null))doc.place=name;
 }
 /* Everything measured at every location, in one pass: "key location" -> day -> {v: [values], lo, hi}. Entries without a
-   stored location were made before locations were recorded, and count where the plant is now. lo and hi come from a sensor. */
+   stored location were made before locations were recorded, and count where the plant stood that day. lo and hi come from a sensor. */
 function placeLog(){
   const log=new Map(),dayOf=(key,at,date)=>{
     const id=key+" "+at;
@@ -26,9 +26,8 @@ function placeLog(){
     return days.get(date);
   };
   scope().forEach(p=>{
-    const here=p.info&&p.info.plats;
     p.documents.forEach(d=>{
-      const at=d.place||here;
+      const at=d.place||placeOn(p,d.date);
       if(at)PLACE_KEYS.forEach(key=>{
         const v=d[key]?num(d[key]):null;
         if(v!==null)dayOf(key,at,d.date).v.push(v);
@@ -79,12 +78,12 @@ function placesHtml(){
   const mine=scope().filter(p=>!isGone(p)),places=placesOf(mine);
   if(mine.length<2)return "";
   const head='<section class="sec" id="places"><div class="sec-head"><h2 class="display">Platser</h2></div>';
-  if(!places.length)return `${head}<p class="muted" style="margin:0 0 14px">Ge växterna en plats, till exempel Växtskåpet. Då kan du mäta ljus, fukt och temperatur en gång och logga det på alla som står där.</p>
+  if(!places.length)return `${head}<p class="muted" style="margin:0 0 14px">Ge växterna en plats, till exempel Växtskåpet. Då kan du mäta ljus, fukt och temperatur en gång för alla som står där, och göra en karta med foto.</p>
     <button class="compare-btn" onclick="openBulkDialog()">Ange plats för flera</button></section>`;
   const log=placeLog(),without=mine.length-places.reduce((s,x)=>s+x.list.length,0);
   return `${head}<div class="places">${places.map(x=>{
     const charts=placeCharts(x.name,log),readings=placeReadings(x.name,log),open=charts.length&&ui.place===x.name;
-    return `<article class="place"><div class="place-head"><div><h3>${escapeHtml(x.name)}</h3><p>${plural(x.list.length,"växt","växter")}</p>
+    return `<article class="place"><div class="place-head"><div><h3>${escapeHtml(x.name)} <button class="lnk" data-place="${escapeHtml(x.name)}" aria-label="Byt namn på ${escapeHtml(x.name)}" onclick="askPlaceName(this.dataset.place)">${ic("pencil")}</button></h3><p>${plural(x.list.length,"växt","växter")}</p>
       <p>${readingsText(readings)}</p>${climateHtml(readings)}</div>${mapOf(x.name)?"":`<span class="prow-pic stack n${Math.min(3,x.list.length)}">${x.list.slice(0,3).map(plantPic).join("")}</span>`}</div>
       <div class="due-btns"><button class="due-btn" data-place="${escapeHtml(x.name)}" onclick="openBulkDialog(this.dataset.place)">Logga</button><button class="due-btn ghost" data-place="${escapeHtml(x.name)}" onclick="showPlace(this.dataset.place)">Visa</button>${charts.length?`<button class="due-btn ghost" data-place="${escapeHtml(x.name)}" aria-expanded="${!!open}" onclick="togglePlaceChart(this.dataset.place)">${open?"Dölj":"Kurva"}</button>`:""}</div>${open?placeChartHtml(x.name,charts):""}${mapHtml(x.name)}</article>`;
   }).join("")}</div>${without?`<p class="rg-note small">${plural(without,"växt","växter")} saknar plats.</p>`:""}
