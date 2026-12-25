@@ -1302,14 +1302,15 @@ test("random corrupt values never reach the screen",async p=>{
   await p.evaluate(()=>{emptyOldTrash=async()=>{}});
   for(let r=0;r<12;r++){
     const batch=make(6);
-    await p.evaluate(async ps=>{await withTx(STORE,"readwrite",t=>{t.objectStore(STORE).clear();ps.forEach(x=>t.objectStore(STORE).put(x))});await loadPlants()},batch);
+    await p.evaluate(async ps=>{await withTx(STORE,"readwrite",t=>{t.objectStore(STORE).clear();ps.forEach(x=>t.objectStore(STORE).put(x))});await loadPlants();
+      maps=normalizeMaps(["12","🌿",null,5].flatMap(place=>[{place,image:"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z",ratio:.75,pins:[null,{id:"f1",x:"a"},...plants.map((q,i)=>({id:q.id,x:i/9,y:.4}))]},{place,image:"x"}]))},batch);
     const bad=await p.evaluate(async()=>{
       const out=[],look=w=>{const m=$("app").innerText.match(/.{0,30}(NaN|undefined|Infinity|\[object).{0,30}/);if(m)out.push(w+": "+m[0])};
       for(const g of ["monstera","other"]){activeGroup=g;for(const v of ["home","sale"]){view=v;render();look(v)}view="stats";for(const [t] of PARTS){ui.part=t;render();look("overview "+t)}}
-      for(const q of plants){activeGroup=groupOf(q);view=q.id;for(const [t] of PLANT_TABS){ui.tab=t;render();look("plant "+t)}[openInfoDialog,openCuttingDialog,openSaleDialog,openDocumentationDialog,openSplitDialog,openRepotDialog,openLeftDialog,openGallery,openQuickDialog,adText.bind(null,q)].forEach(f=>{
+      for(const q of plants){activeGroup=groupOf(q);view=q.id;for(const [t] of PLANT_TABS){ui.tab=t;render();look("plant "+t)}[openInfoDialog,openCuttingDialog,openSaleDialog,openDocumentationDialog,openSplitDialog,openRepotDialog,openAd,openLeftDialog,openGallery,openQuickDialog,adText.bind(null,q)].forEach(f=>{
         f(q.id);
         document.querySelectorAll("dialog[open]").forEach(d=>{
-          const all=d.innerText+" "+[...d.querySelectorAll("input,select")].map(i=>i.value).join(" "),m=all.match(/.{0,30}(NaN|undefined|Infinity|\[object|null).{0,30}/);
+          const all=d.innerText+" "+[...d.querySelectorAll("input,select,textarea")].map(i=>i.value).join(" "),m=all.match(/.{0,30}(NaN|undefined|Infinity|\[object|null).{0,30}/);
           if(m)out.push(d.id+": "+m[0]);
           d.close();
         });
