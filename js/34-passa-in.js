@@ -150,7 +150,7 @@ $("fitAuto").onclick=async()=>{
 };
 $("fitPhoto").onclick=openFit;
 $("fitClose").onclick=()=>$("fitDialog").close();
-$("fitSave").onclick=saveFit;
+savesForm("fitSave",saveFit);
 $("fitDialog").addEventListener("close",()=>{if(!$("fitDialog").open){fit=null;fitFingers.clear();clearPhoto($("fitGhost"))}});
 window.addEventListener("resize",sizeFit);
 

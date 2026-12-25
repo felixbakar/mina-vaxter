@@ -90,5 +90,5 @@ async function saveOrder(){
     toast("Den förra ordningen är tillbaka");
   }});
 }
-$("orderSave").onclick=saveOrder;
+savesForm("orderSave",saveOrder);
 $("orderCancel").onclick=()=>$("orderDialog").close();

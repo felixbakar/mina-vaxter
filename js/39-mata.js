@@ -169,7 +169,7 @@ async function saveMeasure(){
   render();
   toast(text,{label:"Ångra",run:()=>undoOn(p.id,q=>{q.documents=q.documents.filter(x=>x.id!==d.id)},"Måttet är borttaget")});
 }
-$("measureSave").onclick=saveMeasure;
+savesForm("measureSave",saveMeasure);
 $("measureClose").onclick=()=>$("measureDialog").close();
 $("measureDialog").addEventListener("close",()=>{if(!$("measureDialog").open){measure=null;paintLoupe(null);$("measureImg").removeAttribute("src")}});
 new ResizeObserver(sizeMeasure).observe($("measureStage"));

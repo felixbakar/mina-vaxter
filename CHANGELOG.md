@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.42.2 – 2026-12-25
+
+- A form is saved once, however many times the button is tapped. While the phone was busy saving photos, a second tap created the plant, the wish, the reminder, the cost, the problem or the logged care once more. The button is dimmed when saving takes a while. `savesForm` in `js/03-navigering.js`, which also replaces the separate guards some forms had.
+- "Köpt" on a wish could create the plant twice, and a second tap on "Vattnad" removed the button that undoes the first.
+- A double tap on a button at the bottom of a sheet no longer reaches what is behind the sheet.
+
 ## 3.42.1 – 2026-12-25
 
 - A double tap no longer counts twice. In the photo round the second tap photographed the next plant with the picture of the one before. In the list of reminders it answered the next reminder, or removed the button that undoes the first tap. The measuring round and "Sortera in bilder" had the same weakness. `restAfterTap` in `js/03-navigering.js`

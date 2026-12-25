@@ -90,12 +90,13 @@ async function deleteWish(){
 async function buyWish(id){
   const w=wishes.find(x=>x.id===id);
   if(!w)return;
-  const p={id:uid(),name:w.name,createdAt:today(),photos:[],documents:[],group:w.group,info:{kopt:today()}};
+  const p=normalizePlant({id:uid(),name:w.name,createdAt:today(),photos:[],documents:[],group:w.group,info:{kopt:today()}});
   if(w.price!==null)p.info.pris=String(w.price);
   if(w.note)p.info.not=w.note;
-  await put(p);
+  wishes=wishes.filter(x=>x!==w);   /* at once, so that a second tap does not buy it again */
+  await put(p).catch(e=>{wishes=[...wishes,w];throw e});
   plants.push(p);
-  await saveWishes(wishes.filter(x=>x!==w));
+  await saveWishes(wishes);
   go(p.id);
   toast(`${w.name} är nu en av dina växter`,{label:"Ångra",run:async()=>{
     await remove(p.id);
@@ -105,6 +106,6 @@ async function buyWish(id){
     toast("Önskan är tillbaka");
   }});
 }
-$("wishSave").onclick=saveWish;
+savesForm("wishSave",saveWish);
 $("wishDelete").onclick=deleteWish;
 $("wishCancel").onclick=()=>$("wishDialog").close();

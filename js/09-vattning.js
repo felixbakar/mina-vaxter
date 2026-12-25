@@ -133,13 +133,18 @@ function logWater(p){
 async function waterNow(id){
   const p=plantById(id);
   if(!p||!p.water)return;
-  const had=(p.water.log||[]).includes(today()),snooze=p.water.snooze||null;
+  const snooze=p.water.snooze||null;
+  if((p.water.log||[]).includes(today())){
+    if($("waterDialog").open)$("waterDialog").close();
+    toast(`${p.name} är redan vattnad idag`);
+    return;
+  }
   logWater(p);
   await put(p);
   if($("waterDialog").open)$("waterDialog").close();
   render();
   const i=waterInfo(p);
-  toast(i?`${p.name} vattnad. Nästa gång ${waterWhen(i)}`:`${p.name} vattnad`,had?null:{label:"Ångra",run:()=>undoOn(id,q=>{if(q.water){q.water.log=q.water.log.filter(x=>x!==today());q.water.snooze=snooze}},"Vattningen är ångrad")});
+  toast(i?`${p.name} vattnad. Nästa gång ${waterWhen(i)}`:`${p.name} vattnad`,{label:"Ångra",run:()=>undoOn(id,q=>{if(q.water){q.water.log=q.water.log.filter(x=>x!==today());q.water.snooze=snooze}},"Vattningen är ångrad")});
 }
 async function snoozeWater(id){
   const p=plantById(id);
@@ -287,12 +292,11 @@ async function waterOff(){
   toast("Vattning avstängd");
 }
 $("waterNow").onclick=()=>waterNow(waterTarget);
-$("waterSave").onclick=saveWater;
+savesForm("waterSave",saveWater,["waterEvery"]);
 $("waterOff").onclick=waterOff;
 $("waterUndo").onclick=undoWater;
 $("waterCancel").onclick=()=>$("waterDialog").close();
 $("waterEvery").addEventListener("input",()=>{paintWaterPresets();updateWaterPreview()});
-$("waterEvery").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();saveWater()}});
 $("waterSeason").addEventListener("change",()=>{paintWaterPresets();updateWaterPreview()});
 $("waterPresets").addEventListener("click",e=>{
   const b=e.target.closest(".preset");

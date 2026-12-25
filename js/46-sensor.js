@@ -120,7 +120,7 @@ $("sensorFile").onchange=async e=>{
   paintSensor();
 };
 $("sensorPlace").onchange=paintSensor;
-$("sensorSave").onclick=async()=>{
+savesForm("sensorSave",async()=>{
   if(!sensorLog)return;
   const place=$("sensorPlace").value,before=climate,add=sensorLog.days.map(d=>({...d,place,group:activeGroup}));
   await saveClimate(withClimate(climate,add));
@@ -128,7 +128,7 @@ $("sensorSave").onclick=async()=>{
   ui.place=place;
   render();
   toast(`${plural(add.length,"dag","dagar")} lades till för ${place}`,{label:"Ångra",run:async()=>{await saveClimate(before);render();toast("Mätvärdena är borttagna igen")}});
-};
+});
 $("sensorClear").onclick=async()=>{
   const place=$("sensorPlace").value,before=climate;
   await saveClimate(climate.filter(c=>!(c.group===activeGroup&&c.place===place)));

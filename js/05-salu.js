@@ -134,9 +134,8 @@ async function unsell(id){
   toast(`${p.name} är till salu igen`);
 }
 $("saleCancel").onclick=()=>$("saleDialog").close();
-$("saleSave").onclick=saveSale;
+savesForm("saleSave",saveSale,["salePrice","saleNote"]);
 $("saleRemove").onclick=removeSale;
-["salePrice","saleNote"].forEach(x=>$(x).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();saveSale()}}));
 
 /* ───────── Share as an ad: photo and text for a marketplace or a message ───────── */
 function adText(p){

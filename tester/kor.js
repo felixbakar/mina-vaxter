@@ -227,6 +227,24 @@ test("a double tap on a reminder does not answer the one that moves up after it"
   await p.locator(".due-row.water").nth(1).locator("text=Vattnad").dblclick();await p.waitForTimeout(300);eq(await left(),2);eq(await p.textContent("#toast button"),"Ångra");
   await p.waitForTimeout(500);await p.locator(".due-row.water").nth(1).locator("text=Vattnad").click();await p.waitForFunction(()=>plants.filter(x=>waterDue(x)).length===1);
 });
+test("a form is saved once however many times its button is tapped while the phone is busy",async p=>{
+  await load(p);await p.evaluate(()=>{setLastBackup()});
+  const total=()=>p.evaluate(()=>[plants.length,wishes.length,chores.length,costs.length,plants.reduce((n,x)=>n+x.documents.length+(x.issues||[]).length,0)]);
+  for(const [open,button,grown] of [['openPlantDialog();$("plantName").value="Ny"',"#savePlant",[1,0,0,0,0]],['openSplitDialog("albo1")',"#splitSave",[1,0,0,0,0]],['openWishDialog();$("wish_name").value="Gloriosum"',"#wishSave",[0,1,0,0,0]],
+    ['openChoreDialog();$("choreName").value="Putsa"',"#choreSave",[0,0,1,0,0]],['openCostDialog();$("costName").value="Jord";$("costAmount").value="50"',"#costSave",[0,0,0,1,0]],['openIssueDialog("albo1")',"#issueSave",[0,0,0,0,1]],['openDocumentationDialog("albo1");$("docHeight").value="20"',"#saveDocumentation",[0,0,0,0,1]]]){
+    const before=await total();
+    await p.evaluate(open=>{eval(open);saveChain=saveChain.then(()=>new Promise(r=>setTimeout(r,500)))},open);
+    await p.evaluate(b=>{const e=document.querySelector(b);e.click();setTimeout(()=>e.click(),60);setTimeout(()=>e.click(),240)},button);
+    await p.waitForFunction(()=>!document.querySelector("dialog[open]"));await p.waitForTimeout(80);
+    eq((await total()).map((n,i)=>n-before[i]),grown,button);eq(await p.evaluate(b=>document.querySelector(b).ariaBusy,button),null);
+  }
+  /* The actions without a form */
+  eq(await p.evaluate(async()=>{const w=wishes[0].id,n=plants.length;await Promise.all([buyWish(w),buyWish(w)]);return [plants.length-n,wishes.length]}),[1,0]);
+  eq(await p.evaluate(async()=>{const x=plants.find(q=>q.water);setGroup("other");await Promise.all([waterNow(x.id),waterNow(x.id)]);return $("toast").textContent.endsWith("Ångra")}),true);
+  /* Nor does the second tap reach what was behind the sheet */
+  await p.evaluate(()=>{go("home");openPlantDialog();$("plantName").value="Till"});await still(p,"plantDialog");const at=await p.locator("#cancelPlant").boundingBox();
+  await p.evaluate(()=>{window.hits=0;document.body.addEventListener("click",e=>{if(!e.target.closest("dialog"))hits++})});await p.mouse.dblclick(at.x+at.width/2,at.y+at.height/2,{delay:20});eq(await p.evaluate(()=>[hits,!!document.querySelector("dialog[open]")]),[0,false]);
+});
 test("the watering form suggests the interval the user really keeps",async p=>{
   const s=seed(),h=s.plants.find(x=>x.group==="other");h.documents=[];h.water={every:14,season:false,log:[-41,-31,-22,-12,-2].map(iso),since:iso(-60)};
   await load(p,s);await p.evaluate(id=>{setGroup("other");openWaterDialog(id)},h.id);
@@ -1331,7 +1349,7 @@ test("photos from the phone are sorted in by tapping the plant they show",async 
   eq(await p.evaluate(async()=>{await saveChain;const a=await getAll(),on=id=>a.find(x=>x.id===id).photos.filter(x=>/^2026-0[123]/.test(x.date)).map(x=>x.date),keys=await withTx(FULL,"readonly",tx=>tx.objectStore(FULL).getAllKeys());return [on("del"),on("thai"),on("albo1"),keys.filter(k=>!a.some(q=>imageIds(q).includes(k)))]}),[["2026-01-02","2026-02-10"],["2026-02-03"],[],[]]);
   /* The same photo again is recognised. Closing half way asks first, and keeps what has been sorted. */
   await p.setInputFiles("#sortFiles",[files[0],files[4],files[1]]);await p.waitForFunction(()=>$("sortNote").textContent==="Bilden finns redan på Deliciosa.");await p.click("#sortSkip");await p.waitForFunction(()=>$("sortDate").value==="2026-03-04");eq(await text(p,"#sortNote"),"");
-  await tap("Ny växt");await p.fill("#askInput","Gloriosum");await p.click("#askOk");await p.waitForFunction(()=>$("sortCount").textContent==="Bild 3 av 3");await p.click("#sortDone");await p.waitForFunction(()=>$("askDialog").open);ok(/1 bild är kvar/.test(await text(p,"#askDialog")));await p.click("#askCancel");eq([await count(),await p.evaluate(()=>$("sortDialog").open)],["Bild 3 av 3",true]);
+  await tap("Ny växt");await p.fill("#askInput","Gloriosum");await p.click("#askOk");await p.waitForFunction(()=>$("sortCount").textContent==="Bild 3 av 3");await p.click("#sortDone");await p.waitForFunction(()=>$("askDialog").open);ok(/1 bild är kvar/.test(await text(p,"#askDialog")));await p.click("#askCancel");eq([await count(),await p.evaluate(()=>$("sortDialog").open)],["Bild 3 av 3",true]);await p.waitForTimeout(400);   /* not a double tap */
   await p.click("#sortDone");await p.click("#askOk");await p.waitForFunction(()=>$("roundDialog").open);eq(await p.$$eval(".round-row b",e=>e.map(x=>x.textContent)),["Gloriosum"]);
 });
 test("a photo of a new leaf is announced with its number",async p=>{

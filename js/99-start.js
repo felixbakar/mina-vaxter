@@ -1,10 +1,9 @@
 $("cancelPlant").onclick=closePlantDialog;
-$("savePlant").onclick=createPlant;
+savesForm("savePlant",createPlant,["plantName"]);
 $("cancelPhoto").onclick=closePhotoDialog;
-$("savePhoto").onclick=savePhoto;
+savesForm("savePhoto",savePhoto);
 $("cancelDocumentation").onclick=()=>$("documentationDialog").close();
-$("saveDocumentation").onclick=saveDocumentation;
-$("plantName").addEventListener("keydown",e=>{if(e.key==="Enter")createPlant()});
+savesForm("saveDocumentation",saveDocumentation);
 
 /* Screen readers announce the dialog heading, and fields with the same name in different dialogs can be told apart */
 document.querySelectorAll("dialog").forEach(d=>{

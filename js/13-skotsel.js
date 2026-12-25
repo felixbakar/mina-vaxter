@@ -165,7 +165,7 @@ $("feedPresets").addEventListener("click",e=>{
   $("feedEvery").value=b.dataset.d;
   paintFeedPresets();
 });
-$("feedSave").onclick=saveFeed;
+savesForm("feedSave",saveFeed);
 $("feedOff").onclick=feedOff;
 $("feedCancel").onclick=()=>$("feedDialog").close();
 
@@ -244,7 +244,7 @@ async function saveInfo(){
   render();
   toast("Växtkortet sparades");
 }
-$("infoSave").onclick=saveInfo;
+savesForm("infoSave",saveInfo);
 $("infoCancel").onclick=()=>$("infoDialog").close();
 
 /* Daily light integral (DLI) = PPFD × hours × 0.0036. The zones are guideline values for monstera. */
@@ -390,5 +390,5 @@ async function undoBulk(steps,moved){
   render();
   toast("Loggningen är ångrad");
 }
-$("bulkSave").onclick=saveBulk;
+savesForm("bulkSave",saveBulk);
 $("bulkCancel").onclick=()=>$("bulkDialog").close();

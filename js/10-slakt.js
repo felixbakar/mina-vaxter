@@ -159,7 +159,7 @@ function openTree(){
 $("cutTrack").onchange=syncCutFields;
 $("cutLogAdd").onclick=addCutLog;
 $("cutCancel").onclick=()=>$("cuttingDialog").close();
-$("cutSave").onclick=saveCutting;
+savesForm("cutSave",saveCutting);
 $("closeTree").onclick=()=>$("treeDialog").close();
 
 /* ───────── New cuttings from a plant ─────────
@@ -195,28 +195,25 @@ function paintSplit(){
   $("splitSave").textContent=n===1?"Skapa stickling":`Skapa ${n} sticklingar`;
 }
 async function saveSplit(){
-  const p=plantById(splitFrom),btn=$("splitSave");
-  if(!p||btn.disabled)return;
-  btn.disabled=true;
-  try{
-    const start=pastDate($("splitDate").value),medium=$("splitMedium").value,names=splitNames(p,splitCount());
-    const last=$("splitPhoto").checked?mainPhotos(p).pop():null,img=last?await imageBlob(last.id):null;
-    let first=null;
-    for(const name of names){
-      const k={id:uid(),name,createdAt:start,photos:[],documents:[],group:groupOf(p),parentId:p.id,
-        cutting:{startDate:start,medium,pottedDate:null,firstRoots:null,rootsSnooze:null,logs:[]}};
-      if(medium==="Vatten"&&$("splitChange").checked)k.cutting.change={every:CHANGE_START,since:today(),snooze:null};
-      if(p.info&&p.info.sort)k.info={sort:p.info.sort};
-      if(img)k.photos.push({id:uid(),date:start,data:img,newLeaf:false,newLeafPending:false,rootPhoto:false,note:`Från ${p.name}`});
-      plants.push(k);
-      await put(k);
-      first=first||k;
-    }
-    $("splitDialog").close();
-    if(names.length===1)go(first.id);else go("home");
-    toast(names.length===1?"Sticklingen skapades":`${names.length} sticklingar skapades`);
-  }finally{btn.disabled=false}
+  const p=plantById(splitFrom);
+  if(!p)return;
+  const start=pastDate($("splitDate").value),medium=$("splitMedium").value,names=splitNames(p,splitCount());
+  const last=$("splitPhoto").checked?mainPhotos(p).pop():null,img=last?await imageBlob(last.id):null;
+  let first=null;
+  for(const name of names){
+    const k={id:uid(),name,createdAt:start,photos:[],documents:[],group:groupOf(p),parentId:p.id,
+      cutting:{startDate:start,medium,pottedDate:null,firstRoots:null,rootsSnooze:null,logs:[]}};
+    if(medium==="Vatten"&&$("splitChange").checked)k.cutting.change={every:CHANGE_START,since:today(),snooze:null};
+    if(p.info&&p.info.sort)k.info={sort:p.info.sort};
+    if(img)k.photos.push({id:uid(),date:start,data:img,newLeaf:false,newLeafPending:false,rootPhoto:false,note:`Från ${p.name}`});
+    plants.push(k);
+    await put(k);
+    first=first||k;
+  }
+  $("splitDialog").close();
+  if(names.length===1)go(first.id);else go("home");
+  toast(names.length===1?"Sticklingen skapades":`${names.length} sticklingar skapades`);
 }
 $("splitCount").addEventListener("input",paintSplit);
-$("splitSave").onclick=saveSplit;
+savesForm("splitSave",saveSplit);
 $("splitCancel").onclick=()=>$("splitDialog").close();

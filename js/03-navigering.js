@@ -271,21 +271,36 @@ function ask(o){
   });
 }
 /* A second tap right after the first would count for the plant or photo that has just appeared */
-const TAP_REST=600,TAP_SPOT=30;   /* ms and px */
+const TAP_REST=600,TAP_DOUBLE=350,TAP_SPOT=30;   /* ms, ms and px */
 function restAfterTap(el){
   el.inert=true;
   setTimeout(()=>{el.inert=false},TAP_REST);
 }
-/* The same goes for the reminders: when one has been answered, the next one moves up under the finger */
-let answered=null;
+/* The same goes for two other places: when a reminder has been answered the next one moves up under the finger, and when
+   a sheet has closed there is something else where its button was. sheet is the open sheet that was tapped. */
+let lastTap=null;
 document.addEventListener("click",e=>{
   if(!e.detail)return;   /* from the keyboard */
-  if(answered&&e.timeStamp-answered.at<TAP_REST&&Math.hypot(e.clientX-answered.x,e.clientY-answered.y)<TAP_SPOT){
+  const t=lastTap,wait=t&&(t.sheet?t.sheet.open?0:TAP_DOUBLE:TAP_REST);
+  if(t&&e.timeStamp-t.at<wait&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<TAP_SPOT){
     e.stopPropagation();e.preventDefault();
     return;
   }
-  answered=e.target.closest('.due-row .due-btn:not([onclick^="toggleOpen"])')?{at:e.timeStamp,x:e.clientX,y:e.clientY}:null;
+  const sheet=e.target.closest(".modal-actions button")&&e.target.closest("dialog"),answer=e.target.closest('.due-row .due-btn:not([onclick^="toggleOpen"])');
+  lastTap=sheet||answer?{at:e.timeStamp,x:e.clientX,y:e.clientY,sheet}:null;
 },true);
+/* Connects a form to its save button, and to Enter in the given fields. It is saved once, however many times the button
+   is tapped while the phone is busy with something else, such as the photos of a round. */
+function savesForm(buttonId,save,enterIn=[]){
+  const btn=$(buttonId);
+  const run=async()=>{
+    if(btn.ariaBusy==="true")return;
+    btn.ariaBusy="true";
+    try{await save()}finally{btn.ariaBusy=null}
+  };
+  btn.onclick=run;
+  enterIn.forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();run()}}));
+}
 let toastTimer=null;
 /* action is optional: {label, run}. Such a message stays longer, so that there is time to undo. */
 /* mark is an SVG that is drawn beside the text, used when a new leaf has been added */

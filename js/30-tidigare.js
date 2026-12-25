@@ -60,5 +60,5 @@ function formerHtml(){
     <div class="rank">${list.map(p=>plantRow(p,leftText(p))).join("")}</div></section>`;
 }
 $("leftReasons").addEventListener("click",e=>{const b=e.target.closest("button");if(b){paintLeft(b.dataset.reason);$("leftDialog").dataset.changed="1"}});
-$("leftSave").onclick=saveLeft;
+savesForm("leftSave",saveLeft);
 $("leftCancel").onclick=()=>$("leftDialog").close();

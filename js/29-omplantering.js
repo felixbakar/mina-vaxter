@@ -113,35 +113,32 @@ function paintRepot(){
     :`Blanda ungefär ${litres(need)}${from>0&&to>from&&!all?`. Den gamla jordklumpen fyller resten.`:"."}`;
 }
 async function saveRepot(){
-  const p=plantById(repotTarget),btn=$("repotSave");
-  if(!p||btn.disabled)return;
+  const p=plantById(repotTarget);
+  if(!p)return;
   const cm=num($("repotNew").value),old=num($("repotOld").value),date=pastDate($("repotDate").value),every=Number($("repotEvery").value),note=$("repotNote").value.trim();
   if(!(cm>=1&&cm<=200)){toast("Skriv den nya krukans storlek i cm");$("repotNew").focus();return}
-  btn.disabled=true;
-  try{
-    const before=structuredClone({documents:p.documents,info:p.info,repot:p.repot}),m=normalizeMix(readMix());
-    /* "Omplanterad" may already have been logged with one tap the same day */
-    let d=p.documents.find(x=>x.repotted&&x.date===date);
-    if(!d){d=Object.assign(emptyDoc(date),{repotted:true});stampPlace(p,d);p.documents.push(d)}
-    d.pot=String(cm);
-    if(old>0&&old!==cm)d.note=[d.note,`Från ${dec(old)} till ${dec(cm)} cm`].filter(Boolean).join(". ");
-    if(note)d.note=[d.note,note].filter(Boolean).join(". ");
-    /* An older repotting that is filled in afterwards does not change what the plant stands in now */
-    if(lastRepotted(p)===date){
-      p.info=Object.assign({},p.info,{kruka:String(cm)});
-      if(m)p.info.jord=mixText(m);
-    }
-    if(every)p.repot={every,since:p.repot?p.repot.since:today(),snooze:null};else delete p.repot;
-    await put(p);
-    if(m&&JSON.stringify(m)!==JSON.stringify(mix))await saveShared("mix",m)
-    $("repotDialog").close();
-    render();
-    toast(`${p.name} är omplanterad`,{label:"Ångra",run:()=>undoOn(p.id,q=>{
-      for(const k in before)if(before[k]===undefined)delete q[k];else q[k]=before[k];
-    },"Omplanteringen är ångrad")});
-  }finally{btn.disabled=false}
+  const before=structuredClone({documents:p.documents,info:p.info,repot:p.repot}),m=normalizeMix(readMix());
+  /* "Omplanterad" may already have been logged with one tap the same day */
+  let d=p.documents.find(x=>x.repotted&&x.date===date);
+  if(!d){d=Object.assign(emptyDoc(date),{repotted:true});stampPlace(p,d);p.documents.push(d)}
+  d.pot=String(cm);
+  if(old>0&&old!==cm)d.note=[d.note,`Från ${dec(old)} till ${dec(cm)} cm`].filter(Boolean).join(". ");
+  if(note)d.note=[d.note,note].filter(Boolean).join(". ");
+  /* An older repotting that is filled in afterwards does not change what the plant stands in now */
+  if(lastRepotted(p)===date){
+    p.info=Object.assign({},p.info,{kruka:String(cm)});
+    if(m)p.info.jord=mixText(m);
+  }
+  if(every)p.repot={every,since:p.repot?p.repot.since:today(),snooze:null};else delete p.repot;
+  await put(p);
+  if(m&&JSON.stringify(m)!==JSON.stringify(mix))await saveShared("mix",m);
+  $("repotDialog").close();
+  render();
+  toast(`${p.name} är omplanterad`,{label:"Ångra",run:()=>undoOn(p.id,q=>{
+    for(const k in before)if(before[k]===undefined)delete q[k];else q[k]=before[k];
+  },"Omplanteringen är ångrad")});
 }
-$("repotSave").onclick=saveRepot;
+savesForm("repotSave",saveRepot);
 $("repotCancel").onclick=()=>$("repotDialog").close();
 $("mixAdd").onclick=()=>{addMixRow().focus();paintRepot()};
 $("mixRows").addEventListener("click",e=>{const b=e.target.closest("button");if(b){b.closest(".mix-row").remove();$("repotDialog").dataset.changed="1";paintRepot()}});

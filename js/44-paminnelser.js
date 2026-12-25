@@ -137,7 +137,7 @@ $("chorePresets").addEventListener("click",e=>{
 });
 $("choreName").addEventListener("input",paintChorePresets);
 $("chorePlant").addEventListener("change",paintChorePresets);
-$("choreSave").onclick=saveChore;
+savesForm("choreSave",saveChore);
 $("choreDelete").onclick=deleteChore;
 $("choreCancel").onclick=()=>$("choreDialog").close();
 
@@ -182,5 +182,5 @@ async function saveRemind(){
   }});
 }
 $("remindChoices").addEventListener("click",e=>{const b=e.target.closest("button");if(b)paintRemind(+b.dataset.days)});
-$("remindSave").onclick=saveRemind;
+savesForm("remindSave",saveRemind);
 $("remindCancel").onclick=()=>$("remindDialog").close();

@@ -60,8 +60,8 @@ function openDocumentationDialog(id,docId=null){
 }
 $("docDelete").onclick=()=>{$("documentationDialog").close();deleteDocumentation(activePlantId,editingDocId)};
 async function saveDocumentation(){
-  const plant=plantById(activePlantId),btn=$("saveDocumentation");
-  if(!plant||btn.disabled)return;
+  const plant=plantById(activePlantId);
+  if(!plant)return;
   const old=editingDocId?plant.documents.find(x=>x.id===editingDocId):null;
   if(editingDocId&&!old)return;
   const v={date:pastDate($("docDate").value)};
@@ -71,27 +71,24 @@ async function saveDocumentation(){
   if(problem){toast(problem);return}
   const hasPhoto=docFile||(old&&old.damagePhoto&&!docPhotoRemoved);
   if(!hasPhoto&&!Object.keys(v).some(k=>k!=="date"&&v[k])){toast("Fyll i något att spara");return}
-  btn.disabled=true;
-  try{
-    let photo=null;
-    if(docFile){
-      try{photo=await resizeImage(docFile)}catch(e){toast("Kunde inte läsa bilden");return}
-    }
-    const gone=old&&old.damagePhoto&&docPhotoRemoved&&!photo;
-    const doc=old||{id:uid()};
-    Object.assign(doc,v);
-    delete doc.quick;
-    if(!doc.repotted)delete doc.pot;
-    if(photo)doc.damagePhoto=photo;else if(gone)delete doc.damagePhoto;
-    if(!old){stampPlace(plant,doc);plant.documents.push(doc)}
-    if(doc.watered&&plant.water)plant.water.snooze=null;
-    if(doc.fertilized&&plant.feed)plant.feed.snooze=null;
-    await put(plant);
-    if(gone)await dropImage(doc.id);
-    $("documentationDialog").close();
-    render();
-    toast(old?"Dokumentationen ändrades":"Dokumentationen sparades");
-  }finally{btn.disabled=false}
+  let photo=null;
+  if(docFile){
+    try{photo=await resizeImage(docFile)}catch(e){toast("Kunde inte läsa bilden");return}
+  }
+  const gone=old&&old.damagePhoto&&docPhotoRemoved&&!photo;
+  const doc=old||{id:uid()};
+  Object.assign(doc,v);
+  delete doc.quick;
+  if(!doc.repotted)delete doc.pot;
+  if(photo)doc.damagePhoto=photo;else if(gone)delete doc.damagePhoto;
+  if(!old){stampPlace(plant,doc);plant.documents.push(doc)}
+  if(doc.watered&&plant.water)plant.water.snooze=null;
+  if(doc.fertilized&&plant.feed)plant.feed.snooze=null;
+  await put(plant);
+  if(gone)await dropImage(doc.id);
+  $("documentationDialog").close();
+  render();
+  toast(old?"Dokumentationen ändrades":"Dokumentationen sparades");
 }
 
 /* A future date would end up in the wrong place in the timeline and break every day count */
@@ -275,11 +272,10 @@ $("photoFile").addEventListener("change",async e=>{
 });
 async function savePhoto(){
   const plant=plantById(activePlantId),btn=$("savePhoto");
-  if(!plant||btn.disabled)return;
+  if(!plant)return;
   const editing=editingPhotoId,file=selectedFile,many=selectedMany;
   if(!editing&&!file&&!many.length){toast("Välj en bild först");return}
   const label=btn.textContent;
-  btn.disabled=true;
   try{
     const fields={newLeaf:$("newLeaf").checked,newLeafPending:$("newLeafPending").checked,rootPhoto:$("rootPhoto").checked,closeUp:$("closeUp").checked,issue:$("photoIssue").value||undefined,note:$("photoNote").value.trim()};
     if(editing){
@@ -306,10 +302,7 @@ async function savePhoto(){
     if(!added.newLeaf||!leafToast(plant))toast("Bilden lades till");
   }catch(e){
     if(!e||!e.shown)toast("Kunde inte läsa bilden");
-  }finally{
-    btn.disabled=false;
-    if($("photoDialog").open)btn.textContent=label;
-  }
+  }finally{if($("photoDialog").open)btn.textContent=label}
 }
 /* A new leaf is what the app is about, so it gets a message of its own */
 function leafToast(p){

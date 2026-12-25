@@ -90,6 +90,6 @@ async function deleteCost(){
 }
 $("costNames").addEventListener("click",e=>{const b=e.target.closest(".preset");if(b){$("costName").value=b.textContent;paintCostNames()}});
 $("costName").addEventListener("input",paintCostNames);
-$("costSave").onclick=saveCost;
+savesForm("costSave",saveCost);
 $("costDelete").onclick=deleteCost;
 $("costCancel").onclick=()=>$("costDialog").close();

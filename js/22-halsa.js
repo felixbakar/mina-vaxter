@@ -128,7 +128,7 @@ async function deleteIssue(){
   render();
   toast("Problemet togs bort",{label:"Ångra",run:()=>undoOn(x.p.id,p=>{(p.issues=p.issues||[]).push(x.i)},"Problemet är tillbaka")});
 }
-$("issueSave").onclick=saveIssue;
+savesForm("issueSave",saveIssue);
 $("issueDelete").onclick=deleteIssue;
 $("issueReopen").onclick=()=>{const t=issueTarget;$("issueDialog").close();reopenIssue(t.plantId,t.issueId)};
 $("issueCancel").onclick=()=>$("issueDialog").close();
