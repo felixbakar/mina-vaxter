@@ -1073,6 +1073,14 @@ test("photo round: shoot, skip, mark a new leaf and remove a bad shot",async p=>
   await p.click("#roundDone");await p.waitForFunction(()=>plants.find(x=>x.id==="albo1").photos.some(x=>x.newLeaf&&x.date===today()));
   eq(await p.evaluate(async()=>{await saveChain;const a=await getAll(),by=id=>a.find(x=>x.id===id);return [by("thai").photos.length,by("albo1").photos.length,by("del").photos.length,camStream]}),[0,8,3,null]);
 },{camera:true});
+test("chosen plants can be photographed one after the other",async p=>{
+  await load(p);await p.evaluate(()=>openBulkDialog());eq(await p.evaluate(()=>$("bulkPhotos").disabled),true);
+  const names=await p.$$eval("#bulkList label",e=>e.slice(0,2).map(x=>x.textContent.trim()));
+  for(const i of [1,0])await p.locator("#bulkList input").nth(i).check({force:true});eq(await text(p,"#bulkPhotos"),"Fotografera 2 växter");
+  await p.click("#bulkPhotos");await live(p);eq([await text(p,"#camName"),(await text(p,"#camRefText")).slice(0,6)],[names[0],"1 av 2"]);
+  await p.click("#camShutter");await p.waitForFunction(n=>$("camName").textContent===n,names[1]);await p.click("#camShutter");await p.waitForFunction(()=>$("roundDialog").open);
+  eq(await p.$$eval(".round-row b",e=>e.map(x=>x.textContent)),names);
+},{camera:true});
 test("cancelling a photo round keeps the shots already taken",async p=>{
   await load(p);await p.click(".due-row >> text=Fotorunda");await live(p);
   await p.click("#camShutter");await p.waitForFunction(()=>/2 av 2/.test($("camRefText").textContent));await p.click("#camClose");

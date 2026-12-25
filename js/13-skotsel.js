@@ -283,7 +283,7 @@ function lightHtml(p){
 let bulkSel=new Set(),bulkPlants=[];
 const BULK_READINGS={ppfd:"bulkPpfd",humidity:"bulkHumidity",temperature:"bulkTemperature"};
 function openBulkDialog(place=null){
-  const list=scope().filter(p=>!isGone(p));
+  const list=scope().filter(p=>!isGone(p)).sort(byOwnOrder);
   if(!list.length)return;
   bulkSel=new Set();
   bulkPlants=list;
@@ -302,6 +302,8 @@ function openBulkDialog(place=null){
 function paintBulk(){
   const n=bulkSel.size,all=$("bulkList").querySelectorAll("input").length;
   $("bulkSave").textContent=n?`Logga ${plural(n,"växt","växter")}`:"Logga";
+  $("bulkPhotos").disabled=!n;
+  $("bulkPhotos").querySelector("span").textContent=n<2?"Fotografera vald växt":`Fotografera ${n} växter`;
   $("bulkAll").textContent=n===all?"Avmarkera alla":"Markera alla";
   /* One chip per location. It is active when every plant at the location is selected. */
   $("bulkPlaces").innerHTML=placesOf(bulkPlants).map(x=>{
@@ -328,6 +330,12 @@ $("bulkAll").onclick=()=>{
   const on=bulkSel.size!==boxes.length;
   boxes.forEach(b=>{b.checked=on;if(on)bulkSel.add(b.value);else bulkSel.delete(b.value)});
   paintBulk();
+};
+/* A photo of each chosen plant, one after the other in the same camera */
+$("bulkPhotos").onclick=()=>{
+  const ids=bulkPlants.map(p=>p.id).filter(id=>bulkSel.has(id));
+  $("bulkDialog").close();
+  startRound(ids);
 };
 async function saveBulk(){
   const acts=CARE.filter(c=>$("bulk_"+c.key).checked);

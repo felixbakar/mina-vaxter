@@ -409,3 +409,5 @@ html[data-theme=dark] .cal .now b{color:#FF8ACB}
 .root-line .when{margin:0;height:100%;border-radius:0;background:var(--lime);box-shadow:none;opacity:.75}
 .root-line .rooted{background:var(--leaf2)}
 .root-row+.rg-note{margin:0 0 22px 58px}
+#bulkPhotos{margin-top:14px}
+#bulkPhotos:disabled{opacity:.45}
