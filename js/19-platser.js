@@ -99,14 +99,15 @@ function showPlace(name){
 /* ── Comparison: up to four plants, or places, in the same chart ── */
 const CMP_COLORS=[1,2,3,4].map(i=>`var(--cmp${i})`);   /* defined per theme and validated for colour vision deficiency */
 const CMP_ROWS=8,PLACE_DAYS=90;
-/* list(key) gives what can be compared, as {id, name, pts}, and value(x) the number shown beside the name. Plants start
-   on the same day in the chart, their first measurement, while places are compared date by date. */
+/* list(key, data) gives what can be compared, as {id, name, pts}, and value(x) the number shown beside the name. data is
+   worked out once for all keys. Plants start on the same day in the chart, their first measurement, while places are
+   compared date by date. */
 const COMPARE={
   compareGrowth:{title:"Jämför tillväxt",sub:"Dagar sedan varje växts första mätning",pick:"Välj en växt nedan.",full:"Högst fyra växter åt gången",keys:["height","leaves","largestLeaf"],
     list:key=>scope().filter(p=>!isGone(p)).map(p=>({id:p.id,name:p.name,pts:metricPoints(p,key)})),value:x=>x.pts[x.pts.length-1].v},
-  comparePlaces:{title:"Jämför platserna",sub:"De senaste tre månaderna, med snittet för varje plats",pick:"Välj en plats nedan.",full:"Högst fyra platser åt gången",keys:PLACE_KEYS,dates:true,
-    list:key=>{
-      const log=placeLog(),from=plusDays(today(),-PLACE_DAYS);
+  comparePlaces:{title:"Jämför platserna",sub:"De senaste tre månaderna, med snittet för varje plats",pick:"Välj en plats nedan.",full:"Högst fyra platser åt gången",keys:PLACE_KEYS,dates:true,data:placeLog,
+    list:(key,log)=>{
+      const from=plusDays(today(),-PLACE_DAYS);
       return placesOf(scope().filter(p=>!isGone(p))).map(({name})=>({id:name,name,pts:placePoints(name,key,log).filter(q=>q.date>from)}));
     },value:x=>x.pts.reduce((a,q)=>a+q.v,0)/x.pts.length}
 };
@@ -122,7 +123,7 @@ function compareSlots(kind,key,list){
   return ui.cmpSlots[id];
 }
 function comparisonHtml(kind){
-  const c=COMPARE[kind],avail=c.keys.map(k=>({m:METRICS.find(m=>m.key===k),list:c.list(k).filter(x=>x.pts.length>1)})).filter(x=>x.list.length>1);
+  const c=COMPARE[kind],data=c.data&&c.data(),avail=c.keys.map(k=>({m:METRICS.find(m=>m.key===k),list:c.list(k,data).filter(x=>x.pts.length>1)})).filter(x=>x.list.length>1);
   if(!avail.length)return "";
   const cur=avail.find(x=>x.m.key===ui.cmpMetric[kind])||avail[0],slots=compareSlots(kind,cur.m.key,cur.list);
   const shown=slots.map((id,i)=>{const x=cur.list.find(q=>q.id===id);return x&&{...x,color:CMP_COLORS[i]}}).filter(Boolean);

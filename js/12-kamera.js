@@ -136,6 +136,7 @@ async function openCamera(target){
 function takeShot(){
   const v=$("camVideo");
   if(!v.videoWidth){toast("Kameran är inte redo än");return}
+  restAfterTap($("camShutter"));
   const c=document.createElement("canvas");
   c.width=v.videoWidth;c.height=v.videoHeight;
   c.getContext("2d").drawImage(v,0,0,c.width,c.height);

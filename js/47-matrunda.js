@@ -59,8 +59,8 @@ async function finishTour(){
     toast("Mätningarna är borttagna");
   }});
 }
-$("tourNext").onclick=tourSave;
-$("tourSkip").onclick=tourStep;
+$("tourNext").onclick=()=>{restAfterTap($("tourNext"));tourSave()};
+$("tourSkip").onclick=()=>{restAfterTap($("tourSkip"));tourStep()};
 $("tourDialog").addEventListener("close",e=>{if(e.target===$("tourDialog")&&!$("tourDialog").open)finishTour()});
 /* Enter goes to the next field, and from the last one to the next plant */
 Object.values(TOUR_FIELDS).forEach((id,i,all)=>$(id).addEventListener("keydown",e=>{

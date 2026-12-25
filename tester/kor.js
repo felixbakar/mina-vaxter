@@ -221,6 +221,12 @@ test("one tap on a reminder can be undone, and an empty list says what is next",
   await p.click("#toast button");await p.waitForSelector(".due-row.water");
   eq(await p.evaluate(()=>plants.find(x=>x.id==="hoya").water.log),[iso(-30)]);
 });
+test("a double tap on a reminder does not answer the one that moves up after it",async p=>{
+  const s=seed();s.plants=["ett","två","tre"].map((n,i)=>({id:"w"+i,name:n,createdAt:iso(-60),photos:[],documents:[],group:"other",remind:false,water:{every:7,season:false,log:[iso(-20+i)],since:iso(-60)}}));await load(p,s);await p.evaluate(()=>{setLastBackup();setGroup("other");toggleOpen("due_water")});
+  const left=()=>p.evaluate(()=>plants.filter(x=>waterDue(x)).length);eq(await left(),3);
+  await p.locator(".due-row.water").nth(1).locator("text=Vattnad").dblclick();await p.waitForTimeout(300);eq(await left(),2);eq(await p.textContent("#toast button"),"Ångra");
+  await p.waitForTimeout(500);await p.locator(".due-row.water").nth(1).locator("text=Vattnad").click();await p.waitForFunction(()=>plants.filter(x=>waterDue(x)).length===1);
+});
 test("the watering form suggests the interval the user really keeps",async p=>{
   const s=seed(),h=s.plants.find(x=>x.group==="other");h.documents=[];h.water={every:14,season:false,log:[-41,-31,-22,-12,-2].map(iso),since:iso(-60)};
   await load(p,s);await p.evaluate(id=>{setGroup("other");openWaterDialog(id)},h.id);
@@ -1315,7 +1321,8 @@ test("photos from the phone are sorted in by tapping the plant they show",async 
   const files=[await jpg("a.jpg","2026-01-02"),await jpg("b.jpg","2026-02-03"),await jpg("c.jpg",null),{name:"d.jpg",mimeType:"image/jpeg",buffer:Buffer.from("nej")},await jpg("e.jpg","2026-03-04")];
   await p.evaluate(()=>{ui.part="alla";go("stats")});const [chooser]=await Promise.all([p.waitForEvent("filechooser"),p.click("#latestPhotos >> text=Sortera in bilder")]);await chooser.setFiles(files);await still(p,"sortDialog");
   eq([await count(),await p.isDisabled("#sortBack")],["Bild 1 av 5",true]);await p.waitForFunction(()=>$("sortDate").value==="2026-01-02");
-  await tap("Deliciosa");eq(await count(),"Bild 2 av 5");await tap("Albo #1");eq(await p.$$eval("#sortPlants i",e=>e.map(x=>x.parentElement.querySelector("b").textContent+x.textContent).sort()),["Albo #11","Deliciosa1"]);
+  /* A double tap counts once */
+  const spot=await p.locator('#sortPlants button:has(b:text-is("Deliciosa"))').boundingBox();await p.waitForFunction(()=>!$("sortPlants").inert);await p.mouse.dblclick(spot.x+30,spot.y+30);eq(await count(),"Bild 2 av 5");await tap("Albo #1");eq(await p.$$eval("#sortPlants i",e=>e.map(x=>x.parentElement.querySelector("b").textContent+x.textContent).sort()),["Albo #11","Deliciosa1"]);
   /* The wrong plant: back one step, and the photo is taken away again */
   await p.click("#sortBack");eq(await count(),"Bild 2 av 5");eq(await p.$$eval("#sortPlants i",e=>e.length),1);await tap("Thai Constellation");
   await p.waitForFunction(()=>/saknar datum/.test($("sortNote").textContent));await p.fill("#sortDate","2026-02-10");await tap("Deliciosa");await tap("Deliciosa");await shot(p,"sortera");await p.click("#sortSkip");
@@ -1439,7 +1446,7 @@ test("photo round: shoot, skip, mark a new leaf and remove a bad shot",async p=>
   const name=()=>text(p,"#camName"),step=async()=>(await text(p,"#camRefText")).split(".")[0];
   eq([await name(),await step(),await text(p,"#camClose")],["Thai Constellation","1 av 3","Avbryt"]);
   if(SHOTS)await p.screenshot({path:path.join(SHOTS,"runda.png")});
-  await p.click("#camShutter");await p.waitForFunction(()=>/Deliciosa/.test($("camName").textContent));eq(await text(p,"#camClose"),"Klar");
+  await p.dblclick("#camShutter");await p.waitForFunction(()=>/Deliciosa/.test($("camName").textContent));await p.waitForTimeout(300);eq([await text(p,"#camClose"),await name()],["Klar","Deliciosa"],"a double tap takes one photo");
   await p.click("#camSkip");eq(await name(),"Albo #1");
   await p.click("#camShutter");await p.waitForFunction(()=>$("roundDialog").open);
   eq(await p.$$eval(".round-row b",e=>e.map(x=>x.textContent)),["Thai Constellation","Albo #1"]);

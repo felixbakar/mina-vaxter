@@ -270,6 +270,22 @@ function ask(o){
     if(hasInput)setTimeout(()=>{inp.focus();inp.select()},50);
   });
 }
+/* A second tap right after the first would count for the plant or photo that has just appeared */
+const TAP_REST=600,TAP_SPOT=30;   /* ms and px */
+function restAfterTap(el){
+  el.inert=true;
+  setTimeout(()=>{el.inert=false},TAP_REST);
+}
+/* The same goes for the reminders: when one has been answered, the next one moves up under the finger */
+let answered=null;
+document.addEventListener("click",e=>{
+  if(!e.detail)return;   /* from the keyboard */
+  if(answered&&e.timeStamp-answered.at<TAP_REST&&Math.hypot(e.clientX-answered.x,e.clientY-answered.y)<TAP_SPOT){
+    e.stopPropagation();e.preventDefault();
+    return;
+  }
+  answered=e.target.closest('.due-row .due-btn:not([onclick^="toggleOpen"])')?{at:e.timeStamp,x:e.clientX,y:e.clientY}:null;
+},true);
 let toastTimer=null;
 /* action is optional: {label, run}. Such a message stays longer, so that there is time to undo. */
 /* mark is an SVG that is drawn beside the text, used when a new leaf has been added */

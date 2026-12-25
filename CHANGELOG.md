@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.42.1 – 2026-12-25
+
+- A double tap no longer counts twice. In the photo round the second tap photographed the next plant with the picture of the one before. In the list of reminders it answered the next reminder, or removed the button that undoes the first tap. The measuring round and "Sortera in bilder" had the same weakness. `restAfterTap` in `js/03-navigering.js`
+- "Jämför platserna" goes through the measurements once instead of three times. `js/19-platser.js`
+
 ## 3.42.0 – 2026-12-25
 
 - "Dela alla i en bild" under "Till salu" puts every plant for sale in one picture with its name and price, and "Samlingen som bild" in the overview does the same for the collection. `wallImage` in `js/26-delbilder.js`

@@ -31,6 +31,9 @@ function showSorted(){
   s.url=URL.createObjectURL(f);
   s.typed="";
   s.day=photoTakenDate(f);
+  /* The plants cannot be tapped until the photo is on the screen, or a double tap would sort a photo nobody has seen */
+  $("sortPlants").inert=true;
+  $("sortPhoto").onload=$("sortPhoto").onerror=()=>setTimeout(()=>{if(sorting===s&&s.files[s.i]===f)$("sortPlants").inert=false},250);
   $("sortPhoto").src=s.url;
   $("sortCount").textContent=`Bild ${s.i+1} av ${s.files.length}`;
   $("sortBack").disabled=!s.i;
