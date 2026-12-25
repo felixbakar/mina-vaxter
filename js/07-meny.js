@@ -50,7 +50,7 @@ function renderMenu(){
       `<button class="menu-item" onclick="exportPlant(view)">${ic("file")}Spara som fil</button>`]],
     ["Växten",[
       item("card","Växtkort","openInfoDialog(view)"),
-      item("bell",cp.remind===false?"Slå på påminnelse":"Stäng av påminnelse","toggleRemind(view)"),
+      cp.left||isSold(cp)?"":item("bell","Bildpåminnelse","openRemindDialog(view)"),
       item("move",`Flytta till ${other}`,"movePlant(view)"),
       item("pencil","Byt namn","renamePlant(view)"),
       cp.left?item("restore","Tillbaka i samlingen","bringBack(view)"):item("archive","Dött eller bortskänkt","openLeftDialog(view)"),

@@ -48,6 +48,17 @@ function snoozeIssue(plantId,issueId){
   return changeIssue(plantId,issueId,i=>{i.snooze=plusDays(today(),2)},"Vi påminner igen om 2 dagar");
 }
 
+/* ── Photos of a problem: photo.issue = the ID of the problem. Taken over time they show whether it gets better. ── */
+function issuePhotos(p,i){return p.photos.filter(x=>x.issue===i.id).sort(byDate)}
+function paintPhotoIssue(p,chosen=null){
+  const list=p?(p.issues||[]).filter(i=>!i.solved||i.id===chosen):[];
+  $("photoIssueRow").hidden=!list.length;
+  $("photoIssue").innerHTML=`<option value="">Inget problem</option>`+list.map(i=>`<option value="${i.id}">${escapeHtml(i.type)}, ${dm(i.since)}</option>`).join("");
+  $("photoIssue").value=list.some(i=>i.id===chosen)?chosen:"";
+}
+/* A photo of a problem is nearly always a close-up */
+$("photoIssue").addEventListener("change",()=>{if($("photoIssue").value&&!$("rootPhoto").checked)$("closeUp").checked=true});
+
 /* ── Plant view ── */
 function issueCard(p,i){
   const x=issueInfo(i),facts=[`Upptäckt ${dm(i.since)}, ${agoText(i.since)}`];
@@ -56,7 +67,8 @@ function issueCard(p,i){
   const place=p.info&&p.info.plats,near=PESTS.has(i.type)&&place?scope().filter(q=>q.id!==p.id&&!isGone(q)&&q.info&&q.info.plats===place):[];
   return `<article class="issue-card"><div class="issue-head"><i>${ic("bug")}</i><h3>${escapeHtml(i.type)}</h3><button class="link-btn" onclick="openIssueDialog('${p.id}','${i.id}')">Ändra</button></div><p>${facts.join(". ")}.</p>${i.note?`<p>${escapeHtml(i.note)}</p>`:""}
     ${near.length?`<p>På samma plats står ${near.map(plantLink).join(", ")}. Titta på ${near.length===1?"den":"dem"} också.</p>`:""}
-    <div class="issue-btns"><button class="due-btn" onclick="treatIssue('${p.id}','${i.id}')">Behandlad idag</button><button class="due-btn ghost" onclick="solveIssue('${p.id}','${i.id}')">Löst</button></div></article>`;
+    ${photoStrip(p,issuePhotos(p,i),x=>`dag ${Math.max(0,daysBetween(i.since,x.date))}`)}
+    <div class="issue-btns"><button class="due-btn" onclick="treatIssue('${p.id}','${i.id}')">Behandlad idag</button><button class="due-btn ghost" onclick="openPhotoDialog('${p.id}',false,'${i.id}')">Fota</button><button class="due-btn ghost" onclick="solveIssue('${p.id}','${i.id}')">Löst</button></div></article>`;
 }
 function healthHtml(p){
   const all=p.issues||[];

@@ -461,5 +461,6 @@ html[data-theme=dark] .cal .now b{color:#FF8ACB}
 .place-note .ic{flex:none;width:18px;height:18px;margin-top:2px;color:var(--leaf2)}
 
 /* ── Close-ups ── */
-.close-row button{height:132px;border-radius:36px 6px 36px 6px}
+.leaf-row.close-row button{height:132px;border-radius:36px 6px 36px 6px}
 .close-row button::after{content:none}
+.issue-card .close-row{margin:14px -18px 0 -14px;padding:0 18px}

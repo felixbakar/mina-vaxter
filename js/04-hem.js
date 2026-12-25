@@ -28,6 +28,7 @@ function render(){
 
 /* ───────── Reminders ───────── */
 const REMIND_DAYS=7;
+function remindDays(p){return p.remindEvery||REMIND_DAYS}
 const DUE_ICONS={water:"water",change:"water",feed:"feed",repot:"pot",photo:"camera",root:"root",issue:"bug",chore:"bell",backup:"save"};
 /* One reminder. done and later are [label, code]. In the plant view the photo is left out, since it is already on the page. */
 function dueCard(kind,{list=[],title,sub,done,later}){
@@ -72,7 +73,7 @@ function reminderInfo(p){
   const last=lastPhotoDay(p),base=last||p.createdAt;
   if(!base)return null;
   const days=daysBetween(base,today());
-  if(days<REMIND_DAYS)return null;
+  if(days<remindDays(p))return null;
   return {days,hasPhoto:!!last};
 }
 function dueRow(p,i){
@@ -80,14 +81,6 @@ function dueRow(p,i){
     ? `Senaste bilden är ${plural(i.days,"dag","dagar")} gammal`
     : `Ingen bild ännu. Växten skapades för ${plural(i.days,"dag","dagar")} sedan`;
   return dueCard("photo",{list:[p],title:`Ny bild för ${escapeHtml(p.name)}`,sub,done:["Ta bild",`openPhotoDialog('${p.id}')`]});
-}
-async function toggleRemind(id){
-  const p=plantById(id);
-  if(!p)return;
-  p.remind=p.remind===false;
-  await put(p);
-  render();
-  toast(p.remind===false?"Påminnelsen är avstängd för den här växten":"Påminnelsen är på igen");
 }
 
 /* At most two labels, the most important first, so that the plant itself stays visible */

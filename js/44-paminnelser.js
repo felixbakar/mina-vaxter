@@ -140,3 +140,47 @@ $("chorePlant").addEventListener("change",paintChorePresets);
 $("choreSave").onclick=saveChore;
 $("choreDelete").onclick=deleteChore;
 $("choreCancel").onclick=()=>$("choreDialog").close();
+
+/* ── How often a new photo is asked for: plant.remindEvery (days), or plant.remind = false for never ── */
+const REMIND_CHOICES=[[7,"Varje vecka"],[14,"Varannan vecka"],[30,"Varje månad"],[0,"Aldrig"]];
+let remindTarget=null,remindChoice=REMIND_DAYS;
+function remindOf(p){return p.remind===false?0:remindDays(p)}
+function paintRemind(n){
+  remindChoice=n;
+  $("remindChoices").innerHTML=REMIND_CHOICES.map(([days,label])=>`<button type="button" class="preset${days===n?" on":""}" aria-pressed="${days===n}" data-days="${days}">${label}</button>`).join("");
+}
+function openRemindDialog(id){
+  const p=plantById(id);
+  if(!p)return;
+  remindTarget=id;
+  sheetFor("remindDialog",p);
+  paintRemind(remindOf(p));
+  $("remindAll").checked=false;
+  $("remindDialog").showModal();
+}
+async function saveRemind(){
+  const p=plantById(remindTarget);
+  if(!p)return;
+  const list=$("remindAll").checked?scope().filter(q=>!isGone(q)):[p],before=list.map(q=>[q.id,q.remind,q.remindEvery]);
+  list.forEach(q=>{
+    delete q.remind;delete q.remindEvery;
+    if(!remindChoice)q.remind=false;
+    else if(remindChoice!==REMIND_DAYS)q.remindEvery=remindChoice;
+  });
+  await putTogether(list);
+  $("remindDialog").close();
+  render();
+  toast(list.length>1?`Sparat för ${list.length} växter`:"Bildpåminnelsen är sparad",{label:"Ångra",run:async()=>{
+    const back=before.map(([id,remind,every])=>{
+      const q=plantById(id);
+      if(q){delete q.remind;delete q.remindEvery;if(remind!==undefined)q.remind=remind;if(every)q.remindEvery=every}
+      return q;
+    }).filter(Boolean);
+    await putTogether(back);
+    render();
+    toast("Bildpåminnelsen är som förut");
+  }});
+}
+$("remindChoices").addEventListener("click",e=>{const b=e.target.closest("button");if(b)paintRemind(+b.dataset.days)});
+$("remindSave").onclick=saveRemind;
+$("remindCancel").onclick=()=>$("remindDialog").close();

@@ -139,6 +139,8 @@ function growthHtml(p){
     const tabs=avail.length>1?`<div class="metric-row" role="group" aria-label="Välj mätvärde">${avail.map(x=>`<button class="preset${x===cur?" on":""}" aria-pressed="${x===cur}" onclick="setMetric('${x.m.key}')">${x.m.label}</button>`).join("")}</div>`:"";
     body=`${tabs}<div class="gc-sum">${growthSummary(cur.m,cur.pts)}</div>
       ${cur.pts.length>1?growthChart(cur.m,cur.pts,{leafDates:plantPhotos(p).filter(x=>x.newLeaf).map(x=>x.date),potDates:p.documents.filter(d=>d.repotted).map(d=>d.date)}):`<p class="rg-note">Logga ${cur.m.label.toLowerCase()} en gång till så ritas kurvan upp.</p>`}`;
+    const goal=cur.m.key==="height"&&heightGoal(p);
+    if(goal)body+=`<p class="rg-note">I samma takt blir den ${goal.big} ${goal.unit} ${aroundText(goal.date)}.</p>`;
   }
   return `<section class="sec" id="growth">${body?`<div class="sec-head"><h2 class="display">Mätvärden</h2></div>${body}`:""}${li}</section>`;
 }

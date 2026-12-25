@@ -596,6 +596,30 @@ test("a month is shared as a picture with the photos of its days",async p=>{
     const [y,m,d]=day.split("-").map(Number),empty=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,n=new Date(y,m,0).getDate(),rows=Math.ceil((empty+n)/7),w=(1080-120-60)/7,h=Math.min(172,(900-(rows-1)*10)/rows),at=k=>{const j=empty+k-1;return [...c.getImageData(60+j%7*(w+10)+w*.8,236+Math.floor(j/7)*(h+10)+h*.6,1,1).data]};return [i.width,i.height,at(d)]},["data:image/jpeg;base64,"+fs.readFileSync(f).toString("base64"),day]);
   eq(px.slice(0,2),[1080,1350]);ok(!(Math.abs(px[2][0]-0x15)<14&&Math.abs(px[2][1]-0x49)<14),"no photo in the cell: "+px[2]);
 });
+test("photos of a problem are followed on its card",async p=>{
+  const s=seed(),a=s.plants.find(x=>x.id==="albo1");a.issues=[{id:"i1",type:"Trips",since:iso(-20),every:7,treatments:[iso(-1)],solved:null}];a.photos[0].closeUp=true;a.photos[0].issue="i1";a.photos[0].date=iso(-15);
+  await load(p,s);await p.evaluate(()=>{ui.tab="skotsel";go("albo1")});eq(await p.$$eval(".issue-card .close-row span",e=>e.map(x=>x.textContent)),["dag 5"]);
+  await p.click(".issue-card >> text=Fota");eq(await p.evaluate(()=>[$("closeUp").checked,$("photoIssue").value,$("photoIssueRow").hidden]),[true,"i1",false]);
+  await p.setInputFiles("#photoFile",{name:"n.jpg",mimeType:"image/jpeg",buffer:await jpegWithDate(p,iso(0))});await p.waitForFunction(()=>!$("photoBox").hidden);await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);
+  eq(await p.$$eval(".issue-card .close-row span",e=>e.map(x=>x.textContent)),["dag 5","dag 20"]);await p.locator(".issue-card").scrollIntoViewIfNeeded();await shot(p,"problem-bilder");
+  await p.evaluate(async()=>{await solveIssue("albo1","i1");await saveChain;await loadPlants();render();const x=plantById("albo1").photos.find(q=>q.issue);editPhoto("albo1",x.id)});eq(await p.evaluate(()=>[$("photoIssue").value,$("photoIssueRow").hidden]),["i1",false],"a solved problem keeps its photos");
+  await p.selectOption("#photoIssue","");await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);await p.evaluate(async()=>{await saveChain;await loadPlants()});eq(await p.evaluate(()=>plantById("albo1").photos.filter(q=>"issue" in q).length),1);
+  await p.evaluate(()=>openPhotoDialog("thai"));eq(await p.evaluate(()=>$("photoIssueRow").hidden),true,"no problems to choose from");
+});
+test("how often a new photo is asked for is chosen per plant or for all",async p=>{
+  await load(p);await p.evaluate(()=>go("del"));const left=id=>p.evaluate(id=>{const i=reminderInfo(plantById(id));return i&&i.days},id);const days=await left("del");ok(days>=7&&days<30,"days "+days);
+  const choose=async(t,all)=>{await p.evaluate(()=>openRemindDialog("del"));await still(p,"remindDialog");await p.click(`#remindChoices >> text=${t}`);if(all)await p.check("#remindAll");await shot(p,"bildpaminnelse");await p.click("#remindSave");await p.waitForFunction(()=>!$("remindDialog").open)};
+  await choose("Varje månad");eq([await left("del"),await p.evaluate(()=>[plantById("del").remindEvery,remindOf(plantById("albo1"))])],[null,[30,7]]);
+  await choose("Aldrig",true);eq(await p.evaluate(()=>scope().filter(q=>!isGone(q)).map(remindOf)),[0,0,0]);eq(await p.evaluate(()=>agendaItems().some(i=>i.cls==="photo")),false);
+  await p.click("#toast button");await p.waitForFunction(()=>remindOf(plantById("albo1"))===7);eq(await p.evaluate(()=>remindOf(plantById("del"))),30,"undo brings back what each had");
+  await choose("Varje vecka");eq(await p.evaluate(async()=>{await saveChain;await loadPlants();const x=plantById("del");return [remindOf(x),"remind" in x,"remindEvery" in x]}),[7,false,false]);
+});
+test("the next height is worked out from the latest measurements",async p=>{
+  await load(p);const goal=docs=>p.evaluate(docs=>{const x=plantById("albo1");x.documents=docs.map(([n,height],i)=>({id:"g"+i,date:plusDays(today(),n),height}));const g=heightGoal(x);return g&&[g.big,g.unit,daysBetween(today(),g.date)]},docs);
+  eq(await goal([[-40,"70"],[0,"80"]]),[1+"","m",80]);eq(await goal([[-300,"10"],[-30,"20"],[0,"26"]]),[50,"cm",120],"only the latest three months count");
+  eq(await goal([[0,"80"]]),null);eq(await goal([[-40,"80"],[0,"80"]]),null,"does not grow");eq(await goal([[-5,"70"],[0,"80"]]),null,"too short");eq(await goal([[-200,"70"],[-150,"80"]]),null,"too old");eq(await goal([[-60,"80"],[0,"80,1"]]),null,"too far away");
+  await goal([[-40,"70"],[0,"80"]]);await p.evaluate(()=>{ui.tab="tillvaxt";ui.metric="height";go("albo1")});ok(/I samma takt blir den 1 m i [a-z]+ \d{4}\./.test(await text(p,"#growth")),await text(p,"#growth"));
+});
 test("own reminders: for a plant or everything, repeated, once, undone and tied to care",async p=>{
   await load(p);const add=async(plant,name,every,next)=>{await p.evaluate(x=>openChoreDialog(null,x),plant);await still(p,"choreDialog");if(typeof name==="number")await p.click(`#chorePresets button >> nth=${name}`);else await p.fill("#choreName",name);if(every!==undefined)await p.selectOption("#choreEvery",String(every));if(next)await p.fill("#choreNext",next);await shot(p,"paminnelse-"+(plant||"alla"));await p.click("#choreSave");await p.waitForFunction(()=>!$("choreDialog").open)};
   const mine=()=>p.evaluate(()=>chores.map(c=>[c.name,c.every,c.next&&daysBetween(today(),c.next),c.plant,c.log.length]));

@@ -133,6 +133,10 @@
       <label class="tick"><input id="closeUp" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-macro"/></svg><span>Närbild</span></label>
     </div>
 
+    <div id="photoIssueRow" hidden>
+      <label for="photoIssue">Hör till problemet</label>
+      <select id="photoIssue"></select>
+    </div>
     <label for="photoNote">Anteckning (valfritt)</label>
     <input id="photoNote" type="text" maxlength="180" placeholder="T.ex. första dagen synligt">
     <div id="photoPlantRow" hidden>
@@ -326,6 +330,19 @@
       <button class="secondary danger" id="choreDelete" hidden>Ta bort</button>
       <button class="secondary" id="choreCancel">Avbryt</button>
       <button class="primary" id="choreSave">Spara</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="remindDialog">
+  <div class="modal">
+    <h2 id="remindTitle">Bildpåminnelse</h2>
+    <p>Hur ofta vill du bli påmind om att ta en ny bild? Räknas från den senaste bilden av hela växten.</p>
+    <div class="water-presets" id="remindChoices" role="group" aria-label="Hur ofta"></div>
+    <label class="check-row"><input id="remindAll" type="checkbox"> Samma för alla växter i samlingen</label>
+    <div class="modal-actions">
+      <button class="secondary" id="remindCancel">Avbryt</button>
+      <button class="primary" id="remindSave">Spara</button>
     </div>
   </div>
 </dialog>

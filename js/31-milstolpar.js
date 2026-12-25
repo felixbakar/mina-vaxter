@@ -22,7 +22,7 @@ function milestonesOf(p){
     marks.forEach(cm=>{const q=pts.find(q=>q.v>=cm);if(q&&q!==pts[0])out.push({date:q.date,...big(cm),small})});
   };
   grown("largestLeaf",LEAF_CM,cm=>({big:cm,unit:"cm"}),"största blad");
-  grown("height",HEIGHT_CM,cm=>cm<100?{big:cm,unit:"cm"}:{big:dec(cm/100),unit:"m"},"på höjden");
+  grown("height",HEIGHT_CM,heightMark,"på höjden");
   const c=cuttingInfo(p);
   if(c&&c.firstRootsDate)out.push({date:c.firstRootsDate,icon:"root",small:`rötter efter ${plural(c.firstRootDay,"dag","dagar")}`});
   if(c&&c.pottedDate)out.push({date:c.pottedDate,icon:"pot",small:"planterad i jord"});
@@ -33,12 +33,28 @@ function milestonesOf(p){
   for(let n=1,d;(d=yearsLater(from,n))<=end;n++)out.push({date:d,big:n,unit:"år",small:"hemma"});
   return out.sort(latestFirst);
 }
-/* The next round number of leaves or the next day to celebrate, whichever is closest */
+/* When the next round height is reached at the pace of the latest three months: {big, unit, date}. Null when the
+   measurements are too few, too old or do not grow, or when it is more than two years away. */
+const PACE_DAYS=90;
+function heightGoal(p){
+  const pts=metricPoints(p,"height"),last=pts[pts.length-1];
+  if(isGone(p)||pts.length<2||daysBetween(last.date,today())>PACE_DAYS)return null;
+  const recent=pts.find(q=>daysBetween(q.date,last.date)<=PACE_DAYS),first=recent===last?pts[pts.length-2]:recent;
+  const days=daysBetween(first.date,last.date),pace=(last.v-first.v)/days,cm=HEIGHT_CM.find(n=>n>last.v);
+  if(days<14||!(pace>0)||!cm)return null;
+  const date=[plusDays(last.date,Math.ceil((cm-last.v)/pace)),plusDays(today(),1)].sort()[1];
+  return daysBetween(today(),date)>730?null:Object.assign({date},heightMark(cm));
+}
+function heightMark(cm){return cm<100?{big:cm,unit:"cm"}:{big:dec(cm/100),unit:"m"}}
+function aroundText(iso){return daysBetween(today(),iso)<60?`runt ${dm(iso)}`:`i ${MONTHS_LONG[+iso.slice(5,7)-1]} ${iso.slice(0,4)}`}
+/* The next round number of leaves, the next height or the next day to celebrate, whichever is closest */
 function nextMilestone(p){
   if(isGone(p))return null;
   const have=plantPhotos(p).filter(x=>x.newLeaf).length,goal=LEAF_MARKS.find(n=>n>have),f=leafForecast(p),from=homeSince(p);
   const list=[];
   if(goal&&f)list.push({date:plusDays(f.date,(goal-have-1)*f.avg),big:goal,small:"nya blad",left:`${goal-have} kvar`});
+  const tall=heightGoal(p);
+  if(tall)list.push({...tall,small:"på höjden",left:aroundText(tall.date)});
   let day=plusDays(from,100),big=100,unit="",small="dagar hemma";
   for(let n=1;day<=today();n++){day=yearsLater(from,n);big=n;unit="år";small="hemma"}
   list.push({date:day,big,unit,small,left:`om ${plural(daysBetween(today(),day),"dag","dagar")}`});

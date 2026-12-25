@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.25.0 – 2026-12-25
+
+- Photos can belong to a problem. "Fota" on the card of a problem takes a close-up for it, and the card shows them in order with the day of the problem, so that it is clear whether it gets better. `issuePhotos` in `js/22-halsa.js`
+- "Bildpåminnelse" in the menu of a plant sets how often a new photo is asked for: every week, every other week, every month or never, for one plant or all of them. `js/44-paminnelser.js`
+- The height chart and the milestones say when the next round height is reached at the pace of the latest three months. `heightGoal` in `js/31-milstolpar.js`
+
 ## 3.24.0 – 2026-12-25
 
 - "Egna påminnelser": anything that comes back or has to be done once, for one plant or for the whole collection. They are listed under "Planering" and "Skötsel", appear among the other reminders, in "Kommande" and in the calendar, and are part of the backup. "Vrid växten" and "Torka av bladen" are tied to the care log, so doing one does the other. `js/44-paminnelser.js`

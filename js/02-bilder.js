@@ -126,7 +126,7 @@ function exifDay(v,t){
 /* ───────── Adding and editing photos ───────── */
 let selectedMany=[];
 function setPhotoHint(t){$("photoHint").textContent=t}
-function openPhotoDialog(id,isRoot=false){
+function openPhotoDialog(id,isRoot=false,issueId=null){
   activePlantId=id;
   editingPhotoId=null;
   selectedFile=null;
@@ -138,7 +138,8 @@ function openPhotoDialog(id,isRoot=false){
   $("newLeaf").checked=false;
   $("newLeafPending").checked=false;
   $("rootPhoto").checked=!!isRoot;
-  $("closeUp").checked=false;
+  $("closeUp").checked=!!issueId;
+  paintPhotoIssue(plantById(id),issueId);
   $("photoPlantRow").hidden=true;
   $("photoNote").value="";
   $("photoDialogTitle").textContent=isRoot ? "Ny rotbild" : "Ny bild";
@@ -167,6 +168,7 @@ function editPhoto(plantId,photoId){
   $("newLeafPending").checked=!!photo.newLeafPending;
   $("rootPhoto").checked=!!photo.rootPhoto;
   $("closeUp").checked=!!photo.closeUp;
+  paintPhotoIssue(p,photo.issue);
   $("photoNote").value=photo.note||"";
   $("photoPlant").innerHTML=Object.keys(GROUPS).map(g=>`<optgroup label="${GROUPS[g].name}">${plants.filter(x=>groupOf(x)===g).map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join("")}</optgroup>`).join("");
   $("photoPlant").value=plantId;
@@ -275,7 +277,7 @@ async function savePhoto(){
   const label=btn.textContent;
   btn.disabled=true;
   try{
-    const fields={newLeaf:$("newLeaf").checked,newLeafPending:$("newLeafPending").checked,rootPhoto:$("rootPhoto").checked,closeUp:$("closeUp").checked,note:$("photoNote").value.trim()};
+    const fields={newLeaf:$("newLeaf").checked,newLeafPending:$("newLeafPending").checked,rootPhoto:$("rootPhoto").checked,closeUp:$("closeUp").checked,issue:$("photoIssue").value||undefined,note:$("photoNote").value.trim()};
     if(editing){
       const photo=plant.photos.find(x=>x.id===editing);
       if(!photo)return;

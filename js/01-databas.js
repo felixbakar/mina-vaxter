@@ -372,6 +372,7 @@ function normalizePlant(p){
   p.photos.forEach(x=>{
     normalizeEntry(x,p.createdAt);
     coerce(x,["newLeaf","newLeafPending","rootPhoto","closeUp"],v=>!!v);
+    if("issue" in x&&!goodId(x.issue))delete x.issue;
     if("data" in x&&typeof x.data!=="string"&&!(x.data instanceof Blob))delete x.data;
   });
   p.documents.forEach(d=>{
@@ -389,6 +390,7 @@ function normalizePlant(p){
   }
   if("order" in p&&!Number.isFinite(p.order))delete p.order;
   if("remind" in p&&typeof p.remind!=="boolean")delete p.remind;
+  if("remindEvery" in p&&!(Number.isInteger(p.remindEvery)&&p.remindEvery>0&&p.remindEvery<=365))delete p.remindEvery;
   if("updatedAt" in p&&(typeof p.updatedAt!=="string"||isNaN(new Date(p.updatedAt))))delete p.updatedAt;
   const parts={
     cutting:normalizeCutting(p.cutting),

@@ -21,7 +21,7 @@ function agendaItems(){
     if(ci&&!ci.potted&&ci.firstRootDay===null)add(p,snoozed(ci.snooze,plusDays(ci.startDate,rootWindow(ci.medium)[0])),"Titta efter rötter","root");
     if(p.remind!==false){
       const base=lastPhotoDay(p)||p.createdAt;
-      if(base)add(p,plusDays(base,REMIND_DAYS),"Ta ny bild","photo");
+      if(base)add(p,plusDays(base,remindDays(p)),"Ta ny bild","photo");
     }
     activeIssues(p).forEach(i=>{const d=issueInfo(i).due;if(d)add(p,snoozed(i.snooze,d),`Behandla mot ${lowerType(i)}`,"issue")});
     const l=leafForecast(p);
