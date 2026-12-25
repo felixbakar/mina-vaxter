@@ -2,6 +2,15 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.21.0 – 2026-12-25
+
+- The overview is divided into "Planering", "Tillväxt" and "Samlingen". It used to be one page, about seven screens long. The row of shortcuts is no longer needed. `renderStats` in `js/15-oversikt.js`
+- "Att tänka på" under "Skötsel" gives short remarks from the plant's own figures: temperature, humidity and light outside the guidelines for monstera, a late leaf, an old pot, and a problem that remains after several treatments. Each can be hidden for a month. `js/41-rad.js`
+- Places say when they are too dry, cold or warm for monstera.
+- "Antal växter" shows the size of the collection over time. `sizePoints` in `js/15-oversikt.js`
+- Charts of things that are counted have whole numbers on the axis.
+- The stored places of photos in the steady timeline are cleared when a backup is restored, since a photo in the file may have been turned or cropped. `js/11-backup.js`
+
 ## 3.20.0 – 2026-12-25
 
 - A month in the calendar can be shared as a picture, with the photos in the days. `monthImage` in `js/35-kalender.js`

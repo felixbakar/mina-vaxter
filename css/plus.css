@@ -132,7 +132,6 @@ input[type=search]{width:100%;min-height:50px;padding:0 20px;border:1.5px solid 
 #dosePart{margin-top:12px}
 .modal .dose-result{margin:14px 0 0;color:var(--ink);font-weight:700}
 
-.shortcuts{margin-top:18px}
 .sec h2{scroll-margin-top:20px}
 
 /* Messages with an undo button */

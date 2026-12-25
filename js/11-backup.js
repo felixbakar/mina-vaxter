@@ -291,6 +291,7 @@ async function importBackup(file){
     }
     await sweepImages();
     await loadPlants();
+    await forgetAllFits();   /* a photo in the file may have been turned or cropped since */
     await mergeExtras(await readExtras(file));
     /* A complete file is itself a backup, so use its date as the date of the latest backup */
     const prev=getLastBackup();

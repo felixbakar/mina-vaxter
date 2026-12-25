@@ -1,7 +1,7 @@
 /* ───────── Growth: every leaf, next-leaf forecast and charts ───────── */
 const METRICS=[
   {key:"height",label:"Höjd",unit:"cm",grow:true},
-  {key:"leaves",label:"Antal blad",unit:"blad",grow:true},
+  {key:"leaves",label:"Antal blad",unit:"blad",grow:true,whole:true},
   {key:"largestLeaf",label:"Största blad",unit:"cm",grow:true},
   {key:"ppfd",label:"PPFD",unit:"PPFD"},
   {key:"humidity",label:"Luftfuktighet",unit:"%"},
@@ -13,10 +13,11 @@ function metricPoints(p,key){
   (p.documents||[]).forEach(d=>{const v=num(d[key]);if(v!==null&&d.date)m.set(d.date,v)});
   return [...m].map(([date,v])=>({date,v})).sort((a,b)=>a.date.localeCompare(b.date));
 }
-function niceTicks(lo,hi){
+/* Round numbers for the axis. Things that are counted get no decimals. */
+function niceTicks(lo,hi,whole=false){
   if(lo===hi){lo-=1;hi+=1}
   const raw=(hi-lo)/3,mag=Math.pow(10,Math.floor(Math.log10(raw)));
-  const step=[1,2,2.5,5,10].map(x=>x*mag).find(x=>x>=raw)||raw;
+  const step=(whole?[1,2,5,10]:[1,2,2.5,5,10]).map(x=>x*mag).find(x=>x>=raw&&(!whole||x>=1))||raw;
   const a=Math.floor(lo/step)*step,out=[];
   for(let v=a;v<hi+step*0.999&&out.length<7;v+=step)out.push(Math.round(v*1000)/1000);
   return out;
@@ -27,10 +28,11 @@ function chartMarker(top,bottom){
   return `<g class="gc-mark" style="display:none"><line class="gc-cross" y1="${top}" y2="${bottom}"/><circle class="gc-hit" r="6"/></g>`;
 }
 const LEAF_PATH="M0 0C-8-4-7-12 0-17C7-12 8-4 0 0Z";   /* 17 px tall, placed between the axis and the dates */
-function growthChart(mt,pts,{leafDates=[],potDates=[],W=chartWidth()}={}){
+/* steps draws a value that stays the same until it changes, and starts from zero */
+function growthChart(mt,pts,{leafDates=[],potDates=[],W=chartWidth(),steps=false}={}){
   const H=218,L=38,R=16,T=26,B=46;
   const x0=dayNum(pts[0].date),x1=dayNum(pts[pts.length-1].date);
-  const vs=pts.map(q=>q.v),tk=niceTicks(Math.min(...vs),Math.max(...vs));
+  const vs=pts.map(q=>q.v),tk=niceTicks(steps?0:Math.min(...vs),Math.max(...vs),mt.whole);
   const y0=tk[0],y1=tk[tk.length-1];
   const X=n=>L+(n-x0)/Math.max(1,x1-x0)*(W-L-R),Y=v=>T+(y1-v)/(y1-y0)*(H-T-B);
   const P=pts.map(q=>({x:X(dayNum(q.date)),y:Y(q.v),v:q.v,date:q.date}));
@@ -43,8 +45,8 @@ function growthChart(mt,pts,{leafDates=[],potDates=[],W=chartWidth()}={}){
   const many=P.length>14;
   return `<div class="gc"><svg class="gc-read" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mt.label} från ${escapeHtml(formatDate(pts[0].date))} till ${escapeHtml(formatDate(last.date))}: från ${dec(pts[0].v)} till ${dec(last.v)} ${mt.unit}" data-pts="${escapeHtml(JSON.stringify(P.map(q=>[+q.x.toFixed(1),+q.y.toFixed(1),`${dec(q.v)} ${mt.unit}`,shortDate(q.date)])))}">
     <g class="gc-grid">${grid}</g>${pots}
-    <polyline class="gc-line" points="${P.map(q=>q.x.toFixed(1)+","+q.y.toFixed(1)).join(" ")}"/>
-    ${many?"":P.map(q=>`<circle class="gc-dot" cx="${q.x}" cy="${q.y}" r="4"/>`).join("")}
+    <polyline class="gc-line" points="${P.map((q,i)=>(steps&&i?q.x.toFixed(1)+","+P[i-1].y.toFixed(1)+" ":"")+q.x.toFixed(1)+","+q.y.toFixed(1)).join(" ")}"/>
+    ${many||steps?"":P.map(q=>`<circle class="gc-dot" cx="${q.x}" cy="${q.y}" r="4"/>`).join("")}
     ${leaves}
     <text class="gc-x" x="${L}" y="${H-6}">${escapeHtml(shortDate(pts[0].date))}</text>
     <text class="gc-x" x="${W-R}" y="${H-6}" text-anchor="end">${escapeHtml(shortDate(last.date))}</text>

@@ -119,7 +119,7 @@ async function buyWish(id){
     await remove(p.id);
     plants=plants.filter(x=>x.id!==p.id);
     await saveWishes([...wishes,w]);
-    go("stats");
+    ui.part="alla";go("stats");
     toast("Önskan är tillbaka");
   }});
 }

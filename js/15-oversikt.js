@@ -96,13 +96,10 @@ function rootingHtml(){
   const by=new Map();
   list.filter(c=>c.firstRootDay!==null).forEach(c=>{const k=c.medium||"Okänt medium";by.set(k,[...(by.get(k)||[]),c.firstRootDay])});
   const rows=[...by].map(([k,v])=>({k,n:v.length,avg:Math.round(v.reduce((a,b)=>a+b,0)/v.length)})).sort((a,b)=>a.avg-b.avg);
-  const waiting=cuttings.filter(p=>!isGone(p)).map(p=>cuttingInfo(p)).filter(c=>c.firstRootDay===null&&!c.potted).length;
   return `<section class="sec"><div class="sec-head"><h2 class="display">Rotning</h2></div>
     ${rootingRows()}
     ${rows.length?'<p class="sec-sub">Dagar till första rötterna, i snitt per medium</p>':""}
-    <dl class="facts">${rows.map(r=>`<div><dt>${escapeHtml(r.k)}, ${plural(r.n,"stickling","sticklingar")}</dt><dd>${plural(r.avg,"dag","dagar")}</dd></div>`).join("")}
-      <div><dt>Väntar på rötter</dt><dd>${waiting}</dd></div>
-      ${lost?`<div><dt>Klarade sig</dt><dd>${list.length-lost} av ${list.length}</dd></div>`:""}</dl></section>`;
+    ${rows.length||lost?`<dl class="facts">${rows.map(r=>`<div><dt>${escapeHtml(r.k)}, ${plural(r.n,"stickling","sticklingar")}</dt><dd>${plural(r.avg,"dag","dagar")}</dd></div>`).join("")}${lost?`<div><dt>Klarade sig</dt><dd>${list.length-lost} av ${list.length}</dd></div>`:""}</dl>`:""}</section>`;
 }
 function economyHtml(){
   const pool=scope();
@@ -120,25 +117,35 @@ function economyHtml(){
     </dl>
     <p class="rg-note small">Inköpspris fyller du i under Växtkort på varje växt.</p></section>`;
 }
-/* One shortcut per section, built from the headings that were actually rendered */
-function paintShortcuts(root){
-  const heads=[...root.querySelectorAll(".sec h2")];
-  if(heads.length<4)return;
-  const nav=document.createElement("nav");
-  nav.className="filters shortcuts";
-  nav.setAttribute("aria-label","Avsnitt");
-  heads.forEach(h=>{
-    const b=document.createElement("button");
-    b.type="button";b.className="preset";b.textContent=h.textContent;
-    /* Look the heading up again, because a section may have been redrawn since */
-    b.onclick=()=>[...root.querySelectorAll(".sec h2")].find(x=>x.textContent===b.textContent).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
-    nav.append(b);
+/* How many plants there have been at each time, from the first to today */
+function sizePoints(){
+  const change=new Map(),add=(d,n)=>change.set(d,(change.get(d)||0)+n);
+  scope().forEach(p=>{
+    const from=homeSince(p),to=isSold(p)?p.sale.soldDate:p.left?p.left.date:null;
+    if(from>today()||(to&&to<from))return;
+    add(from,1);
+    if(to&&to<=today())add(to,-1);
   });
-  root.querySelector(".leaf-year").after(nav);
+  let n=0;
+  const pts=[...change].sort((a,b)=>a[0].localeCompare(b[0])).map(([date,d])=>({date,v:n+=d}));
+  if(pts.length&&pts[pts.length-1].date<today())pts.push({date:today(),v:n});
+  return pts;
 }
-function renderStats(root){
-  const pool=scope(),mine=pool.filter(p=>!isGone(p));
-  const yearAgo=plusDays(today(),-365);
+const SIZE_CHANGES=4;
+function sizeHtml(){
+  const pts=sizePoints();
+  if(pts.length<SIZE_CHANGES)return "";
+  const now=scope().filter(p=>!isGone(p)).length,most=Math.max(...pts.map(q=>q.v));
+  return `<section class="sec" id="size"><div class="sec-head"><h2 class="display">Antal växter</h2><span class="count">${now} nu</span></div>
+    ${growthChart({label:"Antal växter",unit:"st",whole:true},pts,{steps:true})}${most>now?`<p class="rg-note">Som flest hade du ${most}.</p>`:""}</section>`;
+}
+
+/* The overview is divided into three parts, so that no page is several metres long */
+const PARTS=[["plan","Planering"],["vaxt","Tillväxt"],["alla","Samlingen"]];
+function shownPart(){return PARTS.some(x=>x[0]===ui.part)?ui.part:"plan"}
+function showPart(id){ui.part=id;render()}
+function leafYearHtml(){
+  const mine=scope().filter(p=>!isGone(p)),yearAgo=plusDays(today(),-365);
   let leafYear=0,photos=0;
   const gaps=[];
   mine.forEach(p=>{
@@ -149,23 +156,18 @@ function renderStats(root){
   });
   const facts=[[mine.length,mine.length===1?"växt":"växter"],[photos,photos===1?"bild":"bilder"]];
   if(gaps.length)facts.push([Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length),"dagar mellan blad"]);
+  return `<section class="leaf-year"><h2><strong class="display">${leafYear}</strong> ${leafYear===1?"nytt":"nya"} blad på ett år</h2>
+    ${monthBarsHtml()}
+    <dl class="kpis">${facts.map(k=>`<div><dt>${k[1]}</dt><dd class="display">${k[0]}</dd></div>`).join("")}</dl></section>`;
+}
+function renderStats(root){
+  const part=shownPart(),body={
+    plan:()=>`<div class="cols"><section class="sec"><div class="sec-head"><h2 class="display">Kommande</h2><span class="count">två veckor</span></div>${agendaHtml()}</section>${calendarHtml()}${placesHtml()}</div>`,
+    vaxt:()=>`${leafYearHtml()}<div class="cols">${compareGrowthHtml()}${sameAgeHtml()}${rankingHtml()}${insightsHtml()}${yearReviewHtml()}</div>`,
+    alla:()=>`<div class="cols">${sizeHtml()}${rootingHtml()}${wishesHtml()}${economyHtml()}${formerHtml()}</div>`
+  }[part]();
   root.innerHTML=`${mastHtml("Översikt")}
   ${tabsHtml("stats")}
-  <section class="leaf-year"><h2><strong class="display">${leafYear}</strong> ${leafYear===1?"nytt":"nya"} blad på ett år</h2>
-    ${monthBarsHtml()}
-    <dl class="kpis">${facts.map(k=>`<div><dt>${k[1]}</dt><dd class="display">${k[0]}</dd></div>`).join("")}</dl></section>
-  <div class="cols"><section class="sec"><div class="sec-head"><h2 class="display">Kommande</h2><span class="count">två veckor</span></div>${agendaHtml()}</section>
-  ${calendarHtml()}
-  ${placesHtml()}
-  ${yearReviewHtml()}
-  ${compareGrowthHtml()}
-  ${sameAgeHtml()}
-  ${rankingHtml()}
-  ${insightsHtml()}
-  ${rootingHtml()}
-  ${wishesHtml()}
-  ${economyHtml()}
-  ${formerHtml()}
-  </div>`;
-  paintShortcuts(root);
+  <nav class="parts" role="tablist" aria-label="Delar av översikten">${PARTS.map(([id,label])=>`<button class="display${id===part?" on":""}" role="tab" aria-selected="${id===part}" onclick="showPart('${id}')">${label}</button>`).join("")}</nav>
+  <div class="part" role="tabpanel">${body}</div>`;
 }

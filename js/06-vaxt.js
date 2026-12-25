@@ -210,7 +210,7 @@ function renderPlant(root,p){
   const sick=activeIssues(p).length,tab=plantTab();
   const body={
     tillvaxt:()=>rootGuideHtml(p)+leavesHtml(p)+growthHtml(p)+compareHtml(p,photos)+rootPhotosHtml(p,roots),
-    skotsel:()=>(sick?healthHtml(p):"")+careHtml(p)+potHtml(p)+docsHtml(p)+(sick?"":healthHtml(p)),
+    skotsel:()=>(sick?healthHtml(p):"")+hintsHtml(p)+careHtml(p)+potHtml(p)+docsHtml(p)+(sick?"":healthHtml(p)),
     om:()=>profileHtml(p,photos,roots)
   }[tab]();
   root.innerHTML=`<div class="plant-side">${heroHtml(p,photos,sel)}

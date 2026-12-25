@@ -48,6 +48,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/38-stilla.js` | Keeps the plant in place when the timeline is played or filmed |
 | `js/39-mata.js` | Measures a leaf or the height in a photo, with the pot as the ruler |
 | `js/40-samma-alder.js` | Two plants beside each other at the same age |
+| `js/41-rad.js` | Remarks on climate, light, late leaves, old pots and stubborn problems |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

@@ -11,6 +11,10 @@ async function loadFits(){
   if(!fitStore){const v=await metaGet("fits");fitStore=isObject(v)?v:{}}
   return fitStore;
 }
+async function forgetAllFits(){
+  fitStore={};
+  await metaPut("fits",fitStore);
+}
 /* The entries that still hold: the same photos in the same order from the start */
 function validFits(p){
   const have=fitStore&&fitStore[p.id],photos=mainPhotos(p),list=[];

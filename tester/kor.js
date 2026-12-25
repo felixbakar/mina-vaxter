@@ -71,8 +71,8 @@ test("no name is declared twice, since all scripts share one scope",async()=>{
 });
 test("all views render without errors or horizontal scrolling",async p=>{
   await load(p);await p.evaluate(()=>saveWishes([{id:"w1",name:"Monstera deliciosa Albo Variegata half moon",price:12500,link:"https://example.com/x",note:"En lång anteckning om var den ska stå",group:"monstera"}]));
-  for(const w of [320,390,768,1280])for(const v of ["home","sale","stats","albo1","albo1/skotsel","albo1/om","thai","del","sold","hoya","ros"].map(x=>x.split("/"))){
-    await p.setViewportSize({width:w,height:844});await p.evaluate(t=>{ui.tab=t},v[1]);
+  for(const w of [320,390,768,1280])for(const v of ["home","sale","stats/plan","stats/vaxt","stats/alla","albo1","albo1/skotsel","albo1/om","thai","del","sold","hoya","ros"].map(x=>x.split("/"))){
+    await p.setViewportSize({width:w,height:844});await p.evaluate(t=>{ui.tab=ui.part=t},v[1]);
     await p.evaluate(x=>{const q=plants.find(y=>y.id===x);if(q&&groupOf(q)!==activeGroup)setGroup(groupOf(q));if(!q&&activeGroup!=="monstera")setGroup("monstera");go(x)},v[0]);
     await p.waitForTimeout(40);
     const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
@@ -93,7 +93,7 @@ test("routes and back button",async p=>{
   await p.click(".tab:nth-child(3)");eq(await p.evaluate(()=>location.hash),"#/oversikt");
   await p.evaluate(()=>go("albo1"));await p.goBack();await p.waitForTimeout(100);
   eq(await p.evaluate(()=>view),"stats");
-  await p.goto(URL0+"#/andra/oversikt");await p.reload();await p.waitForSelector(".kpis");
+  await p.goto(URL0+"#/andra/oversikt");await p.reload();await p.waitForSelector(".parts");
   eq(await p.evaluate(()=>[view,activeGroup]),["stats","other"]);
 });
 test("coming back from a plant returns to the same place in the list",async p=>{
@@ -328,10 +328,20 @@ test("treatments from both sides survive a merge",async p=>{
   await p.evaluate(()=>treatIssue("albo1","i1"));await importText(p,f);
   eq(await p.evaluate(()=>plants.find(x=>x.id==="albo1").issues[0].treatments),[iso(-14),iso(-10),iso(0)]);
 });
-test("overview shortcuts scroll to their section",async p=>{
-  await load(p);await p.emulateMedia({reducedMotion:"reduce"});await p.evaluate(()=>go("stats"));
-  await p.click(".shortcuts >> text=Önskelista");await p.waitForTimeout(100);
-  const y=await p.evaluate(()=>document.querySelector("#wishes h2").getBoundingClientRect().top);ok(y>=0&&y<120||await p.evaluate(()=>innerHeight+scrollY>=document.documentElement.scrollHeight-2),"heading at "+y);
+test("the overview has three parts, and the chosen one is kept",async p=>{
+  await load(p);await p.evaluate(()=>go("stats"));const heads=()=>p.$$eval("#app .part h2",e=>e.map(x=>x.innerText.trim().replace(/\s+/g," ")));
+  ok((await heads()).includes("Kalender"),"planning first");eq(await p.$$eval(".parts button",e=>e.map(x=>[x.textContent,x.getAttribute("aria-selected")])),[["Planering","true"],["Tillväxt","false"],["Samlingen","false"]]);
+  await p.click(".parts >> text=Tillväxt");ok(/^\d+ nya blad på ett år$/.test((await heads())[0]),await heads());
+  await p.evaluate(()=>go("albo1"));await p.goBack();await p.waitForFunction(()=>view==="stats");ok(/nya blad/.test((await heads())[0]),"kept after a visit to a plant");
+  await p.click(".parts >> text=Samlingen");ok((await heads()).includes("Önskelista"));await shot(p,"samlingen");
+  await p.evaluate(()=>{ui.part="nej";render()});ok((await heads()).includes("Kommande"),"unknown part");
+});
+test("the number of plants over time follows purchases, cuttings, sales and losses",async p=>{
+  const s=seed(),mk=(id,x)=>({id,name:id,group:"monstera",createdAt:iso(-100),photos:[],documents:[],...x});
+  s.plants=[mk("a",{info:{kopt:iso(-300)}}),mk("b",{}),mk("c",{cutting:{startDate:iso(-50),medium:"Vatten",logs:[]}}),mk("d",{sale:{sold:true,forSale:false,soldDate:iso(-20),soldPrice:100}}),mk("e",{left:{date:iso(-10),reason:"dead"}}),mk("f",{group:"other"})];
+  await load(p,s);await p.evaluate(()=>{ui.part="alla";go("stats")});
+  eq(await p.evaluate(()=>sizePoints().map(q=>[daysBetween(q.date,today()),q.v])),[[300,1],[100,4],[50,5],[20,4],[10,3],[0,3]]);
+  ok(/Som flest hade du 5\./.test(await text(p,"#size"))&&/3 nu/.test(await text(p,"#size")),await text(p,"#size"));eq(await p.$$eval("#size .gc-grid text",e=>e.every(x=>/^\d+$/.test(x.textContent))),true,"whole numbers");
 });
 /* ── Fertilizer mix and wish list ── */
 test("fertilizer mix is calculated, remembered and shown in the reminder",async p=>{
@@ -365,6 +375,24 @@ test("repotting: soil is calculated, pot and mix are saved, and everything can b
   await p.fill("#repotNew","12");await p.click("#repotSave");await p.waitForFunction(()=>!$("repotDialog").open);eq((await state()).slice(3),[[["12",""]],0]);
   await p.click("#toast button");await p.waitForFunction(()=>/ångrad/.test($("toast").textContent));eq(await p.evaluate(()=>[currentPlant().info?.kruka||"",currentPlant().documents.filter(x=>x.repotted).map(x=>x.pot||"")]),["",[""]]);
 });
+test("remarks are built from the figures of the plant and can be hidden",async p=>{
+  const s=seed(),a=s.plants.find(x=>x.id==="albo1"),img=a.photos[0].data;
+  a.info={lampa:"8"};a.repot=undefined;a.issues=[{id:"seg",type:"Trips",since:iso(-50),every:7,treatments:[iso(-40),iso(-30),iso(-20)],solved:null}];
+  a.photos=[-150,-120,-90].map((d,i)=>({id:"r"+i,date:iso(d),data:img,newLeaf:true}));
+  a.documents=[{id:"d1",date:iso(-900),repotted:true},{id:"d2",date:iso(-10),humidity:"38",temperature:"14,5",ppfd:"60"}];
+  await load(p,s);const kinds=id=>p.evaluate(id=>hintsOf(plantById(id)).map(x=>x.kind),id||"albo1");
+  eq(await kinds(),["cold","dry","dark","late","pot","issue-seg"]);
+  const t=await p.evaluate(()=>hintsOf(plantById("albo1")).map(x=>x.title));eq([t[0],t[1],t[3],t[4],t[5]],["14,5 °C är svalt","38 % luftfuktighet är torrt","Nästa blad är 60 dagar sent","Samma kruka i 2 år","Trips finns kvar efter 3 behandlingar"]);ok(/^1,7 mol/.test(t[2]),t[2]);
+  await p.evaluate(()=>{ui.tab="skotsel";go("albo1")});eq(await p.locator(".hints li").count(),3);if(SHOTS)await p.locator("#hints").screenshot({path:path.join(SHOTS,"rad.png")});
+  await p.locator(".hints button").first().click();await p.waitForFunction(()=>/Dolt/.test($("toast").textContent));eq((await kinds())[0],"dry");
+  await p.evaluate(async()=>{await saveChain;await loadPlants();render()});eq((await kinds())[0],"dry","still hidden after a reload");
+  await p.evaluate(async()=>{const x=plantById("albo1");x.hints.cold=plusDays(today(),-31);await put(x)});eq((await kinds())[0],"cold","shown again after a month");
+  /* Old readings say nothing about now, good ones are not mentioned, and other plants have no values for monstera */
+  await p.evaluate(async()=>{const x=plantById("albo1");delete x.hints;x.issues=[];x.repot={every:12,since:today()};x.photos=x.photos.slice(0,1);x.documents[1].date=plusDays(today(),-60);await put(x)});eq(await kinds(),[]);
+  await p.evaluate(async()=>{const x=plantById("albo1");x.documents[1]={id:"d2",date:today(),humidity:"65",temperature:"22",ppfd:"300"};await put(x)});eq(await kinds(),[]);
+  await p.evaluate(async()=>{const x=plantById("hoya");x.documents=[{id:"h9",date:today(),humidity:"20",temperature:"5"}];await put(x)});eq(await kinds("hoya"),[]);
+  eq(await p.evaluate(()=>[1,2,3,11,12,21,22,30,43,111].map(ordinalEnd).join("")),"aaeeeaaeee");
+});
 test("repotting reminder: shown, snoozed, planned and answered",async p=>{
   const s=seed();s.plants.find(x=>x.id==="albo1").repot={every:12,since:iso(-500)};s.plants.find(x=>x.id==="albo1").documents=[{id:"om1",date:iso(-400),repotted:true}];
   s.plants.find(x=>x.id==="del").repot={every:12,since:iso(-360)};s.plants.find(x=>x.id==="del").documents=[];
@@ -375,7 +403,7 @@ test("repotting reminder: shown, snoozed, planned and answered",async p=>{
   await p.locator(".due-row.repot .due-btn").first().click();await p.fill("#repotNew","21");await p.click("#repotSave");await p.waitForFunction(()=>!document.querySelector(".due-row.repot"));
 });
 test("wish list: add, edit, buy and undo",async p=>{
-  await load(p);await p.evaluate(()=>go("stats"));
+  await load(p);await p.evaluate(()=>{ui.part="alla";go("stats")});
   const add=async(n,pr,l)=>{await p.click("text=Lägg till önskan");await p.fill("#wish_name",n);await p.fill("#wish_price",pr);await p.fill("#wish_link",l);await p.click("#wishSave");await p.waitForFunction(()=>!$("wishDialog").open)};
   await add("Ormbunke <b>","79","ormbunker.se/x?a=1&b=2");await add("Alocasia","","javascript:alert(1)").catch(()=>{});
   await p.evaluate(()=>$("wishDialog").close());
@@ -438,13 +466,13 @@ test("upcoming leaf disappears once the new leaf is recorded",async p=>{
 });
 /* ── Overview ── */
 test("overview figures are correct",async p=>{
-  await load(p);await p.evaluate(()=>go("stats"));
+  await load(p);await p.evaluate(()=>{ui.part="vaxt";go("stats")});
   eq(await p.$$eval(".kpis dd",e=>e.slice(0,2).map(x=>x.textContent)),["3","11"]);
   eq(await p.evaluate(()=>[document.querySelector(".leaf-year strong").textContent,document.querySelectorAll(".mbars i").length,document.querySelectorAll(".mbars .bar").length]),["6",6,0],"one leaf per new leaf");
   eq(await p.evaluate(()=>leafMonths().reduce((a,b)=>a+b.n,0)),6);
-  const a=await text(p,".agenda");
+  await p.evaluate(()=>showPart("plan"));const a=await text(p,".agenda");
   for(const t of ["Idag","Titta efter rötter","Ta ny bild","Nytt blad väntas"])ok(a.includes(t),t+" missing");
-  ok((await text(p,"#app")).includes("280"),"economy");
+  await p.evaluate(()=>showPart("alla"));ok((await text(p,"#app")).includes("280"),"economy");
 });
 /* Two locations and height readings on three plants */
 const placed=()=>{
@@ -464,7 +492,7 @@ test("leaf gaps are compared by place, season, light and feeding",async p=>{
   await load(p,s);const g=k=>p.evaluate(k=>leafGroups(leafGaps(),k).map(x=>[x.name,x.avg,x.n]),k);
   eq(await g("place"),[["Växtskåpet",20,3],["Hyllan",50,2]]);eq(await g("season"),[["Sommar",20,3],["Vinter",50,2]]);
   eq(await g("light"),[["Över 400 PPFD",20,3],["Under 100 PPFD",50,2]]);eq(await g("feed"),[],"one group is nothing to compare");
-  await p.evaluate(()=>go("stats"));eq(await p.$$eval("#insights .preset",e=>e.map(x=>x.textContent)).then(x=>x.slice(0,1)),["Plats"]);
+  await p.evaluate(()=>{ui.part="vaxt";go("stats")});eq(await p.$$eval("#insights .preset",e=>e.map(x=>x.textContent)).then(x=>x.slice(0,1)),["Plats"]);
   await p.click("#insights >> text=Ljus");ok(/Över 400 PPFD\s*20 dagar/.test(await text(p,"#insights")),await text(p,"#insights"));ok(/osäkra än/.test(await text(p,"#insights")));
   if(SHOTS)await p.locator("#insights").screenshot({path:path.join(SHOTS,"insikter.png")});
 });
@@ -490,12 +518,6 @@ test("readings stay with the place and are drawn as a curve",async p=>{
   eq(await p.evaluate(()=>[placePoints("Växtskåpet","humidity").pop().v,placePoints("Hallen","humidity").some(x=>x.v===60)]),[60,false]);
   await p.click(".place >> text=Dölj");eq(await p.$$eval(".place-chart",e=>e.length),0);
 });
-test("overview shortcuts still work after a section has been redrawn",async p=>{
-  const s=seed();s.plants[2].documents=[{id:"z1",date:iso(-60),height:"20"},{id:"z2",date:iso(-10),height:"30"}];
-  await load(p,s);await p.evaluate(()=>go("stats"));await p.evaluate(()=>{repaintCompare();window.scrollTo(0,0)});
-  await p.click(".shortcuts >> text=Jämför tillväxt");
-  await p.waitForFunction(()=>{const y=document.querySelector("#compareGrowth h2").getBoundingClientRect().top;return y>=-5&&y<300});
-});
 test("a photo can be shared from the viewer",async p=>{
   await load(p);await p.evaluate(()=>{navigator.canShare=undefined;go("albo1");openPhotoById("albo1","a3")});await shot(p,"bildvisare");
   const [d]=await Promise.all([p.waitForEvent("download"),p.click(".lb-share")]);ok(/^Albo[ _]1-/.test(d.suggestedFilename())&&d.suggestedFilename().includes(iso(-128)),d.suggestedFilename());
@@ -519,7 +541,7 @@ test("several plants can be moved to a new place without logging care",async p=>
 });
 test("growth comparison: selection, colours and readout",async p=>{
   const s=placed();for(let i=0;i<3;i++)s.plants.push({id:"g"+i,name:"G"+i,createdAt:iso(-50),group:"monstera",photos:[],documents:[{id:"g"+i+"a",date:iso(-40),height:"5"},{id:"g"+i+"b",date:iso(-5),height:String(9+i)}]});
-  await load(p,s);await p.evaluate(()=>go("stats"));
+  await load(p,s);await p.evaluate(()=>{ui.part="vaxt";go("stats")});
   eq(await p.$$eval("#compareGrowth .gc-line",e=>e.length),4);
   const color=()=>p.evaluate(()=>[...document.querySelectorAll(".cmp-key.on")].map(b=>[b.querySelector("span").textContent,b.querySelector("i").style.background]));
   const before=await color();
@@ -576,7 +598,7 @@ test("a month is shared as a picture with the photos of its days",async p=>{
 });
 test("two plants are compared at the same age",async p=>{
   const s=seed(),img=s.plants.find(x=>x.id==="albo1").photos[0].data,mk=(id,start,days,cut)=>({id,name:id,group:"monstera",createdAt:iso(start),documents:[],photos:days.map((d,i)=>({id:id+i,date:iso(start+d),data:img,newLeaf:i>0})),...(cut?{cutting:{startDate:iso(start-10),medium:"Vatten",logs:[]}}:{})});
-  s.plants=[mk("A",-100,[0,20,40,90]),mk("B",-60,[0,30,50],true),mk("C",-9,[0])];await load(p,s);await p.evaluate(()=>go("stats"));
+  s.plants=[mk("A",-100,[0,20,40,90]),mk("B",-60,[0,30,50],true),mk("C",-9,[0])];await load(p,s);await p.evaluate(()=>{ui.part="vaxt";go("stats")});
   /* B is counted from the day the cutting was made. A plant with a single photo cannot be chosen. */
   const now=()=>p.evaluate(()=>["A","B"].map(k=>[$(`age${k}Img`).dataset.pid,$(`age${k}Day`).textContent,$(`age${k}Text`).textContent]));
   eq(await p.evaluate(()=>[+document.querySelector(".age-range").max,[...document.querySelectorAll(".ages select")][0].options.length]),[60,2]);
@@ -642,11 +664,11 @@ test("bulk logging and moving can be undone",async p=>{
 });
 test("large collections get short lists in the overview",async p=>{
   const s=seed();for(let i=0;i<20;i++)s.plants.push({id:"m"+i,name:"M"+i,createdAt:iso(-90),group:"monstera",photos:[-80,-50,-20].map((d,k)=>({id:`m${i}f${k}`,date:iso(d),newLeaf:true})),documents:[-40,-5].map((d,k)=>({id:`m${i}d${k}`,date:iso(d),height:String(10+k)}))});
-  await load(p,s);await p.evaluate(()=>go("stats"));
+  await load(p,s);await p.evaluate(()=>{ui.part="vaxt";go("stats")});
   eq(await p.evaluate(()=>[document.querySelectorAll(".cmp-key").length,document.querySelectorAll(".rank .prow").length]),[8,8]);
-  ok((await text(p,".ag-day li.many summary")).includes("22 växter"),await text(p,".ag-day li.many summary"));
+  await p.evaluate(()=>showPart("plan"));ok((await text(p,".ag-day li.many summary")).includes("22 växter"),await text(p,".ag-day li.many summary"));
   await p.click(".ag-day li.many summary");ok(await p.isVisible(".ag-day li.many p .lnk"),"list did not open");
-  await p.click("text=Visa alla 22");eq(await p.evaluate(()=>document.querySelectorAll(".rank .prow").length),22);
+  await p.evaluate(()=>showPart("vaxt"));await p.click("text=Visa alla 22");eq(await p.evaluate(()=>document.querySelectorAll(".rank .prow").length),22);
   await shot(p,"stor");
 });
 /* ── Cuttings and ads ── */
@@ -676,13 +698,13 @@ test("cuttings in water are reminded of new water until they are potted",async p
   const id=kids[0][0];await p.evaluate(id=>{go(id);openCuttingDialog(id)},id);eq(await p.inputValue("#cutChange"),"7");await p.selectOption("#cutChange","4");await p.click("#cutSave");await p.waitForFunction(()=>!$("cuttingDialog").open);
   eq(await p.evaluate(async id=>{await saveChain;await loadPlants();const c=plants.find(x=>x.id===id).cutting;return [c.change.every,c.change.since===plusDays(today(),-8)]},id),[4,true]);
   await p.evaluate(id=>openCuttingDialog(id),id);await p.fill("#cutPotted",iso(0));await p.click("#cutSave");await p.waitForFunction(()=>!$("cuttingDialog").open);eq(await p.evaluate(id=>changeInfo(plants.find(x=>x.id===id)),id),null);
-  await p.evaluate(()=>go("stats"));ok(/Dag 0 i vatten/.test(await p.evaluate(()=>[...document.querySelectorAll(".root-row")].map(x=>x.innerText).join())),"rooting right now");
+  await p.evaluate(()=>{ui.part="alla";go("stats")});ok(/Dag 0 i vatten/.test(await p.evaluate(()=>[...document.querySelectorAll(".root-row")].map(x=>x.innerText).join())),"rooting right now");
 });
 test("overview shows rooting time per medium",async p=>{
   const s=seed();
   s.plants.push({id:"c1",name:"C1",createdAt:iso(-40),group:"monstera",photos:[],cutting:{startDate:iso(-40),medium:"Vatten",firstRoots:iso(-20),logs:[]}},
     {id:"c2",name:"C2",createdAt:iso(-40),group:"monstera",photos:[],cutting:{startDate:iso(-40),medium:"Vatten",firstRoots:null,logs:[{id:"l",date:iso(-10),roots:2}]}});
-  await load(p,s);await p.evaluate(()=>go("stats"));
+  await load(p,s);await p.evaluate(()=>{ui.part="alla";go("stats")});
   const t=await text(p,"#app");ok(/Vatten, 2 sticklingar\s+25 dagar/.test(t),t.slice(t.indexOf("Rotning"),t.indexOf("Rotning")+200));
 });
 test("share an ad",async p=>{
@@ -860,7 +882,7 @@ test("random corrupt values never reach the screen",async p=>{
     await p.evaluate(async ps=>{await withTx(STORE,"readwrite",t=>{t.objectStore(STORE).clear();ps.forEach(x=>t.objectStore(STORE).put(x))});await loadPlants()},batch);
     const bad=await p.evaluate(async()=>{
       const out=[],look=w=>{const m=$("app").innerText.match(/.{0,30}(NaN|undefined|Infinity|\[object).{0,30}/i);if(m)out.push(w+": "+m[0])};
-      for(const g of ["monstera","other"]){activeGroup=g;for(const v of ["home","sale","stats"]){view=v;render();look(v)}}
+      for(const g of ["monstera","other"]){activeGroup=g;for(const v of ["home","sale"]){view=v;render();look(v)}view="stats";for(const [t] of PARTS){ui.part=t;render();look("overview "+t)}}
       for(const q of plants){activeGroup=groupOf(q);view=q.id;for(const [t] of PLANT_TABS){ui.tab=t;render();look("plant "+t)}[openInfoDialog,openCuttingDialog,openSaleDialog,openDocumentationDialog,openSplitDialog,openRepotDialog,openLeftDialog,openGallery,openQuickDialog,adText.bind(null,q)].forEach(f=>{
         f(q.id);
         document.querySelectorAll("dialog[open]").forEach(d=>{
@@ -880,8 +902,8 @@ test("long words wrap instead of widening the page",async p=>{
   const s=seed(),L="x".repeat(200);
   for(const q of s.plants){q.name=L.slice(0,60);q.info={sort:L.slice(0,60),plats:L.slice(0,40),jord:L.slice(0,80),not:L};for(const x of [...q.photos,...q.documents])x.note=L;if(q.sale)q.sale.note=L}
   await load(p,s);await p.setViewportSize({width:320,height:800});
-  for(const v of ["home","sale","stats","albo1","thai","del","sold"]){
-    await p.evaluate(v=>{go(v);document.querySelectorAll("#app details").forEach(d=>d.open=true)},v);
+  for(const v of ["home","sale","stats/plan","stats/vaxt","stats/alla","albo1","thai","del","sold"]){
+    await p.evaluate(v=>{ui.part=v.split("/")[1];go(v.split("/")[0]);document.querySelectorAll("#app details").forEach(d=>d.open=true)},v);
     eq(await p.evaluate(()=>document.documentElement.scrollWidth),320,v);
   }
 });
@@ -926,7 +948,7 @@ test("logging care does not rewrite images",async p=>{
 });
 test("the overview does not write out notes it never shows",async p=>{
   await load(p);
-  const n=await p.evaluate(()=>{let n=0;const real=docReadings;docReadings=d=>{n++;return real(d)};go("stats");const overview=n;ui.tab="om";go("albo1");docReadings=real;return [overview,n>0,/\d\scm/.test(document.querySelector(".events").innerText)]});
+  const n=await p.evaluate(()=>{let n=0;const real=docReadings;docReadings=d=>{n++;return real(d)};PARTS.forEach(x=>{ui.part=x[0];go("stats");render()});const overview=n;ui.tab="om";go("albo1");docReadings=real;return [overview,n>0,/\d\scm/.test(document.querySelector(".events").innerText)]});
   eq(n,[0,true,true]);
 });
 test("a new day is shown without a reload",async p=>{
@@ -1335,7 +1357,7 @@ test("all buttons and fields have accessible names",async p=>{
     return bad;
   });
   await p.evaluate(async()=>{const a=plants.find(x=>x.id==="albo1");a.issues=[normalizeIssue({type:"Trips",every:7},today())];await put(a)});
-  for(const v of ["home","sale","stats","albo1","thai"]){await p.evaluate(v=>go(v),v);eq(await check(),[],v)}
+  for(const v of ["home","sale","stats/plan","stats/vaxt","stats/alla","albo1","thai"]){await p.evaluate(v=>{ui.part=v.split("/")[1];go(v.split("/")[0])},v);eq(await check(),[],v)}
   await p.evaluate(()=>{setGroup("other");go("hoya")});eq(await check(),[],"hoya");
 });
 test("theme is remembered, applied before first paint and can follow the system",async p=>{
@@ -1371,7 +1393,7 @@ test("a plant that died leaves the collection and the reminders but keeps its hi
   await p.fill("#leftDate",iso(-2));await p.fill("#leftNote","Rotröta");await p.click("#leftSave");await p.waitForFunction(()=>view==="home"&&!$("leftDialog").open);
   eq([await p.locator(".tile").count(),await p.evaluate(()=>document.querySelector(".due").textContent.includes("Deliciosa"))],[before-1,false]);
   eq(await p.evaluate(()=>{const x=plants.find(q=>q.id==="del");return [feedInfo(x),reminderInfo(x),leafForecast(x),agendaItems().some(i=>i.p===x),isForSale(x),x.photos.length]}),[null,null,null,false,false,photos]);
-  await p.evaluate(()=>go("stats"));ok(/Deliciosa\s*Dog .+, efter \d+ dagar\. Rotröta/.test(await text(p,"#former")),await text(p,"#former"));
+  await p.evaluate(()=>{ui.part="alla";go("stats")});ok(/Deliciosa\s*Dog .+, efter \d+ dagar\. Rotröta/.test(await text(p,"#former")),await text(p,"#former"));
   await p.evaluate(async()=>{await saveChain;await loadPlants();go("del")});ok((await text(p,".head-sale")).startsWith("Dog"),"kept after a reload");
   await p.click(".head-sale >> text=Ångra");await p.evaluate(()=>go("home"));eq(await p.locator(".tile").count(),before);
   /* Undo right away also brings back a sale */
@@ -1388,8 +1410,8 @@ test("the mark for a problem has the warning colour in both themes",async p=>{
 });
 test("text meets a 4.5:1 contrast in both themes",async p=>{
   const s=seed();s.plants[0].issues=[{id:"i1",type:"Trips",since:iso(-9),every:7,treatments:[],solved:null}];await load(p,s);
-  for(const t of ["light","dark"])for(const v of ["home","stats","albo1","albo1/skotsel","albo1/om","thai","sale","hoya"]){
-    await p.evaluate(([t,v])=>{setTheme(t);setGroup(v==="hoya"?"other":"monstera");ui.tab=v.split("/")[1];go(v.split("/")[0])},[t,v]);await p.waitForTimeout(350);
+  for(const t of ["light","dark"])for(const v of ["home","stats/plan","stats/vaxt","stats/alla","albo1","albo1/skotsel","albo1/om","thai","sale","hoya"]){
+    await p.evaluate(([t,v])=>{setTheme(t);setGroup(v==="hoya"?"other":"monstera");ui.tab=ui.part=v.split("/")[1];go(v.split("/")[0])},[t,v]);await p.waitForTimeout(350);
     if(v==="home")eq(await p.$eval("select.sort",e=>getComputedStyle(e).color),"rgba(0, 0, 0, 0)",t+": the sort button must only show its icon");
     eq(await p.evaluate(()=>{
       const parse=c=>{const m=c.match(/[\d.]+/g).map(Number);return [m[0],m[1],m[2],m[3]===undefined?1:m[3]]};

@@ -58,7 +58,7 @@ function calendarHtml(){
       <strong>${cap(MONTHS_LONG[m-1])} ${y}</strong>
       <button aria-label="Nästa månad"${month>=monthOf(last)?" disabled":""} onclick="showMonth('${monthOf(month+"-01",1)}')">${ic("next")}</button></div></div>
     <div class="cal">${WEEKDAYS.slice(1).concat(WEEKDAYS[0]).map(w=>`<span class="cal-wd">${w}</span>`).join("")}${"<div></div>".repeat(empty)}${cells}</div>
-    ${used.length?`<div class="rg-legend cal-key">${used.map(k=>`<span><i class="${k}"></i>${CAL_NAMES[k]}</span>`).join("")}</div>`:""}
+    ${used.some(k=>k!=="other")?`<div class="rg-legend cal-key">${used.map(k=>`<span><i class="${k}"></i>${CAL_NAMES[k]}</span>`).join("")}</div>`:""}
     ${day?`<h3 class="cal-day">${dayLabel(dayNum(day))}</h3><ul class="cal-list">${rows}</ul>`:`<p class="muted">Inget hände den här månaden.</p>`}
     ${busy.length?`<button class="compare-btn wide" onclick="shareMonth(this,'${month}')">${ic("share")}Dela månaden som bild</button>`:""}</section>`;
 }
