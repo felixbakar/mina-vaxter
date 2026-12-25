@@ -11,6 +11,7 @@ function lightboxCaption(){
   $("lightboxDate").textContent=formatDate(x.date);
   const parts=[`${lightboxRoot?"Rotbild":"Bild"} ${i+1} av ${arr.length}`];
   if(i>0)parts.push(`dag ${daysBetween(arr[0].date,x.date)}`);
+  if(x.closeUp)parts.push("närbild");
   $("lightboxNote").textContent=parts.join(", ")+(x.note?`. ${x.note}`:"");
   $("lightbox").querySelector(".prev").hidden=i===0;
   $("lightbox").querySelector(".next").hidden=i===arr.length-1;

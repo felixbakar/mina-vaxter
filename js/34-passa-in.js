@@ -9,8 +9,8 @@ const FIT_START={z:1,r:0,x:0,y:0},FIT_ZOOM=[.6,4];
 /* The photo to compare with: the closest one before the date, otherwise the first one after it */
 function photoBefore(date){
   const plant=plantById(activePlantId);
-  if(!plant)return null;
-  const list=plant.photos.filter(x=>!!x.rootPhoto===$("rootPhoto").checked&&x.id!==editingPhotoId).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!plant||$("closeUp").checked)return null;   /* a close-up has nothing to do with the one before */
+  const list=plant.photos.filter(x=>!!x.rootPhoto===$("rootPhoto").checked&&!x.closeUp&&x.id!==editingPhotoId).sort((a,b)=>a.date.localeCompare(b.date));
   return list.filter(x=>x.date<=date).pop()||list[0]||null;
 }
 /* Photos and canvases name their size differently */

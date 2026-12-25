@@ -9,7 +9,7 @@ function ageCandidates(){return scope().map(p=>({p,n:mainPhotos(p).length})).fil
 function atAge(p,day){
   const start=dayNum(ageStart(p)),ph=mainPhotos(p),age=x=>dayNum(x.date)-start;
   const x=ph.reduce((a,b)=>Math.abs(age(b)-day)<Math.abs(age(a)-day)?b:a);
-  return {photo:x,day:Math.max(0,age(x)),leaves:ph.filter(q=>q.newLeaf&&q.date<=x.date).length};
+  return {photo:x,day:Math.max(0,age(x)),leaves:plantPhotos(p).filter(q=>q.newLeaf&&q.date<=x.date).length};
 }
 function agePair(list){
   const pick=(id,not)=>list.find(p=>p.id===id&&p!==not)||list.find(p=>p!==not),a=pick(ui.ageA,null);

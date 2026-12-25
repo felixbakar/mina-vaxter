@@ -52,7 +52,7 @@ function hintsHtml(p){
   const list=hintsOf(p).slice(0,HINTS_SHOWN);
   if(!list.length)return "";
   return `<section class="sec" id="hints"><div class="sec-head"><h2 class="display">Att tänka på</h2></div>
-    <ul class="hints">${list.map(x=>`<li><i>${ic(x.icon)}</i><div><b>${escapeHtml(x.title)}</b><p>${escapeHtml(x.text)}</p></div><button aria-label="Dölj: ${escapeHtml(x.title)}" onclick="hideHint('${p.id}','${x.kind}')">${ic("close")}</button></li>`).join("")}</ul></section>`;
+    <ul class="hints">${list.map(x=>`<li><i>${ic(x.icon)}</i><div><b>${escapeHtml(x.title)}</b><p>${escapeHtml(x.text)}</p></div><button class="icon-btn" aria-label="Dölj: ${escapeHtml(x.title)}" onclick="hideHint('${p.id}','${x.kind}')">${ic("close")}</button></li>`).join("")}</ul></section>`;
 }
 async function hideHint(id,kind){
   const p=plantById(id);

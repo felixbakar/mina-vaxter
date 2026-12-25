@@ -138,6 +138,7 @@ function openPhotoDialog(id,isRoot=false){
   $("newLeaf").checked=false;
   $("newLeafPending").checked=false;
   $("rootPhoto").checked=!!isRoot;
+  $("closeUp").checked=false;
   $("photoPlantRow").hidden=true;
   $("photoNote").value="";
   $("photoDialogTitle").textContent=isRoot ? "Ny rotbild" : "Ny bild";
@@ -165,6 +166,7 @@ function editPhoto(plantId,photoId){
   $("newLeaf").checked=!!photo.newLeaf;
   $("newLeafPending").checked=!!photo.newLeafPending;
   $("rootPhoto").checked=!!photo.rootPhoto;
+  $("closeUp").checked=!!photo.closeUp;
   $("photoNote").value=photo.note||"";
   $("photoPlant").innerHTML=Object.keys(GROUPS).map(g=>`<optgroup label="${GROUPS[g].name}">${plants.filter(x=>groupOf(x)===g).map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join("")}</optgroup>`).join("");
   $("photoPlant").value=plantId;
@@ -273,7 +275,7 @@ async function savePhoto(){
   const label=btn.textContent;
   btn.disabled=true;
   try{
-    const fields={newLeaf:$("newLeaf").checked,newLeafPending:$("newLeafPending").checked,rootPhoto:$("rootPhoto").checked,note:$("photoNote").value.trim()};
+    const fields={newLeaf:$("newLeaf").checked,newLeafPending:$("newLeafPending").checked,rootPhoto:$("rootPhoto").checked,closeUp:$("closeUp").checked,note:$("photoNote").value.trim()};
     if(editing){
       const photo=plant.photos.find(x=>x.id===editing);
       if(!photo)return;
@@ -305,7 +307,7 @@ async function savePhoto(){
 }
 /* A new leaf is what the app is about, so it gets a message of its own */
 function leafToast(p){
-  const n=mainPhotos(p).filter(x=>x.newLeaf).length;
+  const n=plantPhotos(p).filter(x=>x.newLeaf).length;
   if(n)toast(n===1?`Första nya bladet på ${p.name}`:`Nytt blad! Nummer ${n} på ${p.name}`,null,groupOf(p)==="other"?sproutmark():leafmark());
   return !!n;
 }

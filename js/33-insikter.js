@@ -26,7 +26,7 @@ const LEAF_FACTORS={
 };
 function leafGaps(){
   return scope().flatMap(p=>{
-    const dates=mainPhotos(p).filter(x=>x.newLeaf).map(x=>x.date);
+    const dates=plantPhotos(p).filter(x=>x.newLeaf).map(x=>x.date);
     return dates.slice(1).map((to,i)=>({p,from:dates[i],to,days:daysBetween(dates[i],to)})).filter(g=>g.days>0);
   });
 }

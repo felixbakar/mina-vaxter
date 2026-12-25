@@ -11,7 +11,7 @@ function eventsOf(p){
   const ev=[];
   (p.photos||[]).forEach(x=>{
     ev.push({date:x.date,k:x.rootPhoto?"root":x.newLeaf?"leaf":x.newLeafPending?"pending":"",icon:"camera",photo:x.id,
-      type:x.rootPhoto?"Rotbild":x.newLeaf?"Nytt blad":x.newLeafPending?"Nytt blad på väg":"Ny bild",note:x.note||""});
+      type:x.rootPhoto?"Rotbild":x.newLeaf?"Nytt blad":x.newLeafPending?"Nytt blad på väg":x.closeUp?"Närbild":"Ny bild",note:x.note||""});
   });
   (p.documents||[]).forEach(x=>{
     /* The note is written out only when it is shown. The overview goes through every event of every plant and never needs it. */
@@ -180,13 +180,13 @@ function docsHtml(p){
 }
 function profileHtml(p,photos,roots){
   const since=p.createdAt?formatDate(p.createdAt):(photos[0]?formatDate(photos[0].date):"idag");
-  const n=photos.length,leafCount=photos.filter(x=>x.newLeaf).length;
+  const n=photos.length,all=plantPhotos(p),leafCount=all.filter(x=>x.newLeaf).length;
   return `<section class="sec" id="profile">
     <div class="sec-head"><h2 class="display">Växtkort</h2></div>
-    ${infoHtml(p)}
+    ${infoHtml(p)}${careCardButton(p)}
     <dl class="facts stats">
       <div><dt>I appen sedan</dt><dd>${escapeHtml(since)}</dd></div>
-      <div><dt>Bilder</dt><dd>${photos.length}</dd></div>
+      <div><dt>Bilder</dt><dd>${all.length}</dd></div>
       <div><dt>Nya blad</dt><dd>${leafCount}</dd></div>
       ${n>1?`<div><dt>Dagar mellan första och senaste bilden</dt><dd>${daysBetween(photos[0].date,photos[n-1].date)}</dd></div>`:""}
       ${roots.length?`<div><dt>Rotbilder</dt><dd>${roots.length}</dd></div>`:""}
@@ -198,18 +198,18 @@ function profileHtml(p,photos,roots){
   </section>`;
 }
 /* The first line below the photo: how much there is of what */
-function countsText(p,photos){
-  const leaves=photos.filter(x=>x.newLeaf).length;
+function countsText(p){
+  const leaves=plantPhotos(p).filter(x=>x.newLeaf).length;
   return [p.photos.length?`<button class="lnk" onclick="openGallery('${p.id}')">${p.photos.length===1?"1 bild":`Alla ${p.photos.length} bilder`}</button>`:"",
     leaves?plural(leaves,"nytt blad","nya blad"):"",activePending(p)?"blad på väg":""].filter(Boolean).join(", ");
 }
 /* Watering has its own card on the page, and the photo is already there */
 const PLANT_DUE=["change","root","feed","repot"];
 function renderPlant(root,p){
-  const photos=mainPhotos(p),roots=rootPhotosOf(p),sel=frameState(p).i,due=allDue([p],PLANT_DUE),counts=countsText(p,photos);
+  const photos=mainPhotos(p),roots=rootPhotosOf(p),sel=frameState(p).i,due=allDue([p],PLANT_DUE),counts=countsText(p);
   const sick=activeIssues(p).length,tab=plantTab();
   const body={
-    tillvaxt:()=>rootGuideHtml(p)+leavesHtml(p)+growthHtml(p)+compareHtml(p,photos)+rootPhotosHtml(p,roots),
+    tillvaxt:()=>rootGuideHtml(p)+leavesHtml(p)+growthHtml(p)+closeUpsHtml(p)+compareHtml(p,photos)+rootPhotosHtml(p,roots),
     skotsel:()=>(sick?healthHtml(p):"")+hintsHtml(p)+careHtml(p)+potHtml(p)+docsHtml(p)+(sick?"":healthHtml(p)),
     om:()=>profileHtml(p,photos,roots)
   }[tab]();

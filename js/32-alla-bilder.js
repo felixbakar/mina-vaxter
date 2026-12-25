@@ -1,6 +1,6 @@
 /* ───────── All photos of a plant ─────────
    Grouped by year, latest first. "Välj" marks several photos, to move or delete them together. */
-let galleryPlant=null,gallerySel=null;   /* gallerySel is a Set while photos are being chosen, otherwise null */
+let galleryPlant=null,gallerySel=null,galleryClose=true;   /* gallerySel is a Set while photos are being chosen, otherwise null */
 function openGallery(id){
   const p=plantById(id);
   if(!p||!p.photos.length)return;
@@ -11,8 +11,8 @@ function openGallery(id){
   $("galleryDialog").showModal();
 }
 function galleryTile(x){
-  const kind=x.rootPhoto?"Rotbild":x.newLeaf?"Nytt blad":x.newLeafPending?"Blad på väg":"Bild",on=gallerySel&&gallerySel.has(x.id);
-  return `<button type="button" data-id="${x.id}" class="${on?"on":""}"${gallerySel?` aria-pressed="${on}"`:""} aria-label="${kind}, ${escapeHtml(formatDate(x.date))}"><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy">${x.rootPhoto?`<i class="root">${ic("root")}</i>`:x.newLeaf?`<i class="leaf"></i>`:""}<time>${dm(x.date)}</time></button>`;
+  const kind=x.rootPhoto?"Rotbild":x.newLeaf?"Nytt blad":x.newLeafPending?"Blad på väg":x.closeUp?"Närbild":"Bild",on=gallerySel&&gallerySel.has(x.id);
+  return `<button type="button" data-id="${x.id}" class="${on?"on":""}"${gallerySel?` aria-pressed="${on}"`:""} aria-label="${kind}, ${escapeHtml(formatDate(x.date))}"><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy">${x.rootPhoto?`<i class="root">${ic("root")}</i>`:x.newLeaf?`<i class="leaf"></i>`:x.closeUp?`<i class="close">${ic("macro")}</i>`:""}<time>${dm(x.date)}</time></button>`;
 }
 function paintGallery(){
   const p=plantById(galleryPlant);
@@ -24,6 +24,11 @@ function paintGallery(){
   $("galleryClose").hidden=!!gallerySel;
   $("galleryMove").hidden=$("galleryDelete").hidden=!gallerySel;
   $("galleryMove").disabled=$("galleryDelete").disabled=!n;
+  const chosen=n?p.photos.filter(x=>gallerySel.has(x.id)&&!x.rootPhoto):[];
+  galleryClose=chosen.some(x=>!x.closeUp);
+  $("galleryMark").hidden=!gallerySel;
+  $("galleryMark").disabled=!chosen.length;
+  $("galleryMark").textContent=chosen.length&&!galleryClose?"Till tidslinjen":"Gör till närbild";
   $("galleryDelete").textContent=n?`Ta bort ${n}`:"Ta bort";
   const others=plants.filter(x=>x!==p&&!isGone(x));
   $("galleryMove").innerHTML=`<option value="">${n?`Flytta ${n} till`:"Flytta till"}</option>`+Object.keys(GROUPS).map(g=>{
@@ -49,6 +54,11 @@ $("galleryMove").onchange=async()=>{
   if(!to||!ids.length)return;
   $("galleryDialog").close();
   await movePhotos(ids,galleryPlant,to);
+};
+$("galleryMark").onclick=async()=>{
+  const ids=[...gallerySel||[]],id=galleryPlant;
+  $("galleryDialog").close();
+  await setCloseUp(id,ids,galleryClose);
 };
 $("galleryDelete").onclick=async()=>{
   const ids=[...gallerySel||[]],id=galleryPlant;

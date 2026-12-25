@@ -7,7 +7,7 @@ async function startRound(ids=null){
   const list=ids||scope().map(p=>({p,i:reminderInfo(p)})).filter(x=>x.i).sort((a,b)=>b.i.days-a.i.days).map(x=>x.p.id);
   if(!list.length)return;
   round={ids:list,i:0,taken:[]};
-  $("rootPhoto").checked=false;
+  $("rootPhoto").checked=$("closeUp").checked=false;
   editingPhotoId=null;
   activePlantId=list[0];
   await openCamera("round");

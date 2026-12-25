@@ -65,6 +65,7 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.6l4.2 4.2 8.8-9"/></symbol>
   <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M6 20v-9.3a6 6 0 0 1 12 0V20l-2-1.7L14 20l-2-1.7L10 20l-2-1.7zM10 11v.4M14 11v.4"/></symbol>
   <symbol id="i-archive" viewBox="0 0 24 24"><path d="M3.5 5h17v4h-17zM5 9v10.5h14V9M10 13h4"/></symbol>
+  <symbol id="i-macro" viewBox="0 0 24 24"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5M8.5 15.5c0-4.5 2.5-7 7-7 0 4.5-2.5 7-7 7Zm0 0 3.5-3.5"/></symbol>
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M7 3v14h14M3 7h14v14"/></symbol>
   <symbol id="i-still" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21"/></symbol>
   <symbol id="i-grip" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol>
@@ -123,10 +124,11 @@
     <input id="photoDate" type="date">
 
     <label id="photoSeesLabel">Markera det som syns</label>
-    <div class="tri" role="group" aria-labelledby="photoSeesLabel">
+    <div class="sees" role="group" aria-labelledby="photoSeesLabel">
       <label class="tick"><input id="newLeafPending" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-shoot"/></svg><span>Blad på väg</span></label>
       <label class="tick"><input id="newLeaf" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-leaf"/></svg><span>Nytt blad</span></label>
       <label class="tick"><input id="rootPhoto" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-root"/></svg><span>Rötter</span></label>
+      <label class="tick"><input id="closeUp" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-macro"/></svg><span>Närbild</span></label>
     </div>
 
     <label for="photoNote">Anteckning (valfritt)</label>
@@ -487,6 +489,7 @@
     <div id="galleryBody"></div>
     <div class="modal-actions">
       <button class="secondary danger" id="galleryDelete" hidden>Ta bort</button>
+      <button class="secondary" id="galleryMark" hidden>Gör till närbild</button>
       <select id="galleryMove" aria-label="Flytta till en annan växt" hidden></select>
       <button class="secondary" id="galleryClose">Stäng</button>
     </div>
@@ -780,6 +783,8 @@
 <script src="js/39-mata.js"></script>
 <script src="js/40-samma-alder.js"></script>
 <script src="js/41-rad.js"></script>
+<script src="js/42-skotselkort.js"></script>
+<script src="js/43-narbilder.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

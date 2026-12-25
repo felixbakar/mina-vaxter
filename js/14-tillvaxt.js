@@ -71,7 +71,7 @@ function growthSummary(mt,pts){
 
 /* Next leaf: date of the latest leaf plus the average of the three most recent intervals */
 function leafForecast(p){
-  const photos=mainPhotos(p);
+  const photos=plantPhotos(p);
   const vals=leafIntervalList(photos).filter(v=>v>0).slice(-3);
   if(!vals.length||isGone(p))return null;
   const last=photos.filter(x=>x.newLeaf).map(x=>x.date).sort().pop();
@@ -84,7 +84,7 @@ function leafForecast(p){
 function unfurlTimes(p){
   const out=[];
   let start=null;
-  mainPhotos(p).forEach(x=>{
+  plantPhotos(p).forEach(x=>{
     if(x.newLeaf){if(start&&start<x.date)out.push(daysBetween(start,x.date));start=null}
     else if(x.newLeafPending&&!start)start=x.date;
   });
@@ -99,9 +99,9 @@ function unfurlText(p){
 }
 /* Every new leaf in order, each with its photo and the time since the one before. The next one is last in the row. */
 function leavesHtml(p){
-  const list=mainPhotos(p).filter(x=>x.newLeaf);
+  const list=plantPhotos(p).filter(x=>x.newLeaf);
   if(!list.length)return "";
-  const f=leafForecast(p),pend=!!f&&activePending(p),avg=averageLeafInterval(mainPhotos(p)),left=f?f.daysLeft:0;
+  const f=leafForecast(p),pend=!!f&&activePending(p),avg=averageLeafInterval(plantPhotos(p)),left=f?f.daysLeft:0;
   const cards=list.map((x,i)=>{
     const gap=i?daysBetween(list[i-1].date,x.date):null;
     return `<li><button onclick="openPhotoById('${p.id}','${x.id}')" aria-label="Visa blad ${i+1}, ${escapeHtml(formatDate(x.date))}"><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy"><b class="display">${i+1}</b></button><time>${shortDate(x.date)}</time>${gap===null?"":`<span>efter ${plural(gap,"dag","dagar")}</span>`}</li>`;
@@ -116,14 +116,14 @@ function leavesHtml(p){
 }
 function growthHtml(p){
   const avail=METRICS.map(m=>({m,pts:metricPoints(p,m.key)})).filter(x=>x.pts.length);
-  const li=lightHtml(p),leaf=mainPhotos(p).some(x=>x.newLeaf);
+  const li=lightHtml(p),leaf=plantPhotos(p).some(x=>x.newLeaf);
   if(!avail.length&&!li)return `<section class="sec" id="growth"><p class="tab-empty">Mät höjd, blad och ljus under Skötsel, så ritas kurvorna upp här.${leaf?"":" Markera nya blad på bilderna så räknar appen ut när nästa kommer."}</p></section>`;
   let body="";
   if(avail.length){
     const cur=avail.find(x=>x.m.key===ui.metric)||avail[0];
     const tabs=avail.length>1?`<div class="metric-row" role="group" aria-label="Välj mätvärde">${avail.map(x=>`<button class="preset${x===cur?" on":""}" aria-pressed="${x===cur}" onclick="setMetric('${x.m.key}')">${x.m.label}</button>`).join("")}</div>`:"";
     body=`${tabs}<div class="gc-sum">${growthSummary(cur.m,cur.pts)}</div>
-      ${cur.pts.length>1?growthChart(cur.m,cur.pts,{leafDates:mainPhotos(p).filter(x=>x.newLeaf).map(x=>x.date),potDates:p.documents.filter(d=>d.repotted).map(d=>d.date)}):`<p class="rg-note">Logga ${cur.m.label.toLowerCase()} en gång till så ritas kurvan upp.</p>`}`;
+      ${cur.pts.length>1?growthChart(cur.m,cur.pts,{leafDates:plantPhotos(p).filter(x=>x.newLeaf).map(x=>x.date),potDates:p.documents.filter(d=>d.repotted).map(d=>d.date)}):`<p class="rg-note">Logga ${cur.m.label.toLowerCase()} en gång till så ritas kurvan upp.</p>`}`;
   }
   return `<section class="sec" id="growth">${body?`<div class="sec-head"><h2 class="display">Mätvärden</h2></div>${body}`:""}${li}</section>`;
 }
@@ -156,7 +156,7 @@ window.addEventListener("resize",()=>{if(window.innerWidth!==growthW){growthW=wi
 
 /* An upcoming leaf only counts until the next new leaf has been recorded */
 function activePending(p){
-  const photos=mainPhotos(p);
+  const photos=plantPhotos(p);
   const lastLeaf=photos.filter(x=>x.newLeaf).map(x=>x.date).pop()||"";
   return photos.some(x=>x.newLeafPending&&!x.newLeaf&&x.date>=lastLeaf);
 }

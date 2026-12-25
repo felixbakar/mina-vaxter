@@ -357,7 +357,7 @@ function normalizePlant(p){
   if(!goodDate(p.createdAt))p.createdAt=p.photos.map(x=>x.date).filter(goodDate).sort()[0]||today();
   p.photos.forEach(x=>{
     normalizeEntry(x,p.createdAt);
-    coerce(x,["newLeaf","newLeafPending","rootPhoto"],v=>!!v);
+    coerce(x,["newLeaf","newLeafPending","rootPhoto","closeUp"],v=>!!v);
     if("data" in x&&typeof x.data!=="string"&&!(x.data instanceof Blob))delete x.data;
   });
   p.documents.forEach(d=>{

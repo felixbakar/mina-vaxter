@@ -69,12 +69,11 @@ function todoHtml(cards,many){
 }
 function reminderInfo(p){
   if(p.remind===false||isGone(p))return null;
-  const dates=(p.photos||[]).map(x=>x.date).filter(Boolean).sort();
-  const base=dates.length?dates[dates.length-1]:p.createdAt;
+  const last=lastPhotoDay(p),base=last||p.createdAt;
   if(!base)return null;
   const days=daysBetween(base,today());
   if(days<REMIND_DAYS)return null;
-  return {days,hasPhoto:dates.length>0};
+  return {days,hasPhoto:!!last};
 }
 function dueRow(p,i){
   const sub=i.hasPhoto
@@ -101,7 +100,7 @@ function tileChips(p){
   return out.slice(0,2).join("");
 }
 function tileHtml(p){
-  const photos=mainPhotos(p),latest=photos[photos.length-1],leafN=photos.filter(x=>x.newLeaf).length;
+  const photos=plantPhotos(p),latest=mainPhotos(p).pop(),leafN=photos.filter(x=>x.newLeaf).length;
   const q=(ui.q||"").trim().toLowerCase(),hit=q&&searchHit(p,q),note=hit&&hit.note?snippet(hit.note,q):"";
   const sub=latest?`${leafN?plural(leafN,"nytt blad","nya blad"):plural(photos.length,"bild","bilder")}, ${dm(latest.date)}`:"Inga bilder ännu";
   const pic=latest
@@ -146,7 +145,7 @@ const THEN_NOW_DAYS=14;
 function thenNowHtml(mine){
   const list=mine.map(p=>({p,ph:mainPhotos(p)})).filter(x=>x.ph.length>1&&daysBetween(x.ph[0].date,x.ph[x.ph.length-1].date)>=THEN_NOW_DAYS);
   if(!list.length)return "";
-  const {p,ph}=list[dayNum(today())%list.length],last=ph[ph.length-1],leaves=ph.slice(1).filter(x=>x.newLeaf).length;
+  const {p,ph}=list[dayNum(today())%list.length],last=ph[ph.length-1],leaves=plantPhotos(p).filter(x=>x.newLeaf&&x.date>ph[0].date).length;
   const pic=(x,label)=>`<span><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy"><em class="display">${label}</em></span>`;
   return `<section class="sec then-now"><div class="sec-head"><h2 class="display">Då och nu</h2></div>
     <button onclick="openThenNow('${p.id}')"><span class="tn-pair">${pic(ph[0],cap(dm(ph[0].date)))}${pic(last,`Dag ${daysBetween(ph[0].date,last.date)}`)}</span>
@@ -204,13 +203,13 @@ function visiblePlants(mine){
     if(f.startsWith("plats:"))return !!(p.info&&p.info.plats===f.slice(6));
     return true;
   });
-  const lastPhoto=p=>mainPhotos(p).map(x=>x.date).pop()||"";
-  const leafN=p=>mainPhotos(p).filter(x=>x.newLeaf).length;
+  const lastPhoto=p=>plantPhotos(p).map(x=>x.date).pop()||"";
+  const leafN=p=>plantPhotos(p).filter(x=>x.newLeaf).length;
   const by={
     namn:(a,b)=>a.name.localeCompare(b.name,"sv",{numeric:true}),
     bild:(a,b)=>lastPhoto(b).localeCompare(lastPhoto(a)),
     blad:(a,b)=>leafN(b)-leafN(a),
-    snabb:(a,b)=>(averageLeafInterval(mainPhotos(a))||1e9)-(averageLeafInterval(mainPhotos(b))||1e9),
+    snabb:(a,b)=>(averageLeafInterval(plantPhotos(a))||1e9)-(averageLeafInterval(plantPhotos(b))||1e9),
     ny:(a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")
   }[savedSort()];
   return list.slice().sort(by||byOwnOrder);

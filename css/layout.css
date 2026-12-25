@@ -231,6 +231,8 @@ select.sort.on{background-color:var(--lime);border-color:var(--lime)}
 .sale-actions{display:flex;gap:8px;margin-top:14px}
 .sale-btn{padding:0 10px}
 .sold-row{display:flex;align-items:center;gap:14px;padding:8px 0;border-top:1.5px solid var(--line)}
+.icon-btn{display:grid;place-items:center;flex:none;width:44px;height:44px;color:var(--leaf2)}
+.sold-row .icon-btn{margin-right:-10px}
 .sold-row .prow{flex:1;min-width:0;padding:4px 0;border:0}
 .sold-row>div{flex:1;min-width:0}
 .sold-row div>b{display:block;overflow-wrap:anywhere}
@@ -368,7 +370,8 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .gal .on{box-shadow:0 0 0 4px var(--glow)}
 .gal .on img{transform:scale(.93);border-radius:18px 4px 18px 4px}
 #galleryMove{flex:1 1 130px;width:auto;min-height:50px}
-#galleryMove:disabled,#galleryDelete:disabled{opacity:.45}
+#galleryDialog .modal-actions{flex-wrap:wrap}
+#galleryMove:disabled,#galleryDelete:disabled,#galleryMark:disabled{opacity:.45}
 @media(min-width:680px){.gal{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
 /* ── What gives leaves ── */
@@ -443,15 +446,19 @@ html[data-theme=dark] .cal .now b{color:#FF8ACB}
 .hints i{display:grid;place-items:center;width:44px;height:44px;border-radius:16px 4px 16px 4px;background:var(--soft);color:var(--leaf2)}
 .hints b{display:block;font-size:17px;line-height:1.25}
 .hints p{margin:3px 0 0;color:var(--muted);font-size:15px;line-height:1.4}
-.hints button{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px;color:var(--muted)}
-.hints button .ic{width:18px;height:18px}
+.hints .icon-btn{margin-right:-10px;color:var(--muted)}
+.hints .icon-btn .ic{width:18px;height:18px}
 
 /* ── The parts of the overview: words rather than another bar ── */
-.parts{display:flex;gap:4px 22px;margin:22px 0 0}
-.parts button{position:relative;min-height:48px;color:var(--muted);font-size:27px;line-height:1}
+.parts{display:flex;gap:min(22px,5vw);margin:22px 0 0}
+.parts button{position:relative;min-height:48px;color:var(--muted);font-size:min(27px,7.3vw);line-height:1}
 .parts .on{color:var(--ink)}
 .parts .on::after{content:"";position:absolute;inset:auto 0 4px;height:5px;border-radius:5px 1px 5px 1px;background:var(--lime)}
 .part>.leaf-year{margin-top:20px}
 .part>.cols:first-child>.sec:first-child{margin-top:24px}
 .place-note{display:flex;gap:6px;align-items:flex-start;color:var(--ink)}
 .place-note .ic{flex:none;width:18px;height:18px;margin-top:2px;color:var(--leaf2)}
+
+/* ── Close-ups ── */
+.close-row button{height:132px;border-radius:36px 6px 36px 6px}
+.close-row button::after{content:none}

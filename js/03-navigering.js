@@ -47,9 +47,17 @@ function leafmark(){
 function sproutmark(){
   return '<svg class="leafmark" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M47 60C22 60 8 45 8 20c26 0 39 14 39 40Z"/><path fill="currentColor" d="M53 46C53 24 66 10 93 10c0 25-14 36-40 36Z"/><g stroke="var(--slit)" stroke-width="4.5" stroke-linecap="round" fill="none"><path d="M42 54 20 31"/><path d="M58 40 80 21"/></g><path d="M50 96V44" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/></svg>';
 }
-function mainPhotos(p){
+/* Everything above the soil, close-ups included. New leaves and dates are counted from these. */
+function plantPhotos(p){
   return (p.photos||[]).filter(x=>!x.rootPhoto).sort((a,b)=>a.date.localeCompare(b.date));
 }
+/* The timeline: the photos of the whole plant. A plant that only has close-ups shows those. */
+function mainPhotos(p){
+  const all=plantPhotos(p),whole=all.filter(x=>!x.closeUp);
+  return whole.length?whole:all;
+}
+/* The day a photo of the whole plant was last taken, or null */
+function lastPhotoDay(p){return (p.photos||[]).filter(x=>!x.closeUp).map(x=>x.date).filter(Boolean).sort().pop()||null}
 function rootPhotosOf(p){
   return (p.photos||[]).filter(x=>x.rootPhoto).sort((a,b)=>a.date.localeCompare(b.date));
 }

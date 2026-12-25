@@ -5,7 +5,7 @@ const LEAF_MARKS=[1,5,10,25,50,75,100,150,200],LEAF_CM=[10,20,30,40,50,60,80,100
 function homeSince(p){
   if(p.info&&goodDate(p.info.kopt)&&p.info.kopt<=today())return p.info.kopt;
   if(p.cutting&&p.cutting.startDate)return p.cutting.startDate;
-  return [p.createdAt,...mainPhotos(p).map(x=>x.date)].filter(Boolean).sort()[0]||today();
+  return [p.createdAt,...plantPhotos(p).map(x=>x.date)].filter(Boolean).sort()[0]||today();
 }
 function yearsLater(iso,n){
   const d=`${+iso.slice(0,4)+n}${iso.slice(4)}`;
@@ -14,7 +14,7 @@ function yearsLater(iso,n){
 /* Reached milestones, latest first: {date, big, unit, icon, small, photo}. big is a number, and icon is shown where there is none. */
 function milestonesOf(p){
   const out=[],end=p.left?p.left.date:isSold(p)?p.sale.soldDate:today(),from=homeSince(p);
-  const leaves=mainPhotos(p).filter(x=>x.newLeaf);
+  const leaves=plantPhotos(p).filter(x=>x.newLeaf);
   LEAF_MARKS.forEach(n=>{const x=leaves[n-1];if(x)out.push({date:x.date,big:n,small:n===1?"första bladet":"nya blad",photo:x.id})});
   /* The first measurement says what the plant was like when it came. Only what it has grown to since then counts. */
   const grown=(key,marks,big,small)=>{
@@ -36,7 +36,7 @@ function milestonesOf(p){
 /* The next round number of leaves or the next day to celebrate, whichever is closest */
 function nextMilestone(p){
   if(isGone(p))return null;
-  const have=mainPhotos(p).filter(x=>x.newLeaf).length,goal=LEAF_MARKS.find(n=>n>have),f=leafForecast(p),from=homeSince(p);
+  const have=plantPhotos(p).filter(x=>x.newLeaf).length,goal=LEAF_MARKS.find(n=>n>have),f=leafForecast(p),from=homeSince(p);
   const list=[];
   if(goal&&f)list.push({date:plusDays(f.date,(goal-have-1)*f.avg),big:goal,small:"nya blad",left:`${goal-have} kvar`});
   let day=plusDays(from,100),big=100,unit="",small="dagar hemma";

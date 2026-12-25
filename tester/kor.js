@@ -596,6 +596,34 @@ test("a month is shared as a picture with the photos of its days",async p=>{
     const [y,m,d]=day.split("-").map(Number),empty=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,n=new Date(y,m,0).getDate(),rows=Math.ceil((empty+n)/7),w=(1080-120-60)/7,h=Math.min(172,(900-(rows-1)*10)/rows),at=k=>{const j=empty+k-1;return [...c.getImageData(60+j%7*(w+10)+w*.8,236+Math.floor(j/7)*(h+10)+h*.6,1,1).data]};return [i.width,i.height,at(d)]},["data:image/jpeg;base64,"+fs.readFileSync(f).toString("base64"),day]);
   eq(px.slice(0,2),[1080,1350]);ok(!(Math.abs(px[2][0]-0x15)<14&&Math.abs(px[2][1]-0x49)<14),"no photo in the cell: "+px[2]);
 });
+test("a care card for the next owner is built from the log and leaves out what is private",async p=>{
+  const s=seed(),a=s.plants.find(x=>x.id==="albo1");a.info={sort:"Albo",plats:"Hemliga skåpet",fran:"Kalle",pris:"900",not:"Privat",jord:"Bark och perlit",kruka:"17",lampa:"12"};a.feed={every:14,since:iso(-3)};
+  a.documents=[-60,-20,-12,-4].map((d,i)=>({id:"w"+i,date:iso(d),watered:true})).concat([{id:"m",date:iso(-1),ppfd:"260",humidity:"62",temperature:"22,5"},{id:"r",date:"2026-02-03",repotted:true}]);
+  await load(p,s);const facts=id=>p.evaluate(id=>careFacts(plantById(id)),id);
+  const f=await facts("albo1");eq(f.slice(0,6),[["Vatten","Var 8:e dag"],["Näring","Var 14:e dag"],["Ljus","260 PPFD, 12 timmar per dygn"],["Luft","62 % fukt, 22,5 °C"],["Jord","Bark och perlit"],["Kruka","17 cm, planterad 3 feb 2026"]]);
+  ok(!/Hemliga|Kalle|900|Privat/.test(JSON.stringify(f)),"private facts on the card");eq(f[6][0],"Nytt blad");
+  eq((await facts("thai")).some(x=>x[0]==="Stickling"),true);eq(await p.evaluate(()=>[1,2,3,21].map(everyText)),["Varje dag","Varannan dag","Var 3:e dag","Var 21:a dag"]);eq(await p.evaluate(()=>[usualGap([]),usualGap(["2026-01-01","2026-01-08","2026-01-15"])]),[null,null]);
+  await p.evaluate(()=>{navigator.canShare=undefined;ui.tab="om";go("albo1")});
+  const [d]=await Promise.all([p.waitForEvent("download"),p.click("text=Dela skötselkort")]);eq(/^Albo[ _]1-skotsel\.jpg$/.test(d.suggestedFilename()),true,d.suggestedFilename());if(SHOTS)await d.saveAs(path.join(SHOTS,"skotselkort.jpg"));
+  const size=await p.evaluate(async()=>{const q=plantById("albo1"),i=await loadImage(URL.createObjectURL(await careCardImage(q)));q.photos=[];const j=await loadImage(URL.createObjectURL(await careCardImage(q)));return [i.width,i.height>1500,j.height<i.height-700]});eq(size,[1080,true,true]);
+});
+test("close-ups stay out of the timeline but count as photos and leaves",async p=>{
+  await load(p);await p.evaluate(()=>go("albo1"));
+  const n=()=>p.evaluate(()=>{const q=plantById("albo1");return [mainPhotos(q).length,plantPhotos(q).length,closeUpsOf(q).length,plantPhotos(q).filter(x=>x.newLeaf).length]}),[all,,,leaves]=await n();
+  /* Added through the form, where roots and close-up exclude each other and there is nothing to fit to */
+  await p.evaluate(()=>openPhotoDialog("albo1"));await p.setInputFiles("#photoFile",{name:"n.jpg",mimeType:"image/jpeg",buffer:await jpegWithDate(p,iso(0))});await p.waitForFunction(()=>!$("photoBox").hidden);
+  await still(p,"photoDialog");await p.locator(".tick:has(#rootPhoto)").click();await p.locator(".tick:has(#closeUp)").click();eq(await p.evaluate(()=>[$("rootPhoto").checked,photoBefore(today())]),[false,null]);
+  await p.locator(".tick:has(#newLeaf)").click();await shot(p,"bildruta");await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);
+  eq(await n(),[all,all+1,1,leaves+1]);eq(await p.evaluate(()=>[lastPhotoDay(plantById("albo1"))===today(),leafForecast(plantById("albo1")).last===today(),document.querySelectorAll("#closeUps li").length]),[false,true,0],"a new leaf has its own row");
+  /* Several at once from the gallery, with undo and after a reload */
+  await p.evaluate(()=>{openGallery("albo1");$("galleryPick").click()});const plain=await p.evaluate(()=>mainPhotos(plantById("albo1")).filter(x=>!x.newLeaf).slice(0,2).map(x=>x.id));
+  for(const id of plain)await p.click(`#galleryBody [data-id="${id}"]`);eq(await p.textContent("#galleryMark"),"Gör till närbild");if(SHOTS){await p.waitForTimeout(400);await shot(p,"valj-narbilder")}await p.click("#galleryMark");
+  await p.waitForFunction(()=>document.querySelectorAll("#closeUps li").length===2);eq((await n())[0],all-2);if(SHOTS)await p.locator("#closeUps").screenshot({path:path.join(SHOTS,"narbilder.png")});
+  await p.click("#toast button");await p.waitForFunction(()=>!document.querySelector("#closeUps"));eq((await n())[0],all);
+  await p.evaluate(async()=>{await setCloseUp("albo1",mainPhotos(plantById("albo1")).map(x=>x.id),true);await saveChain;await loadPlants();render()});
+  eq(await n(),[all+1,all+1,all+1,leaves+1],"nothing but close-ups are shown as the timeline");eq(await p.locator("#closeUps").count(),0);
+  await p.evaluate(()=>{openGallery("albo1");$("galleryPick").click()});await p.click(`#galleryBody [data-id="${plain[0]}"]`);eq(await p.textContent("#galleryMark"),"Till tidslinjen");await p.click("#galleryMark");await p.waitForFunction(()=>mainPhotos(plantById("albo1")).length===1);
+});
 test("two plants are compared at the same age",async p=>{
   const s=seed(),img=s.plants.find(x=>x.id==="albo1").photos[0].data,mk=(id,start,days,cut)=>({id,name:id,group:"monstera",createdAt:iso(start),documents:[],photos:days.map((d,i)=>({id:id+i,date:iso(start+d),data:img,newLeaf:i>0})),...(cut?{cutting:{startDate:iso(start-10),medium:"Vatten",logs:[]}}:{})});
   s.plants=[mk("A",-100,[0,20,40,90]),mk("B",-60,[0,30,50],true),mk("C",-9,[0])];await load(p,s);await p.evaluate(()=>{ui.part="vaxt";go("stats")});

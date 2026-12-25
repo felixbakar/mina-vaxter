@@ -20,8 +20,7 @@ function agendaItems(){
     const ci=cuttingInfo(p);
     if(ci&&!ci.potted&&ci.firstRootDay===null)add(p,snoozed(ci.snooze,plusDays(ci.startDate,rootWindow(ci.medium)[0])),"Titta efter rötter","root");
     if(p.remind!==false){
-      const ds=(p.photos||[]).map(x=>x.date).filter(Boolean).sort();
-      const base=ds.length?ds[ds.length-1]:p.createdAt;
+      const base=lastPhotoDay(p)||p.createdAt;
       if(base)add(p,plusDays(base,REMIND_DAYS),"Ta ny bild","photo");
     }
     activeIssues(p).forEach(i=>{const d=issueInfo(i).due;if(d)add(p,snoozed(i.snooze,d),`Behandla mot ${lowerType(i)}`,"issue")});
@@ -63,7 +62,7 @@ function leafMonths(){
     const d=new Date(now.getFullYear(),now.getMonth()-k,1);
     out.push({key:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`,m:d.getMonth(),n:0});
   }
-  scope().forEach(p=>mainPhotos(p).forEach(x=>{
+  scope().forEach(p=>plantPhotos(p).forEach(x=>{
     if(!x.newLeaf)return;
     const o=out.find(q=>q.key===x.date.slice(0,7));
     if(o)o.n++;
@@ -80,7 +79,7 @@ function monthBarsHtml(){
 }
 function rankingHtml(){
   const list=scope().filter(p=>!isGone(p)).map(p=>{
-    const v=leafIntervalList(mainPhotos(p)).filter(x=>x>0);
+    const v=leafIntervalList(plantPhotos(p)).filter(x=>x>0);
     return v.length?{p,avg:Math.round(v.reduce((a,b)=>a+b,0)/v.length)}:null;
   }).filter(Boolean).sort((a,b)=>a.avg-b.avg);
   if(!list.length)return "";
@@ -149,7 +148,7 @@ function leafYearHtml(){
   let leafYear=0,photos=0;
   const gaps=[];
   mine.forEach(p=>{
-    const ph=mainPhotos(p);
+    const ph=plantPhotos(p);
     photos+=ph.length;
     leafYear+=ph.filter(x=>x.newLeaf&&x.date>yearAgo).length;
     gaps.push(...leafIntervalList(ph).filter(v=>v>0));

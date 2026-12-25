@@ -7,7 +7,7 @@ function yearStats(year){
   const inYear=iso=>!!iso&&iso.slice(0,4)===String(year);
   const out={year,leaves:0,photos:0,added:0,rooted:0,watered:0,champion:null,grower:null};
   scope().forEach(p=>{
-    const photos=mainPhotos(p).filter(x=>inYear(x.date)),leaves=photos.filter(x=>x.newLeaf).length;
+    const photos=plantPhotos(p).filter(x=>inYear(x.date)),whole=mainPhotos(p).filter(x=>inYear(x.date)),leaves=photos.filter(x=>x.newLeaf).length;
     out.photos+=photos.length;
     out.leaves+=leaves;
     if(inYear(p.createdAt))out.added++;
@@ -15,7 +15,7 @@ function yearStats(year){
     if(c&&c.firstRootDay!==null&&inYear(plusDays(c.startDate,c.firstRootDay)))out.rooted++;
     const days=new Set((p.documents||[]).filter(d=>d.watered).map(d=>d.date).concat(p.water?p.water.log:[]).filter(inYear));
     out.watered+=days.size;
-    if(leaves&&photos.length>1&&(!out.champion||leaves>out.champion.leaves))out.champion={p,leaves,first:photos[0],last:photos[photos.length-1]};
+    if(leaves&&whole.length>1&&(!out.champion||leaves>out.champion.leaves))out.champion={p,leaves,first:whole[0],last:whole[whole.length-1]};
     const h=metricPoints(p,"height").filter(x=>inYear(x.date)),cm=h.length>1?h[h.length-1].v-h[0].v:0;
     if(cm>0&&(!out.grower||cm>out.grower.cm))out.grower={p,cm};
   });

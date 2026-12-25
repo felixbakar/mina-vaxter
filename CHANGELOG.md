@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.22.0 – 2026-12-25
+
+- A photo can be marked as "Närbild". Close-ups are left out of the timeline, the film, the comparisons and the camera's previous photo, but still count as photos and new leaves. They have a row of their own under "Tillväxt", and several can be marked at once under all photos. `js/43-narbilder.js`
+- "Dela skötselkort" makes a picture for whoever takes over a plant: how it is watered and fed, its light, air, soil and pot. Notes, prices and places are never on it. `js/42-skotselkort.js`
+- The three parts of the overview did not fit on the smallest phones. `css/layout.css`
+
 ## 3.21.0 – 2026-12-25
 
 - The overview is divided into "Planering", "Tillväxt" and "Samlingen". It used to be one page, about seven screens long. The row of shortcuts is no longer needed. `renderStats` in `js/15-oversikt.js`

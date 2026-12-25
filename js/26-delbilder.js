@@ -84,7 +84,7 @@ async function pairImage(p,first,last){
     ctx.fillStyle="#FFFFFF";canvasFont(ctx,600,32);ctx.fillText(formatDate(x.date),left+42,photoH-36);
     ctx.restore();
   }
-  const leaves=mainPhotos(p).filter(x=>x.newLeaf&&x.date>first.date&&x.date<=last.date).length,days=plural(daysBetween(first.date,last.date),"dag","dagar");
+  const leaves=plantPhotos(p).filter(x=>x.newLeaf&&x.date>first.date&&x.date<=last.date).length,days=plural(daysBetween(first.date,last.date),"dag","dagar");
   ctx.fillStyle="#FFFFFF";
   ctx.fillText(shrinkText(ctx,p.name,W-270,124,60),42,photoH+156);
   ctx.fillStyle="#D5E5D6";canvasFont(ctx,600,38);
