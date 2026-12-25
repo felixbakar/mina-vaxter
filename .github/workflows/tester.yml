@@ -10,7 +10,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 28
     strategy:
       fail-fast: false
       matrix:
@@ -22,8 +22,9 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --no-package-lock playwright
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-        timeout-minutes: 6
+      # The package mirrors are sometimes slow, and a second try is then usually fast
+      - run: timeout 240 npx playwright install --with-deps ${{ matrix.browser }} || timeout 480 npx playwright install --with-deps ${{ matrix.browser }}
+        timeout-minutes: 13
       - run: node tester/kor.js
         env:
           TZ: Europe/Stockholm

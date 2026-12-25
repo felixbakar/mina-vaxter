@@ -17,7 +17,6 @@ async function walk(b,seed){
   p.on("console",m=>{if(["error","warning"].includes(m.type())&&!/Failed to load|Service Worker|preconnect|access control|ERR_/.test(m.text()))errs.push(m.type()+" "+m.text())});
   p.on("filechooser",f=>f.setFiles(IMAGE).catch(()=>{}));
   p.on("dialog",d=>d.dismiss());
-  let savedAt=0;p.on("download",()=>{savedAt=Date.now()});
   const noShare=()=>p.evaluate(()=>{navigator.canShare=undefined;navigator.share=undefined});
   await p.goto(URL0);await ready(p);await noShare();
   /* Every fourth seed starts with an empty app, like a new user */
@@ -48,13 +47,12 @@ async function walk(b,seed){
     }catch(e){}
     if(rnd(25)===0)await p.goBack().catch(()=>{});
     if(!p.url().startsWith("http"))await p.goto(URL0);
-    /* WebKit reports a reload as failed if a file from the previous tap is being saved at that moment. That is accepted
-       only when a file really was being saved. Any other failed reload is reported with the taps that led to it. */
+    /* WebKit refuses to reload while a file from the previous tap is being saved, or a step back is under way. A moment
+       later it has to work, otherwise it is reported with the taps that led to it. */
     if(rnd(60)===0){
-      await p.reload().catch(async e=>{
-        await p.waitForTimeout(500);
-        if(Date.now()-savedAt>4000)throw new Error(`${e.message.split("\n")[0]} after: ${log.slice(-6).join(" > ")}`);
-        await p.goto(URL0);
+      await p.reload().catch(async()=>{
+        await p.waitForTimeout(800);
+        await p.reload().catch(e=>{throw new Error(`${e.message.split("\n")[0]} after: ${log.slice(-6).join(" > ")}`)});
       });
       /* A photo that was being saved when the page went away cannot be read any more */
       errs.splice(0,errs.length,...errs.filter(e=>!/NotReadableError/.test(e)));
