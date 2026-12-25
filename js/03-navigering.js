@@ -119,7 +119,7 @@ function applyView(target){
   const fromPlant=!isList(view);
   if(!fromPlant)listScroll={key:activeGroup+view,y:window.scrollY};
   const pl=isList(target)?null:plants.find(p=>p.id===target);
-  if(pl&&groupOf(pl)!==activeGroup){activeGroup=groupOf(pl);saveGroup()}
+  if(pl)switchGroup(groupOf(pl));
   view=normView(target);
   closeMenu();
   stopPlay();
@@ -132,7 +132,7 @@ function syncView(){
   const h=parseHash();
   const want=normView(h.view);
   if(want===view&&h.group===activeGroup)return;
-  if(h.group!==activeGroup){activeGroup=h.group;saveGroup()}
+  switchGroup(h.group);
   applyView(want);
 }
 /* Switches view immediately. The URL is updated as well so that the back button works. */
@@ -142,8 +142,14 @@ function go(target){
   try{if(location.hash!==h)location.hash=h}catch(e){}
 }
 /* Switches collection and opens its home view */
+function switchGroup(g){
+  if(g===activeGroup)return;
+  activeGroup=g;
+  saveGroup();
+  ui.q="";ui.filter="";ui.search=false;   /* a search in one collection says nothing about the other */
+}
 function setGroup(g){
-  if(g!==activeGroup){activeGroup=g;saveGroup()}
+  switchGroup(g);
   go("home");
 }
 function groupMark(){
@@ -218,8 +224,7 @@ async function movePlant(id){
     x.group=to;
     await put(x);
   }
-  activeGroup=to;
-  saveGroup();
+  switchGroup(to);
   render();
   toast(`Flyttad till ${GROUPS[to].name}`);
 }

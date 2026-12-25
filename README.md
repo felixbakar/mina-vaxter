@@ -26,6 +26,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `css/plus.css` | Styles for the features added in version 2 |
 | `css/layout.css` | The layout of version 3: header, cards, rows, tabs, icons |
 | `css/forms.css` | Forms, action lists and the image viewer |
+| `css/camera.css` | The camera |
 | `css/dark.css` | Colour overrides for the dark theme |
 | `js/00-tema.js` | Theme selection, loaded before the first paint |
 | `js/01` to `js/12` | The original app, one file per area |
@@ -33,6 +34,8 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/24-bildvisare.js` | Image viewer |
 | `js/25-ark.js` | Sheets: closing by tapping outside or pulling down |
 | `js/26-delbilder.js` | Pictures to share, drawn on a canvas |
+| `js/27-ordning.js` | The user's own order of the plants |
+| `js/28-snabbval.js` | Hold a plant in the collection to log care |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

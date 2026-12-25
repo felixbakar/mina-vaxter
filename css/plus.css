@@ -162,11 +162,6 @@ html[data-theme=dark] .toast .leafmark{--slit:#33463B}
 
 /* Photo round */
 [hidden]{display:none!important}
-.cam-stage{position:relative}
-.cam-round{position:absolute;z-index:3;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top,0px));width:fit-content;margin:0 auto;display:flex;align-items:baseline;gap:12px;padding:10px 18px;border-radius:22px 5px 22px 5px;background:rgba(8,30,21,.82);color:#fff}
-.cam-round strong{font-size:18px;line-height:1.2;overflow-wrap:anywhere}
-.cam-round span{flex:none;font-size:14px;color:#D5E5D6}
-.cam-skip{display:block;min-height:44px;margin:6px auto 0;padding:0 18px;color:#fff;font-weight:650;text-decoration:underline;text-underline-offset:3px}
 .round-list{list-style:none;margin:16px 0 0;padding:0}
 .round-row{display:flex;gap:16px;align-items:center;padding:12px 0;border-top:1.5px solid var(--line)}
 .round-row img{flex:none;width:76px;height:95px;object-fit:cover;border-radius:18px 5px 18px 5px;background:var(--leaf)}

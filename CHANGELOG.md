@@ -2,6 +2,15 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.10.0 – 2026-12-25
+
+- New camera view. The previous photo is a button that turns the overlay on and off, the strength is remembered, thirds are drawn when there is nothing to aim at, and the lamp and zoom are shown on phones that offer them. `js/12-kamera.js`, `css/camera.css`
+- "Min ordning" can now be changed. It was listed among the sort options but there was no way to set it. Choose "Ändra min ordning" in the sort menu and drag the plants. New plants come last. `js/27-ordning.js`
+- Holding a finger on a plant in the collection opens "Gjort idag" for it, so that watering and care can be logged without leaving the list. `js/28-snabbval.js`
+- "Då och nu" at the end of the collection shows the first and latest photo of a plant, a new one every day. `thenNowHtml` in `js/04-hem.js`
+- A search or filter no longer follows along to the other collection.
+- A photo with a new leaf is marked with a small leaf in the comparison instead of text that wrapped.
+
 ## 3.9.1 – 2026-12-24
 
 - A wish with a link made the overview wider than the screen on the smallest phones (320 px). `css/plus.css`

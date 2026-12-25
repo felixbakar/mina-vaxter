@@ -53,7 +53,6 @@ html[data-theme=dark] :is(.mk.leaf,.thumb i,.rg-mk,.rg-legend i){border-color:#0
 html[data-theme=dark] .wd-btn{background:rgba(23,35,28,.94)}
 html[data-theme=dark] .wd-bg{fill:rgba(233,241,232,.16)}
 html[data-theme=dark] .unset .wd-bg{fill:rgba(233,241,232,.08)}
-html[data-theme=dark] #cameraDialog{background:#000}
 html[data-theme=dark] .issue-card h3{color:#FFC2B4}
 html[data-theme=dark] .tab .dot{background:#E5765F}
 

@@ -13,11 +13,10 @@ async function startRound(ids=null){
   await openCamera("round");
 }
 function paintRound(){
-  const on=camTarget==="round"&&!!round,p=on&&plants.find(x=>x.id===round.ids[round.i]);
-  $("camRound").hidden=!on;
+  const on=camTarget==="round"&&!!round;
   $("camSkip").hidden=!on;
   $("camClose").textContent=on&&round.taken.length?"Klar":"Avbryt";
-  if(p)$("camRound").innerHTML=`<strong>${escapeHtml(p.name)}</strong><span>${round.i+1} av ${round.ids.length}</span>`;
+  if(on)$("camRefText").textContent=`${round.i+1} av ${round.ids.length}. ${$("camRefText").textContent}`;
 }
 function nextInRound(){
   round.i++;

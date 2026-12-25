@@ -131,9 +131,29 @@ function renderHome(root){
   const backup=backupRowHtml();
   if(backup)cards.splice(Math.min(1,cards.length),0,backup);   /* second, so that it is visible without swiping past everything else */
   const body=mine.length
-    ? `${todoHtml(cards,mine.length>1)}${toolsHtml(mine)}<div id="gridWrap">${gridHtml(mine)}</div>`
+    ? `${todoHtml(cards,mine.length>1)}${toolsHtml(mine)}<div id="gridWrap">${gridHtml(mine)}</div>${holdHintHtml()}${thenNowHtml(mine)}`
     : `${cards.length?todoHtml(cards,false):""}<section class="sale-empty"><strong>Alla dina växter är sålda.</strong>De ligger kvar under Till salu, och du kan lägga till en ny växt med knappen nedan.</section>`;
   root.innerHTML=`${mastHtml(groupTitle())}${tabsHtml("home")}${installHtml()}${body}`;
+}
+
+/* The first photo beside the latest, for a new plant every day */
+const THEN_NOW_DAYS=14;
+function thenNowHtml(mine){
+  const list=mine.map(p=>({p,ph:mainPhotos(p)})).filter(x=>x.ph.length>1&&daysBetween(x.ph[0].date,x.ph[x.ph.length-1].date)>=THEN_NOW_DAYS);
+  if(!list.length)return "";
+  const {p,ph}=list[dayNum(today())%list.length],last=ph[ph.length-1],leaves=ph.slice(1).filter(x=>x.newLeaf).length;
+  const pic=(x,label)=>`<span><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy"><em class="display">${label}</em></span>`;
+  return `<section class="sec then-now"><div class="sec-head"><h2 class="display">Då och nu</h2></div>
+    <button onclick="openThenNow('${p.id}')"><span class="tn-pair">${pic(ph[0],cap(dm(ph[0].date)))}${pic(last,`Dag ${daysBetween(ph[0].date,last.date)}`)}</span>
+      <b class="display">${escapeHtml(p.name)}</b><span>${leaves?`${plural(leaves,"nytt blad","nya blad")} sedan ${dm(ph[0].date)}`:`${plural(ph.length,"bild","bilder")} sedan ${dm(ph[0].date)}`}</span></button></section>`;
+}
+/* Opens the plant with the comparison of its photos unfolded */
+function openThenNow(id){
+  ui.tab="tillvaxt";
+  ui.open.cmp=true;
+  go(id);
+  automaticCompare();
+  $("cmpFold").scrollIntoView({block:"start"});
 }
 
 /* ───────── Search, sort and filter the collection ───────── */
@@ -188,7 +208,7 @@ function visiblePlants(mine){
     snabb:(a,b)=>(averageLeafInterval(mainPhotos(a))||1e9)-(averageLeafInterval(mainPhotos(b))||1e9),
     ny:(a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")
   }[savedSort()];
-  return by?list.slice().sort(by):list;
+  return list.slice().sort(by||byOwnOrder);
 }
 /* One row: filters, search and sorting. The search field takes over the row while it is in use. */
 function toolsHtml(mine){
@@ -200,7 +220,7 @@ function toolsHtml(mine){
     <label class="search">${ic("search")}<input type="search" id="plantSearch" placeholder="Sök växt eller anteckning" aria-label="Sök bland växterna" autocomplete="off" value="${escapeHtml(ui.q||"")}" oninput="setSearch(this.value)"></label>
     ${opts.length>1?`<div class="filters" role="group" aria-label="Filter">${opts.map(o=>`<button class="preset${o[0]===(ui.filter||"")?" on":""}" aria-pressed="${o[0]===(ui.filter||"")}" data-f="${escapeHtml(o[0])}" onclick="setFilter(this.dataset.f)">${escapeHtml(o[1])}</button>`).join("")}</div>`:`<h2 class="display">Växter</h2>`}
     <button class="tool" id="searchBtn" aria-label="${ui.search?"Stäng sökningen":"Sök"}" aria-expanded="${!!ui.search}" onclick="toggleSearch()">${ui.search?ic("close"):ic("search")}</button>
-    <select class="tool sort${cur==="egen"?"":" on"}" aria-label="Sortera" title="Sortera" onchange="setSort(this.value);this.classList.toggle('on',this.value!=='egen')">${SORTS.map(s=>`<option value="${s[0]}"${s[0]===cur?" selected":""}>${s[1]}</option>`).join("")}</select>
+    <select class="tool sort${cur==="egen"?"":" on"}" aria-label="Sortera" title="Sortera" onchange="chooseSort(this)">${SORTS.map(s=>`<option value="${s[0]}"${s[0]===cur?" selected":""}>${s[1]}</option>`).join("")}<option value="andra">Ändra min ordning</option></select>
   </div>`;
 }
 function toggleSearch(){
@@ -222,6 +242,11 @@ function repaintGrid(){
 }
 function setSearch(v){ui.q=v;repaintGrid()}
 function setSort(v){try{localStorage.setItem(SORT_KEY,v)}catch(e){}repaintGrid()}
+function chooseSort(el){
+  if(el.value==="andra"){el.value=savedSort();openOrderDialog();return}
+  setSort(el.value);
+  el.classList.toggle("on",el.value!=="egen");
+}
 function setFilter(f){
   ui.filter=f;
   document.querySelectorAll(".filters .preset").forEach(b=>{const on=b.dataset.f===f;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});

@@ -132,6 +132,47 @@ test("search, filter and sort",async p=>{
   await p.evaluate(async()=>{plants[0].info={plats:"Kök \"norr\""};await put(plants[0]);render()});
   await p.click(".filters >> text=Kök");eq((await names()).length,1);
 });
+test("the plants can be put in an own order, and new plants come last",async p=>{
+  await load(p);const names=()=>p.$$eval(".tile-name",e=>e.map(x=>x.textContent)),before=await names();
+  await p.selectOption(".sort","andra");await p.waitForSelector("#orderDialog[open]");eq(await p.inputValue(".sort"),"egen");
+  eq(await p.$$eval("#orderList b",e=>e.map(x=>x.textContent)),before);
+  /* The last row is dragged to the top */
+  const grip=await p.locator(".order-grip").last().boundingBox(),first=await p.locator(".order-grip").first().boundingBox();
+  await p.mouse.move(grip.x+20,grip.y+25);await p.mouse.down();await p.mouse.move(grip.x+20,first.y+60,{steps:12});await p.mouse.move(grip.x+20,first.y,{steps:4});await p.mouse.up();
+  const dragged=[before[before.length-1],...before.slice(0,-1)];eq(await p.$$eval("#orderList b",e=>e.map(x=>x.textContent)),dragged);
+  /* And one step down with the keyboard */
+  await p.locator(".order-grip").first().focus();await p.keyboard.press("ArrowDown");
+  const wanted=[dragged[1],dragged[0],...dragged.slice(2)];
+  ok((await p.evaluate(()=>document.activeElement.getAttribute("aria-label"))).endsWith(`plats 2 av ${before.length}`),"the grip keeps its focus and says its new place");
+  await p.click("#orderSave");await p.waitForFunction(()=>!$("orderDialog").open);eq(await names(),wanted);
+  await p.reload();await p.waitForSelector(".tile");eq(await names(),wanted,"after a reload");
+  await p.evaluate(()=>{openPlantDialog();$("plantName").value="Helt ny";return createPlant()});await p.reload();await p.waitForFunction(()=>plants.length>3);await p.evaluate(()=>go("home"));eq(await names(),[...wanted,"Helt ny"],"a new plant comes last");
+  await p.selectOption(".sort","andra");await p.locator(".order-grip").first().focus();await p.keyboard.press("ArrowDown");await p.click("#orderSave");await p.click("#toast button");
+  await p.waitForFunction(()=>/tillbaka/.test($("toast").textContent));eq(await names(),[...wanted,"Helt ny"],"undo");
+});
+test("holding a plant opens its quick log, and letting go does not open the plant",async p=>{
+  await load(p);ok(await p.$(".hold-hint"),"hint is shown until it has been used");
+  const box=await p.locator('.tile[data-id="albo1"]').boundingBox(),x=box.x+box.width/2;
+  await p.evaluate(()=>document.querySelector('.tile[data-id="albo1"]').scrollIntoView({block:"center"}));
+  const y=await p.evaluate(()=>{const r=document.querySelector('.tile[data-id="albo1"]').getBoundingClientRect();return r.top+r.height/3});
+  await p.mouse.move(x,y);await p.mouse.down();await p.waitForSelector("#quickDialog[open]");await p.mouse.up();await p.waitForTimeout(80);
+  eq(await p.evaluate(()=>[view,$("quickDialog").open,$("quickDialogWho").textContent]),["home",true,"Albo #1"]);
+  await p.click("#quickDialog >> text=Vattnad");await p.waitForFunction(()=>/Vattnad idag/.test($("toast").textContent));
+  eq(await p.evaluate(()=>[view,$("quickDialog").open,quickDoc(plants.find(q=>q.id==="albo1")).watered,!!document.querySelector(".hold-hint")]),["home",false,true,false]);
+  /* A finger that moves is scrolling, and a short tap still opens the plant */
+  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(2,y+40,{steps:3});await p.waitForTimeout(600);eq(await p.evaluate(()=>$("quickDialog").open),false);await p.mouse.up();
+  await p.click('.tile[data-id="albo1"]');await p.waitForFunction(()=>view==="albo1");
+});
+test("then and now shows the first and latest photo and opens the comparison",async p=>{
+  await load(p);const id=await p.evaluate(()=>/openThenNow\('(.+?)'\)/.exec(document.querySelector(".then-now button").outerHTML)[1]);
+  eq(await p.evaluate(id=>{const ph=mainPhotos(plants.find(q=>q.id===id));return [ph[0].id,ph[ph.length-1].id].join()===[...document.querySelectorAll(".then-now img")].map(i=>i.dataset.pid).join()},id),true);
+  await p.click(".then-now button");eq(await p.evaluate(()=>[view,$("cmpFold").open]),[id,true]);
+  const top=await p.evaluate(()=>[$("cmpFold").getBoundingClientRect().top,$("plantTabs").getBoundingClientRect().bottom]);ok(top[0]>=top[1]-1,"the heading is hidden behind the tabs: "+top);
+});
+test("a search does not follow along to the other collection",async p=>{
+  await load(p);await p.click("#searchBtn");await p.fill("#plantSearch","albo");await p.click(".gswitch");
+  eq(await p.evaluate(()=>[ui.q,!!ui.search,activeGroup]),["",false,"other"]);
+});
 test("search also finds notes and shows them",async p=>{
   await load(p);await p.click("#searchBtn");await p.fill("#plantSearch","FENESTRERING");
   eq(await p.$$eval(".tile-name",e=>e.map(x=>x.textContent)),["Albo #1"]);ok((await text(p,".tile-sub")).includes("Första fenestreringen"),await text(p,".tile-sub"));
@@ -886,7 +927,7 @@ test("playback runs to the last photo",async p=>{
 const live=p=>p.waitForFunction(()=>$("camVideo").videoWidth>0&&$("camBox").classList.contains("live"));
 test("camera with ghost takes a photo",async p=>{
   await load(p);await p.evaluate(()=>{go("albo1");openPhotoDialog("albo1")});await p.click("#openCameraBtn");await live(p);
-  eq(await p.evaluate(()=>[$("camRound").hidden,$("camSkip").hidden,$("camGhost").style.display]),[true,true,"block"]);
+  eq(await p.evaluate(()=>[$("camName").textContent,$("camSkip").hidden,$("camGhost").style.display,$("camGrid").hidden]),["Albo #1",true,"block",true]);
   await p.click("#camShutter");await p.waitForFunction(()=>!$("cameraDialog").open&&$("preview").naturalWidth>0);
   await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);
   eq(await p.evaluate(()=>[currentPlant().photos.length,camStream]),[8,null]);
@@ -894,10 +935,10 @@ test("camera with ghost takes a photo",async p=>{
 test("photo round: shoot, skip, mark a new leaf and remove a bad shot",async p=>{
   const s=seed();s.plants[1].photos=[];s.plants[1].createdAt=iso(-30);
   await load(p,s);await p.click(".due-row >> text=Fotorunda");await live(p);
-  const name=()=>text(p,"#camRound strong");
-  eq([await name(),await text(p,"#camRound span"),await text(p,"#camClose")],["Thai Constellation","1 av 3","Avbryt"]);
+  const name=()=>text(p,"#camName"),step=async()=>(await text(p,"#camRefText")).split(".")[0];
+  eq([await name(),await step(),await text(p,"#camClose")],["Thai Constellation","1 av 3","Avbryt"]);
   if(SHOTS)await p.screenshot({path:path.join(SHOTS,"runda.png")});
-  await p.click("#camShutter");await p.waitForFunction(()=>/Deliciosa/.test($("camRound").textContent));eq(await text(p,"#camClose"),"Klar");
+  await p.click("#camShutter");await p.waitForFunction(()=>/Deliciosa/.test($("camName").textContent));eq(await text(p,"#camClose"),"Klar");
   await p.click("#camSkip");eq(await name(),"Albo #1");
   await p.click("#camShutter");await p.waitForFunction(()=>$("roundDialog").open);
   eq(await p.$$eval(".round-row b",e=>e.map(x=>x.textContent)),["Thai Constellation","Albo #1"]);
@@ -909,9 +950,21 @@ test("photo round: shoot, skip, mark a new leaf and remove a bad shot",async p=>
 },{camera:true});
 test("cancelling a photo round keeps the shots already taken",async p=>{
   await load(p);await p.click(".due-row >> text=Fotorunda");await live(p);
-  await p.click("#camShutter");await p.waitForFunction(()=>/2 av 2/.test($("camRound").textContent));await p.click("#camClose");
+  await p.click("#camShutter");await p.waitForFunction(()=>/2 av 2/.test($("camRefText").textContent));await p.click("#camClose");
   await p.waitForFunction(()=>$("roundDialog").open);await p.click("#roundDone");
   eq(await p.evaluate(()=>[plants.find(x=>x.id==="del").photos.length,plants.find(x=>x.id==="albo1").photos.length,round]),[4,7,null]);
+},{camera:true});
+test("the camera shows lamp and zoom only when the phone has them, and remembers the ghost",async p=>{
+  await load(p);await p.evaluate(()=>{go("albo1");openPhotoDialog("albo1")});
+  await p.evaluate(()=>{window.asked=[];window.caps={};MediaStreamTrack.prototype.getCapabilities=()=>window.caps;MediaStreamTrack.prototype.applyConstraints=async c=>{asked.push(c.advanced[0])}});
+  const shown=()=>p.evaluate(()=>[!$("camTorch").hidden,!$("camZoom").hidden]);
+  await p.click("#openCameraBtn");await live(p);eq(await shown(),[false,false]);await p.click("#camClose");
+  await p.evaluate(()=>{caps={torch:true,zoom:{min:1,max:2.5}}});await p.click("#openCameraBtn");await live(p);eq(await shown(),[true,true]);
+  await p.click("#camTorch");await p.click("#camZoom");await p.click("#camZoom");eq(await p.evaluate(()=>asked),[{torch:true},{zoom:2},{zoom:1}]);
+  await p.click("#camGhostBtn");eq(await p.evaluate(()=>[$("camGhost").style.opacity,$("camGrid").hidden,$("camGhostBtn").getAttribute("aria-pressed")]),["0",false,"false"]);
+  await p.fill("#camOpacity","60");await p.evaluate(()=>$("camOpacity").dispatchEvent(new Event("change")));eq(await p.evaluate(()=>$("camGhost").style.opacity),"0.6","moving the slider turns the ghost on");
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"kamera.png")});
+  await p.click("#camClose");await p.click("#openCameraBtn");await live(p);eq(await p.inputValue("#camOpacity"),"60");
 },{camera:true});
 /* ── Film ── */
 test("timeline film",async p=>{
@@ -1002,7 +1055,7 @@ test("text meets a 4.5:1 contrast in both themes",async p=>{
       const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
       const out=[];
       for(const e of document.querySelectorAll("#app *,#dock *")){
-        if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||!e.getBoundingClientRect().width||e.closest("svg,.hero,.tile-photo,.sale-photo,.cmp"))continue;
+        if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||!e.getBoundingClientRect().width||e.closest("svg,.hero,.tn-pair,.tile-photo,.sale-photo,.cmp"))continue;
         const layers=[];let img=false;
         for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(s.backgroundImage!=="none"&&n!==document.documentElement)img=true;const c=parse(s.backgroundColor);if(c[3])layers.push(c);if(c[3]===1)break}
         if(img)continue;

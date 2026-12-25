@@ -359,7 +359,8 @@ function paintCompare(photo,side){
   const S=side.toUpperCase();
   const img=$("cmp"+S);
   showPhoto(img,photo.id);
-  $("cmpTag"+S).textContent=shortDate(photo.date)+(photo.newLeaf?" · nytt blad":"");
+  $("cmpTag"+S).textContent=shortDate(photo.date);
+  $("cmpTag"+S).classList.toggle("leaf",!!photo.newLeaf);
   const s=$("cmpSel"+S);
   if(s&&s.value!==photo.id)s.value=photo.id;
 }

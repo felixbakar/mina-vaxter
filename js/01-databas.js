@@ -362,6 +362,7 @@ function normalizePlant(p){
     p.issues=objectsOf(p.issues).map(i=>normalizeIssue(i,p.createdAt));
     if(!p.issues.length)delete p.issues;
   }
+  if("order" in p&&!Number.isFinite(p.order))delete p.order;
   if("remind" in p&&typeof p.remind!=="boolean")delete p.remind;
   if("updatedAt" in p&&(typeof p.updatedAt!=="string"||isNaN(new Date(p.updatedAt))))delete p.updatedAt;
   const parts={

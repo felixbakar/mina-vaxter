@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="css/plus.css">
 <link rel="stylesheet" href="css/layout.css">
 <link rel="stylesheet" href="css/forms.css">
+<link rel="stylesheet" href="css/camera.css">
 <link rel="stylesheet" href="css/dark.css">
 <script src="js/00-tema.js"></script>
 </head>
@@ -63,6 +64,8 @@
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 14.5V4M8 7.8 12 4l4 3.8M5.5 12v7.8h13V12"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.6l4.2 4.2 8.8-9"/></symbol>
   <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M6 20v-9.3a6 6 0 0 1 12 0V20l-2-1.7L14 20l-2-1.7L10 20l-2-1.7zM10 11v.4M14 11v.4"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol>
+  <symbol id="i-torch" viewBox="0 0 24 24"><path d="M13.5 3 6 13.5h5L10.5 21 18 10.5h-5z"/></symbol>
   <symbol id="i-flip" viewBox="0 0 24 24"><path d="M5 9.6A7.4 7.4 0 0 1 18.4 8M18.9 4.3V8.4h-4.1M19 14.4A7.4 7.4 0 0 1 5.6 16M5.1 19.7v-4.1h4.1"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></symbol>
 </svg>
@@ -107,7 +110,7 @@
       <button type="button" id="turnPhoto" aria-label="Rotera bilden" hidden><svg class="ic" aria-hidden="true"><use href="#i-turn"/></svg></button>
     </div>
     <div class="pick" id="photoPick">
-      <button type="button" class="pick-btn main" id="openCameraBtn"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg><b>Ta bild</b><span>Med förra bilden som spöke</span></button>
+      <button type="button" class="pick-btn main" id="openCameraBtn"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg><b>Ta bild</b><span>Med förra bilden ovanpå</span></button>
       <label class="pick-btn" for="photoFile"><svg class="ic" aria-hidden="true"><use href="#i-gallery"/></svg><b>Välj bild</b><span id="pickHint">En eller flera</span><input id="photoFile" type="file" accept="image/*"></label>
     </div>
     <p id="photoHint" class="field-hint"></p>
@@ -317,6 +320,28 @@
     <ul class="round-list" id="roundList"></ul>
     <div class="modal-actions">
       <button class="primary" id="roundDone">Klar</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="orderDialog">
+  <div class="modal">
+    <h2 id="orderTitle">Min ordning</h2>
+    <p>Dra i handtaget till höger för att flytta en växt.</p>
+    <ol class="order-list" id="orderList"></ol>
+    <div class="modal-actions">
+      <button class="secondary" id="orderCancel">Avbryt</button>
+      <button class="primary" id="orderSave">Spara</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="quickDialog">
+  <div class="modal">
+    <h2 id="quickTitle">Gjort idag</h2>
+    <div id="quickBody"></div>
+    <div class="modal-actions">
+      <button class="secondary" id="quickClose">Stäng</button>
     </div>
   </div>
 </dialog>
@@ -539,29 +564,35 @@
   </div>
 </dialog>
 
-<dialog id="cameraDialog">
+<dialog id="cameraDialog" aria-labelledby="camName">
   <div class="cam-wrap">
+    <div class="cam-top">
+      <button type="button" class="cam-close" id="camClose">Avbryt</button>
+      <div class="cam-title"><strong id="camName"></strong><span id="camRefText"></span></div>
+      <button type="button" class="cam-round-btn" id="camTorch" aria-label="Lampa" aria-pressed="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-torch"/></svg></button>
+    </div>
     <div class="cam-stage" id="camStage">
-      <div class="cam-round" id="camRound" hidden></div>
       <div class="cam-box" id="camBox">
         <video id="camVideo" playsinline muted autoplay></video>
         <canvas id="camLive"></canvas>
         <img id="camGhost" alt="">
+        <i class="cam-grid" id="camGrid"></i>
+        <i class="cam-flash" id="camFlash"></i>
+        <button type="button" class="cam-zoom" id="camZoom" aria-label="Zoom 1 gånger" hidden>1×</button>
       </div>
     </div>
     <div class="cam-panel">
       <div class="cam-slider" id="camSliderRow">
-        <span><svg class="ic" aria-hidden="true"><use href="#i-ghost"/></svg></span>
-        <input id="camOpacity" type="range" min="0" max="85" value="40" aria-label="Hur tydligt spöket syns">
-        <span id="camOpacityVal">40%</span>
+        <label for="camOpacity">Förra bilden</label>
+        <input id="camOpacity" type="range" min="0" max="85" value="40" aria-label="Hur tydligt förra bilden syns">
+        <span id="camOpacityVal">40 %</span>
       </div>
       <div class="cam-buttons">
-        <button type="button" class="cam-sec" id="camClose">Avbryt</button>
+        <button type="button" class="cam-last" id="camGhostBtn" aria-label="Visa förra bilden ovanpå" aria-pressed="true"><img id="camGhostThumb" alt=""><svg class="ic" aria-hidden="true"><use href="#i-ghost"/></svg></button>
         <button type="button" class="cam-shutter" id="camShutter" aria-label="Ta bild" autofocus></button>
-        <button type="button" class="cam-sec" id="camFlip"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg> Vänd</button>
+        <button type="button" class="cam-round-btn" id="camFlip" aria-label="Byt kamera"><svg class="ic" aria-hidden="true"><use href="#i-flip"/></svg></button>
       </div>
       <button type="button" class="cam-skip" id="camSkip" hidden>Hoppa över växten</button>
-      <div class="cam-ref" id="camRefText"></div>
     </div>
   </div>
 </dialog>
@@ -597,6 +628,8 @@
 <script src="js/24-bildvisare.js"></script>
 <script src="js/25-ark.js"></script>
 <script src="js/26-delbilder.js"></script>
+<script src="js/27-ordning.js"></script>
+<script src="js/28-snabbval.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>
