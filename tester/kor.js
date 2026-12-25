@@ -629,7 +629,7 @@ test("log files from different sensors are understood",async p=>{
 });
 test("sensor readings for a place are drawn, used in remarks, undone and backed up",async p=>{
   await load(p,placed());await p.evaluate(()=>{ui.part="plan";go("stats")});await p.click("text=Läs in mätvärden från en sensor");await still(p,"sensorDialog");
-  await p.selectOption("#sensorPlace","Växtskåpet");ok(await p.isDisabled("#sensorSave"));
+  await p.selectOption("#sensorPlace","Växtskåpet");ok(await p.isDisabled("#sensorSave"));eq(await p.evaluate(()=>getComputedStyle($("sensorSave")).opacity),"0.45","looks as if there is nothing to add yet");
   const rows=[];for(let d=-40;d<=-1;d++)for(const [h,v] of [["08:00",13],["20:00",15]])rows.push(`${iso(d)} ${h},${v},${40+(d+40)%5}`);
   await p.setInputFiles("#sensorFile",{name:"log.csv",mimeType:"text/csv",buffer:Buffer.from("Time,Temp,Humidity\n"+rows.join("\n"))});await p.waitForFunction(()=>!$("sensorSave").disabled);
   ok(/^80 mätningar från .+ till .+\. I snitt 14 °C och 42 % luftfuktighet\.$/.test(await p.textContent("#sensorText")),await p.textContent("#sensorText"));await shot(p,"sensor");

@@ -24,7 +24,7 @@ function whiteShare(img,path){
   return white+green<WHITE_AREA?null:{share:white/(white+green),mask};
 }
 MEASURE_MODES.outline={
-  hint:"Rita runt ett blad",empty:"Rita runt ett blad med fingret",note:"Det rosa räknas som vitt. Ljus med färg, till exempel från en växtlampa, gör mätningen osäker.",
+  hint:"Rita runt ett blad",empty:"Rita runt ett blad med fingret",note:"Följ kanten noga, för en ljus vägg bakom bladet räknas också. Det rosa är det som räknas som vitt. Färgat ljus gör mätningen osäker.",
   started:()=>measure.path.length>0,
   value:()=>measure.share===null?null:Math.round(measure.share*100),
   result:v=>`Ungefär ${v} % av bladet är vitt`,

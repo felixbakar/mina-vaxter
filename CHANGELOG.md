@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.33.2 – 2026-12-25
+
+- "Vitt" says that the outline has to follow the edge of the leaf, since a light wall behind it is counted as white. `js/48-vitt.js`
+- The main button of a form is dimmed until there is something to save. `css/forms.css`
+
 ## 3.33.1 – 2026-12-25
 
 - "Fukta mosspinnen" is among the suggested reminders for a plant. `CHORE_PRESETS` in `js/44-paminnelser.js`

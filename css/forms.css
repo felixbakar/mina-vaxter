@@ -166,3 +166,5 @@ input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1)}
 /* A rounded canvas in a rounded box that scrolls leaves black corners in Chromium, so here the content scrolls instead of the box */
 #filmDialog{overflow:hidden}
 #filmDialog .modal{max-height:inherit;overflow-y:auto}
+/* A button that has nothing to do yet looks like it */
+.modal-actions .primary:disabled{opacity:.45}
