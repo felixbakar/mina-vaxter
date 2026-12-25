@@ -4,10 +4,11 @@
    plant (id, or null for the whole collection), group, log [the days it was done]}. */
 let chores=[];
 const CHORE_LOG=60,CHORES_MAX=300;
-/* A reminder with one of these names about a plant is the same thing as the care with that key: logging one does the other */
+/* Suggestions, for a plant or for everything. One with care is the same thing as the care with that key: logging one does the other. */
 const CHORE_PRESETS=[
-  {name:"Vrid växten",every:14,care:"turned"},
-  {name:"Torka av bladen",every:30,care:"cleaned"},
+  {name:"Vrid växten",every:14,plant:true,care:"turned"},
+  {name:"Torka av bladen",every:30,plant:true,care:"cleaned"},
+  {name:"Fukta mosspinnen",every:3,plant:true},
   {name:"Fyll på luftfuktaren",every:3},
   {name:"Rengör växtskåpet",every:30}
 ];
@@ -89,7 +90,7 @@ function openChores(){
 let choreTarget=null;
 function paintChorePresets(){
   const name=$("choreName").value.trim(),forPlant=!!$("chorePlant").value;
-  $("chorePresets").innerHTML=CHORE_PRESETS.filter(x=>!!x.care===forPlant).map(x=>`<button type="button" class="preset${x.name===name?" on":""}" aria-pressed="${x.name===name}" data-name="${x.name}">${x.name}</button>`).join("");
+  $("chorePresets").innerHTML=CHORE_PRESETS.filter(x=>!!x.plant===forPlant).map(x=>`<button type="button" class="preset${x.name===name?" on":""}" aria-pressed="${x.name===name}" data-name="${x.name}">${x.name}</button>`).join("");
 }
 function openChoreDialog(id=null,plantId=""){
   const c=id?chores.find(x=>x.id===id):null;

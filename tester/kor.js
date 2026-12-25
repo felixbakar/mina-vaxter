@@ -702,6 +702,12 @@ test("the month that was is summed up during the first week of the next",async p
   const html=await p.evaluate(()=>{const d=document.createElement("div");d.innerHTML=monthRecapHtml("2026-05");$("app").append(d);return d.innerText.replace(/\s+/g," ")});ok(/^Maj 2 nya blad 3 bilder Flest nya blad fick Albo #1, 2 st\. Mest på höjden: Albo #1, 6,5 cm\. Dela som bild$/.test(html.trim()),html);
   if(SHOTS)await p.locator("#monthRecap >> nth=-1").screenshot({path:path.join(SHOTS,"manaden.png")});eq(await p.evaluate(()=>monthRecapHtml("2026-04")),"");
 });
+test("suggested reminders fit what they are about",async p=>{
+  await load(p);const names=id=>p.evaluate(id=>{openChoreDialog(null,id);const l=[...$("chorePresets").children].map(b=>b.textContent);$("choreDialog").close();return l},id);
+  eq(await names("albo1"),["Vrid växten","Torka av bladen","Fukta mosspinnen"]);eq(await names(""),["Fyll på luftfuktaren","Rengör växtskåpet"]);
+  await p.evaluate(()=>openChoreDialog(null,"albo1"));await still(p,"choreDialog");await p.click("#chorePresets >> text=Fukta mosspinnen");eq(await p.inputValue("#choreEvery"),"3");await p.click("#choreSave");await p.waitForFunction(()=>chores.length===1);
+  await p.evaluate(()=>choreDone(chores[0].id));await p.waitForFunction(()=>chores[0].log.length===1);eq(await p.evaluate(()=>eventsOf(plantById("albo1"))[0].type),"Fukta mosspinnen","no care of its own, so it is an event");
+});
 test("the screen is kept on while a backup is made and let go afterwards",async p=>{
   await load(p);await p.evaluate(()=>{window._lock=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async t=>{_lock.push("on "+t);return {release:async()=>{_lock.push("off")}}}}})});
   await exportFile(p);await p.waitForFunction(()=>_lock.length>=2);const l=await p.evaluate(()=>_lock);eq([l[0],l.filter(x=>x==="off").length],["on screen",l.length/2]);

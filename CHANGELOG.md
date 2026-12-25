@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.33.1 – 2026-12-25
+
+- "Fukta mosspinnen" is among the suggested reminders for a plant. `CHORE_PRESETS` in `js/44-paminnelser.js`
+
 ## 3.33.0 – 2026-12-25
 
 - "Vitt" in "Mät i bilden" works out how much of a variegated leaf is white, from an outline drawn with the finger. What counts as white is marked, so that the result can be judged. It is saved as a reading of its own and drawn as a curve. `js/48-vitt.js`
