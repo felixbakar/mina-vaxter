@@ -464,3 +464,13 @@ html[data-theme=dark] .cal .now b{color:#FF8ACB}
 .leaf-row.close-row button{height:132px;border-radius:36px 6px 36px 6px}
 .close-row button::after{content:none}
 .issue-card .close-row{margin:14px -18px 0 -14px;padding:0 18px}
+
+/* ── Costs ── */
+.cost-list{list-style:none;margin:0;padding:0}
+.cost-list button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:58px;border-top:1.5px solid var(--line);text-align:left}
+.cost-list span{min-width:0;overflow-wrap:anywhere}
+.cost-list b{display:block;font-weight:650}
+.cost-list time{color:var(--muted);font-size:14px}
+.cost-list strong{flex:none}
+#economy .sub-h{margin:28px 0 12px}
+#economy .metric-row{margin-bottom:14px}

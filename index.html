@@ -347,6 +347,24 @@
   </div>
 </dialog>
 
+<dialog id="costDialog">
+  <div class="modal">
+    <h2 id="costTitle">Ny utgift</h2>
+    <label for="costName">Vad?</label>
+    <input id="costName" type="text" maxlength="60" autocomplete="off" placeholder="T.ex. sphagnum">
+    <div class="water-presets" id="costNames" role="group" aria-label="Förslag"></div>
+    <div class="info-grid">
+      <div><label for="costAmount">Pris (kr)</label><input id="costAmount" type="number" min="0" step="1" inputmode="decimal"></div>
+      <div><label for="costDate">Datum</label><input id="costDate" type="date"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="secondary danger" id="costDelete" hidden>Ta bort</button>
+      <button class="secondary" id="costCancel">Avbryt</button>
+      <button class="primary" id="costSave">Spara</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="issueDialog">
   <div class="modal">
     <h2 id="issueTitle">Problem</h2>
@@ -833,6 +851,7 @@
 <script src="js/42-skotselkort.js"></script>
 <script src="js/43-narbilder.js"></script>
 <script src="js/44-paminnelser.js"></script>
+<script src="js/45-ekonomi.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

@@ -47,6 +47,7 @@ function renderMenu(){
     ["Dela och sälj",[
       ...sale,
       mainPhotos(cp).length>1?item("film","Gör film","openFilmDialog(view)"):"",
+      mainPhotos(cp).length>2?item("gallery","Tidslinjen som bild","shareSeries(this,view)"):"",
       `<button class="menu-item" onclick="exportPlant(view)">${ic("file")}Spara som fil</button>`]],
     ["Växten",[
       item("card","Växtkort","openInfoDialog(view)"),

@@ -1,4 +1,4 @@
-/* ───────── Overview: key figures, two-week agenda, leaves per month, growth rate and economy ───────── */
+/* ───────── Overview: key figures, two-week agenda, leaves per month and growth rate ───────── */
 const AGENDA_DAYS=14,RANK_ROWS=8;
 function toggleOpen(key){ui.open[key]=!ui.open[key];render()}
 function agendaItems(){
@@ -100,22 +100,6 @@ function rootingHtml(){
     ${rootingRows()}
     ${rows.length?'<p class="sec-sub">Dagar till första rötterna, i snitt per medium</p>':""}
     ${rows.length||lost?`<dl class="facts">${rows.map(r=>`<div><dt>${escapeHtml(r.k)}, ${plural(r.n,"stickling","sticklingar")}</dt><dd>${plural(r.avg,"dag","dagar")}</dd></div>`).join("")}${lost?`<div><dt>Klarade sig</dt><dd>${list.length-lost} av ${list.length}</dd></div>`:""}</dl>`:""}</section>`;
-}
-function economyHtml(){
-  const pool=scope();
-  const cost=pool.reduce((s,p)=>s+(num(p.info&&p.info.pris)||0),0);
-  const sold=pool.filter(isSold).reduce((s,p)=>s+(p.sale.soldPrice||0),0);
-  const ask=pool.filter(isForSale).reduce((s,p)=>s+(p.sale.price||0),0);
-  if(!cost&&!sold&&!ask)return "";
-  const net=sold-cost;
-  return `<section class="sec"><div class="sec-head"><h2 class="display">Ekonomi</h2></div>
-    <dl class="facts">
-      <div><dt>Inköpta växter</dt><dd>${kr(cost)}</dd></div>
-      <div><dt>Sålda växter</dt><dd>${kr(sold)}</dd></div>
-      ${ask?`<div><dt>Till salu just nu</dt><dd>${kr(ask)}</dd></div>`:""}
-      <div><dt>Sålt minus inköpt</dt><dd>${net<0?"−":""}${kr(Math.abs(net))}</dd></div>
-    </dl>
-    <p class="rg-note small">Inköpspris fyller du i under Växtkort på varje växt.</p></section>`;
 }
 /* How many plants there have been at each time, from the first to today */
 function sizePoints(){

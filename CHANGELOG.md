@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.26.0 – 2026-12-25
+
+- "Tidslinjen som bild" in the menu of a plant makes one picture of up to twelve photos, evenly spread from the first to the latest. `seriesImage` in `js/26-delbilder.js`
+- "Ekonomi" counts soil, pots, lamps and other costs, and can be shown for one year at a time. The costs are part of the backup. It also shows which plants have sold the most cuttings, and a plant shows what its cuttings have been sold for. `js/45-ekonomi.js`
+
 ## 3.25.0 – 2026-12-25
 
 - Photos can belong to a problem. "Fota" on the card of a problem takes a close-up for it, and the card shows them in order with the day of the problem, so that it is clear whether it gets better. `issuePhotos` in `js/22-halsa.js`

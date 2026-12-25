@@ -8,6 +8,11 @@ function descendantsOf(id){
   walk(id);
   return out;
 }
+/* What the cuttings from a plant, and theirs in turn, have been sold for: {n, sum} */
+function soldOffspring(p){
+  const list=[...descendantsOf(p.id)].map(plantById).filter(q=>q!==p&&isSold(q));
+  return {n:list.length,sum:list.reduce((s,q)=>s+(q.sale.soldPrice||0),0)};
+}
 function cuttingInfo(p){
   const c=p.cutting;
   if(!c||!c.startDate)return null;
@@ -44,6 +49,8 @@ function familyHtml(p){
     if(ci.potted)rows.push(`<div class="fam-row"><span>Planterad</span><b>${formatDate(ci.pottedDate)}</b></div>`);
   }
   if(kids.length)rows.push(`<div class="fam-row"><span>Sticklingar</span><b>${kids.map(plantLink).join(", ")}</b></div>`);
+  const sold=soldOffspring(p);
+  if(sold.n)rows.push(`<div class="fam-row"><span>Sålda sticklingar</span><b>${sold.n} för ${kr(sold.sum)}</b></div>`);
   return `<div class="family"><strong>Släkt och stickling</strong>${rows.join("")}</div>`;
 }
 function syncCutFields(){

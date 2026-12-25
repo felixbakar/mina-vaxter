@@ -596,6 +596,33 @@ test("a month is shared as a picture with the photos of its days",async p=>{
     const [y,m,d]=day.split("-").map(Number),empty=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,n=new Date(y,m,0).getDate(),rows=Math.ceil((empty+n)/7),w=(1080-120-60)/7,h=Math.min(172,(900-(rows-1)*10)/rows),at=k=>{const j=empty+k-1;return [...c.getImageData(60+j%7*(w+10)+w*.8,236+Math.floor(j/7)*(h+10)+h*.6,1,1).data]};return [i.width,i.height,at(d)]},["data:image/jpeg;base64,"+fs.readFileSync(f).toString("base64"),day]);
   eq(px.slice(0,2),[1080,1350]);ok(!(Math.abs(px[2][0]-0x15)<14&&Math.abs(px[2][1]-0x49)<14),"no photo in the cell: "+px[2]);
 });
+test("the timeline is shared as one picture with evenly spread photos",async p=>{
+  const s=seed(),a=s.plants.find(x=>x.id==="albo1"),img=a.photos[0].data;a.photos=Array.from({length:20},(_,i)=>({id:"t"+i,date:iso(-100+(i<10?i:i*5)),data:img,newLeaf:i%5===4}));await load(p,s);
+  const pick=n=>p.evaluate(n=>{const q=plantById("albo1");return seriesPhotos({photos:q.photos.slice(0,n)}).map(x=>x.id)},n);
+  for(const [n,want] of [[2,2],[3,3],[5,4],[8,6],[11,9],[20,12]]){const l=await pick(n);eq([l.length,new Set(l).size,l[0],l[l.length-1]],[want,want,"t0","t"+(n-1)],n+" photos")}
+  const days=await p.evaluate(()=>seriesPhotos(plantById("albo1")).map(x=>daysBetween("2020-01-01",x.date)));eq(days.slice().sort((x,y)=>x-y),days,"in order");
+  await p.evaluate(()=>{navigator.canShare=undefined;go("albo1");toggleMenu()});const [d]=await Promise.all([p.waitForEvent("download"),p.click("#plantMenu >> text=Tidslinjen som bild")]);ok(/-tidslinje\.jpg$/.test(d.suggestedFilename()));if(SHOTS)await d.saveAs(path.join(SHOTS,"tidslinje.jpg"));
+  eq(await p.evaluate(async()=>{const i=await loadImage(URL.createObjectURL(await seriesImage(plantById("albo1"))));return [i.width,i.height>1700]}),[1080,true]);
+});
+test("economy: purchases, other costs and sales, in total and per year",async p=>{
+  const s=seed();s.plants.forEach(x=>{delete x.info;delete x.sale});const a=s.plants.find(x=>x.id==="albo1"),b=s.plants.find(x=>x.id==="del");a.info={pris:"900",kopt:"2024-05-05"};b.info={pris:"100",kopt:"2025-03-03"};b.sale={sold:true,forSale:false,soldDate:"2025-09-09",soldPrice:450};
+  await load(p,s);await p.evaluate(()=>{ui.part="alla";go("stats")});const facts=()=>p.$$eval("#economy .facts div",e=>e.map(x=>x.innerText.replace(/\s+/g," ")));
+  eq(await facts(),["Inköpta växter 1 000 kr","Sålda växter 450 kr","Sålt minus inköpt −550 kr"]);
+  await p.click("#economy >> text=Lägg till utgift");await still(p,"costDialog");await p.click("#costNames >> text=Jord");await p.fill("#costAmount","120");await p.fill("#costDate","2025-01-02");await p.click("#costSave");await p.waitForFunction(()=>!$("costDialog").open);
+  eq((await facts()).slice(1),["Jord, krukor och annat 120 kr","Sålda växter 450 kr","Sålt minus utgifter −670 kr"]);await shot(p,"ekonomi");
+  await p.click("#economy .preset >> text=2025");eq(await facts(),["Inköpta växter 100 kr","Jord, krukor och annat 120 kr","Sålda växter 450 kr","Sålt minus utgifter 230 kr"]);
+  await p.click("#economy .preset >> text=2024");eq(await facts(),["Inköpta växter 900 kr","Sålda växter 0 kr","Sålt minus inköpt −900 kr"]);eq(await p.locator(".cost-list li").count(),0);await p.click("#economy >> text=Totalt");
+  await p.click(".cost-list button");eq(await p.evaluate(()=>[$("costName").value,$("costAmount").value,$("costDelete").hidden]),["Jord","120",false]);await p.click("#costDelete");await p.waitForFunction(()=>!costs.length);await p.click("#toast button");await p.waitForFunction(()=>costs.length===1);
+  const f=await exportFile(p);await p.evaluate(()=>saveCosts([]));await p.evaluate(()=>openBackupDialog());await p.setInputFiles("#importFile",f);await p.click("#askOk");await p.waitForFunction(()=>costs.length===1&&!$("backupDialog").open);
+  await p.evaluate(async()=>{await saveChain;await loadPlants()});eq(await p.evaluate(()=>[costs[0].name,normalizeCosts([null,{amount:"-5"},{amount:"12,5",date:"igår"}]).map(c=>[c.name,c.amount])]),["Jord",[["Utgift",0],["Utgift",12.5]]]);
+});
+test("a plant shows what its cuttings have been sold for",async p=>{
+  const s=seed(),mk=(id,parentId,price)=>({id,name:id,parentId,group:"monstera",createdAt:iso(-50),photos:[],documents:[],...(price===undefined?{}:{sale:{sold:true,forSale:false,soldDate:iso(-5),soldPrice:price}})});
+  s.plants=s.plants.filter(x=>x.id==="albo1").concat([mk("k1","albo1",300),mk("k2","albo1"),mk("k3","k2",250),mk("k4","k2",null),mk("a","b"),mk("b","a",100)]);await load(p,s);
+  eq(await p.evaluate(()=>["albo1","k2","k1"].map(id=>{const x=soldOffspring(plantById(id));return [x.n,x.sum]})),[[3,550],[2,250],[0,0]]);
+  await p.evaluate(()=>{ui.tab="om";go("albo1")});ok(/Sålda sticklingar\s*3 för 550\skr/.test(await text(p,".family")),await text(p,".family"));
+  await p.evaluate(()=>{ui.part="alla";go("stats")});ok(/Moderväxter\s*Albo #1\s*3 sålda sticklingar\s*550\skr\s*k2/.test(await text(p,"#app")),"mothers in order");
+});
 test("photos of a problem are followed on its card",async p=>{
   const s=seed(),a=s.plants.find(x=>x.id==="albo1");a.issues=[{id:"i1",type:"Trips",since:iso(-20),every:7,treatments:[iso(-1)],solved:null}];a.photos[0].closeUp=true;a.photos[0].issue="i1";a.photos[0].date=iso(-15);
   await load(p,s);await p.evaluate(()=>{ui.tab="skotsel";go("albo1")});eq(await p.$$eval(".issue-card .close-row span",e=>e.map(x=>x.textContent)),["dag 5"]);

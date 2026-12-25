@@ -52,6 +52,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/42-skotselkort.js` | A picture with the care of a plant, for whoever takes it over |
 | `js/43-narbilder.js` | Close-ups, which are kept out of the timeline |
 | `js/44-paminnelser.js` | The user's own reminders, for a plant or the whole collection |
+| `js/45-ekonomi.js` | What the plants have cost and brought in |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

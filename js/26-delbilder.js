@@ -100,3 +100,48 @@ function sharePair(btn){
   if(pair.length<2||pair[0]===pair[1]){toast("Välj två olika bilder");return}
   return shareImage(btn,`${fileNameOf(p)}-fore-och-efter.jpg`,()=>pairImage(p,...pair),pair.map(x=>x.id).join());
 }
+
+/* The whole timeline in one picture: up to twelve photos, evenly spread over the days, with the first and the latest */
+const SERIES_MAX=12;
+function seriesPhotos(p){
+  const all=mainPhotos(p),n=Math.min(SERIES_MAX,all.length);
+  if(n<3)return all;
+  const count=n>=12?12:n>=9?9:n>=6?6:n>=4?4:3,first=dayNum(all[0].date),span=dayNum(all[all.length-1].date)-first,out=[];
+  /* The photo closest to each point in time, and never the same one twice. The last ones are kept for the points that remain. */
+  for(let i=0,from=0;i<count;i++){
+    const at=first+span*i/(count-1),to=all.length-(count-i);
+    let best=from;
+    for(let k=from;k<=to;k++)if(Math.abs(dayNum(all[k].date)-at)<Math.abs(dayNum(all[best].date)-at))best=k;
+    if(i===count-1)best=all.length-1;
+    out.push(all[best]);
+    from=best+1;
+  }
+  return out;
+}
+async function seriesImage(p){
+  const list=seriesPhotos(p),cols=list.length===4?2:3,rows=list.length/cols,gap=8,W=1080,w=(W-gap*(cols-1))/cols,h=w*(rows<2?1.5:1.15),foot=250;
+  const photosH=rows*h+(rows-1)*gap,H=Math.round(photosH+foot),cv=document.createElement("canvas"),ctx=cv.getContext("2d");
+  cv.width=W;cv.height=H;
+  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  ctx.fillStyle="#0F3D2C";ctx.fillRect(0,0,W,H);
+  for(const [i,x] of list.entries()){
+    const left=i%cols*(w+gap),top=Math.floor(i/cols)*(h+gap),day=daysBetween(list[0].date,x.date);
+    ctx.save();
+    ctx.beginPath();ctx.rect(left,top,w,h);ctx.clip();
+    drawCover(ctx,await loadImage(await photoUrl(x.id)),left,top,w,h);
+    const g=ctx.createLinearGradient(0,top+h-130,0,top+h);
+    g.addColorStop(0,"rgba(8,30,21,0)");g.addColorStop(1,"rgba(8,30,21,.78)");
+    ctx.fillStyle=g;ctx.fillRect(left,top+h-130,w,130);
+    ctx.fillStyle="#CDEB4B";canvasFont(ctx,800,cols===2?64:50,true);ctx.fillText(day?`Dag ${day}`:"Start",left+22,top+h-24);
+    ctx.restore();
+  }
+  const last=list[list.length-1],leaves=plantPhotos(p).filter(x=>x.newLeaf&&x.date>list[0].date).length,days=plural(daysBetween(list[0].date,last.date),"dag","dagar");
+  ctx.fillStyle="#FFFFFF";ctx.fillText(shrinkText(ctx,p.name,W-270,118,60),42,photosH+142);
+  ctx.fillStyle="#D5E5D6";canvasFont(ctx,600,38);ctx.fillText(leaves?`${plural(leaves,"nytt blad","nya blad")} på ${days}`:days,44,photosH+206);
+  canvasLeaf(ctx,W-190,photosH+62,1.35);
+  return toJpeg(cv);
+}
+function shareSeries(btn,id){
+  const p=plantById(id);
+  if(p)return shareImage(btn,`${fileNameOf(p)}-tidslinje.jpg`,()=>seriesImage(p),"tidslinje"+id);
+}
