@@ -1,0 +1,24 @@
+/* Temporary: a realistic demo collection with drawn plants instead of flat test shapes. Never merged to main. */
+module.exports=()=>{
+  const iso=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+  let k=7;const rnd=()=>(k=(k*16807)%2147483647)/2147483647;
+  const leaf=(x,y,s,r,c,v)=>{let cuts="";for(let i=0;i<3;i++)for(const q of [-1,1])cuts+=`<path d="M${q*46} ${-20+i*24}L${q*14} ${-6+i*20}" stroke="${v}" stroke-width="7" stroke-linecap="round"/>`;return `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 60C-50 40-66-10-46-46-32-70-8-68 0-50 8-68 32-70 46-46 66-10 50 40 0 60Z" fill="${c}"/>${cuts}<path d="M0 56V-44" stroke="rgba(255,255,255,.25)" stroke-width="3"/></g>`};
+  const plant=(n,c,bg,pot)=>{let s="";const cs=[c,c];for(let i=0;i<n;i++){const a=-70+i*(140/Math.max(1,n-1)),L=170+rnd()*150,x=300+Math.sin(a*Math.PI/180)*L,y=560-Math.cos(a*Math.PI/180)*L;s+=`<path d="M300 570Q${300+(x-300)*.3} ${560-(560-y)*.7} ${x} ${y}" stroke="#4d7a45" stroke-width="8" fill="none"/>`+leaf(x,y-10,1+rnd()*.7,a*.8,cs[i%2],bg)}
+    return "data:image/svg+xml;base64,"+Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="750"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg}"/><stop offset="1" stop-color="#b9a88f"/></linearGradient></defs><rect width="600" height="750" fill="url(#g)"/><rect y="640" width="600" height="110" fill="#8a6f55"/>${s}<path d="M215 560h170l-18 130h-134z" fill="${pot}"/></svg>`).toString("base64")};
+  const ph=(id,n,q,c,bg,pot,o={})=>({id,date:iso(n),data:plant(q,c,bg,pot),newLeaf:false,newLeafPending:false,rootPhoto:false,note:"",...o});
+  const A=["#2f6b43","#d9d6c3","#b5583c"],T=["#5f9468","#cfd6d8","#3c4247"],D=["#28593a","#e0d7c8","#e8e4da"],H=["#4b7f52","#d5cfc0","#7a8f6a"],R=["#7b9a4a","#dcd0c8","#c98f6b"],F=["#3f7a48","#c9d2c0","#55606b"];
+  return {plants:[
+    {id:"albo1",name:"Albo #1",createdAt:iso(-210),group:"monstera",info:{sort:"Monstera deliciosa Albo",plats:"Växtskåpet",lampa:"16",kruka:"17",kopt:iso(-210),fran:"Blomsterlandet",pris:"399"},
+      issues:[{id:"i1",type:"Trips",since:iso(-9),every:7,treatments:[iso(-8)],solved:null}],feed:{every:14,since:iso(-30)},
+      photos:[ph("a1",-210,2,...A),ph("a2",-170,3,...A,{newLeaf:true}),ph("a3",-128,4,...A,{newLeaf:true,note:"Första fenestreringen"}),ph("a4",-90,5,...A,{newLeaf:true}),ph("a5",-40,6,...A,{newLeaf:true}),ph("a6",-9,6,...A,{newLeafPending:true,note:"Nytt blad på gång i toppen"}),ph("ar1",-60,1,"#c9a36a","#e6ddcf","#9a7b4f",{rootPhoto:true,note:"Vita rötter"})],
+      documents:[{id:"d1",date:iso(-200),height:"42",leaves:"3",largestLeaf:"14",ppfd:"110",humidity:"45",temperature:"21",watered:true,repotted:true,note:"Ny jord"},{id:"d2",date:iso(-140),height:"55",leaves:"5",shoots:"1",largestLeaf:"19",ppfd:"150",humidity:"50",temperature:"22",watered:true,fertilized:true},{id:"d3",date:iso(-70),height:"71",leaves:"6",largestLeaf:"26",ppfd:"210",humidity:"55",temperature:"22",fertilized:true},{id:"d4",date:iso(-12),height:"82",leaves:"7",largestLeaf:"31",ppfd:"260",humidity:"60",temperature:"21.5",watered:true,note:"Ser fin ut"}]},
+    {id:"thai",name:"Thai Constellation",createdAt:iso(-20),group:"monstera",parentId:"albo1",info:{plats:"Växtskåpet"},cutting:{startDate:iso(-20),medium:"Sphagnum",pottedDate:null,firstRoots:null,logs:[]},photos:[ph("t1",-19,1,...T),ph("t2",-3,2,...T)],documents:[]},
+    {id:"del",name:"Deliciosa",createdAt:iso(-100),group:"monstera",info:{plats:"Vardagsrummet"},sale:{price:450,note:"3 blad, 12 cm kruka",since:iso(-5),sold:false},photos:[ph("e1",-90,4,...D),ph("e2",-50,5,...D,{newLeaf:true}),ph("e3",-20,7,...D,{newLeaf:true})],documents:[{id:"x1",date:iso(-90),height:"60",leaves:"4"},{id:"x2",date:iso(-20),height:"78",leaves:"6"}]},
+    {id:"ada",name:"Adansonii",createdAt:iso(-60),group:"monstera",photos:[ph("f1",-55,5,...F),ph("f2",-2,8,...F,{newLeaf:true})],documents:[]},
+    {id:"ny",name:"Obliqua",createdAt:iso(-1),group:"monstera",photos:[],documents:[]},
+    {id:"sold",name:"Såld planta",createdAt:iso(-150),group:"monstera",sale:{price:300,note:"",since:iso(-60),sold:true,soldDate:iso(-30),soldPrice:280},photos:[ph("s1",-70,3,...D)],documents:[]},
+    {id:"hoya",name:"Porslinsblomma",createdAt:iso(-60),group:"other",water:{every:12,season:true,log:[iso(-30)],since:iso(-60)},photos:[ph("h1",-58,3,...H),ph("h2",-6,5,...H)],documents:[]},
+    {id:"ros",name:"Rosstickling",createdAt:iso(-15),group:"other",water:{every:4,season:true,log:[iso(-1)],since:iso(-15)},photos:[ph("r1",-14,2,...R)],documents:[]},
+    {id:"orm",name:"Ormbunke",createdAt:iso(-12),group:"other",water:{every:5,season:true,log:[iso(-9)],since:iso(-12)},photos:[ph("o1",-3,9,"#5c8f3e","#cdd5c4","#6b5a4a")],documents:[]}
+  ]};
+};

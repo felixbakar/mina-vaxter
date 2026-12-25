@@ -1,0 +1,4 @@
+hem go("home")
+vakt openSitter()
+vakt2 openSitter();await new Promise(r=>setTimeout(r,300));$("sitterDialog").scrollTop=999
+plan ui.part="plan";go("stats");document.querySelector(".link-btn[onclick*=openSitter]").scrollIntoView({block:"center"})
