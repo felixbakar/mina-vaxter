@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.17.0 – 2026-12-25
+
+- The camera says how to move to repeat the previous photo ("Gå närmare", "Rikta åt höger", "Luta åt vänster"), and the frame turns green when it is right. Nothing is said when the two cannot be compared. `js/37-sikte.js`
+- Fitting a photo to the previous one takes about half the time, with the same accuracy in the test pictures. `js/34-passa-in.js`
+- Tests run three at a time, and corrupt data is tried in the new fields, forms and tabs as well. `tester/kor.js`, `tester/fuzz.js`
+
 ## 3.16.0 – 2026-12-25
 
 - Cuttings in water can be reminded of new water. "Nya sticklingar" turns it on for a week at a time, and "Stickling och släkt" changes the interval. It ends when the cutting is potted or moved to another medium. `js/36-vattenbyte.js`

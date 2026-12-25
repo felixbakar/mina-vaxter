@@ -159,33 +159,65 @@ window.addEventListener("resize",sizeFit);
 /* Lowest agreement that is trusted, where 1 is the same picture. In tests with a drawn room, the right place gave
    0.52 to 0.71, and photos of different plants at most 0.31. */
 const MATCH_MIN=.36;
-/* The direction of the edge in every point, as two numbers of at most length 1. Points outside the photo are 0. */
-function edgesOf(img,w,h,t){
-  const cv=document.createElement("canvas"),ctx=cv.getContext("2d",{willReadFrequently:true});
-  cv.width=w;cv.height=h;
-  drawFit(ctx,w,h,img,t,false);
-  const d=ctx.getImageData(0,0,w,h).data,n=w*h,lum=new Float32Array(n),gx=new Float32Array(n),gy=new Float32Array(n);
-  for(let i=0;i<n;i++)lum[i]=d[i*4+3]===255?d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11:-1;
-  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
-    const i=y*w+x,l=lum[i-1],r=lum[i+1],u=lum[i-w],b=lum[i+w];
-    if(l<0||r<0||u<0||b<0)continue;
-    const a=r-l,c=b-u,m=Math.hypot(a,c)+12;   /* 12 of 255 keeps noise in even areas from counting */
-    gx[i]=a/m;gy[i]=c/m;
-  }
-  return {gx,gy};
+/* The brightness of a picture, as numbers */
+function brightness(cv){
+  const {width:w,height:h}=cv,d=cv.getContext("2d").getImageData(0,0,w,h).data,lum=new Float32Array(w*h);
+  for(let i=0;i<lum.length;i++)lum[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;
+  return {w,h,lum};
 }
-/* How well b moved by (dx, dy) agrees with a, from -1 to 1 */
-function agreement(a,b,w,h,dx,dy){
-  let dot=0,na=0,nb=0;
-  const x0=Math.max(1,1+dx),x1=Math.min(w-1,w-1+dx),y1=Math.min(h-1,h-1+dy);
-  for(let y=Math.max(1,1+dy);y<y1;y++){
-    let i=y*w+x0,j=(y-dy)*w+x0-dx;
-    for(let x=x0;x<x1;x++,i++,j++){
-      const p=a.gx[i],q=a.gy[i],r=b.gx[j],s=b.gy[j];
-      dot+=p*r+q*s;na+=p*p+q*q;nb+=r*r+s*s;
+/* The same picture as drawFit draws, but only its brightness and much faster than through a canvas. -1 is outside the photo. */
+function placed({w:iw,h:ih,lum},w,h,t){
+  const out=new Float32Array(w*h),k=1/(Math.max(w/iw,h/ih)*t.z),c=Math.cos(t.r)*k,s=Math.sin(t.r)*k;
+  for(let v=0,o=0;v<h;v++)for(let u=0;u<w;u++,o++){
+    const X=u+.5-w/2-t.x*w,Y=v+.5-h/2-t.y*w,x=X*c+Y*s+iw/2-.5,y=Y*c-X*s+ih/2-.5,i=Math.floor(x),j=Math.floor(y);
+    if(i<0||j<0||i>=iw-1||j>=ih-1){out[o]=-1;continue}
+    const a=x-i,b=y-j,q=j*iw+i;
+    out[o]=(lum[q]*(1-a)+lum[q+1]*a)*(1-b)+(lum[q+iw]*(1-a)+lum[q+iw+1]*a)*b;
+  }
+  return out;
+}
+/* The direction of the edge in every point, as two numbers of at most length 1. Even areas and points outside the
+   photo are 0. at lists the points that are not and edge their directions, and sum is the total strength up to each
+   point, so that the strength of any rectangle is four lookups. */
+function edgesOf(img,w,h,t){
+  const lum=placed(img,w,h,t),dir=new Float32Array(w*h*2),at=[],edge=[],sum=new Float64Array((w+1)*(h+1));
+  for(let y=0;y<h;y++){
+    let row=0;
+    for(let x=0;x<w;x++){
+      const i=y*w+x;
+      if(x&&y&&x<w-1&&y<h-1&&lum[i-1]>=0&&lum[i+1]>=0&&lum[i-w]>=0&&lum[i+w]>=0){
+        const a=lum[i+1]-lum[i-1],c=lum[i+w]-lum[i-w],size=Math.sqrt(a*a+c*c);
+        if(size>6){
+          const k=1/(size+12),p=a*k,q=c*k;   /* 12 of 255 lets clear edges count more than faint ones */
+          dir[i*2]=p;dir[i*2+1]=q;
+          row+=p*p+q*q;
+          at.push(x,y);edge.push(p,q);
+        }
+      }
+      sum[(y+1)*(w+1)+x+1]=sum[y*(w+1)+x+1]+row;
     }
   }
-  return na&&nb?dot/Math.sqrt(na*nb):0;
+  return {dir,at:Int32Array.from(at),edge:Float32Array.from(edge),sum};
+}
+function strength(e,w,x0,y0,x1,y1){
+  const n=w+1;
+  return e.sum[y1*n+x1]-e.sum[y0*n+x1]-e.sum[y1*n+x0]+e.sum[y0*n+x0];
+}
+const MATCH_POINTS=1200;   /* a sample of this many edges is enough to compare two pictures */
+/* How well b moved by (dx, dy) agrees with a where they overlap, from -1 to 1 */
+function agreement(a,b,w,h,dx,dy){
+  const {at,edge}=a,dir=b.dir,n=at.length,every=Math.max(1,Math.round(n/2/MATCH_POINTS))*2;
+  let dot=0;
+  for(let k=0;k<n;k+=every){
+    const x=at[k]-dx,y=at[k+1]-dy;
+    if(x>=0&&y>=0&&x<w&&y<h){
+      const j=(y*w+x)*2;
+      dot+=edge[k]*dir[j]+edge[k+1]*dir[j+1];
+    }
+  }
+  const x0=Math.max(0,dx),y0=Math.max(0,dy),x1=Math.min(w,w+dx),y1=Math.min(h,h+dy);
+  const all=strength(a,w,x0,y0,x1,y1)*strength(b,w,x0-dx,y0-dy,x1-dx,y1-dy);
+  return all>0?dot*every/2/Math.sqrt(all):0;
 }
 /* A copy small enough to be drawn many times. Halving step by step keeps thin edges, which one large step would skip. */
 function smaller(img,side){
@@ -208,11 +240,12 @@ const MATCH_STEPS=[
   {w:88,zoom:1.015,zooms:1,turn:.75,turns:1,reach:1,keep:2},
   {w:176,zoom:1.008,zooms:2,turn:.4,turns:2,reach:2,keep:1}
 ];
-function matchPhotos(refPhoto,photo){
-  const [rw,rh]=sizeOf(refPhoto),ratio=rw/rh,steps=(n,f)=>Array.from({length:2*n+1},(_,i)=>f(i-n));
+/* refPhoto and photo are pictures of any kind. ratio is the shape of the frame, that of refPhoto if left out. */
+function matchPhotos(refPhoto,photo,ratio=sizeOf(refPhoto)[0]/sizeOf(refPhoto)[1],plan=MATCH_STEPS){
+  const steps=(n,f)=>Array.from({length:2*n+1},(_,i)=>f(i-n));
   let list=[{score:0,t:{...FIT_START}}];
-  for(const m of MATCH_STEPS){
-    const w=m.w,h=Math.round(w/ratio),ref=smaller(refPhoto,w*2.5),img=smaller(photo,w*2.5),a=edgesOf(ref,w,h,FIT_START),found=[];
+  for(const m of plan){
+    const w=m.w,h=Math.round(w/ratio),ref=brightness(smaller(refPhoto,w*1.5)),img=brightness(smaller(photo,w*1.5)),a=edgesOf(ref,w,h,FIT_START),found=[];
     for(const {t:from} of list)for(const z of steps(m.zooms,i=>m.zoom**i))for(const r of steps(m.turns,i=>i*m.turn*Math.PI/180)){
       const t={z:from.z*z,r:from.r+r,x:from.x,y:from.y},b=edgesOf(img,w,h,t);
       let top={score:-1,t};

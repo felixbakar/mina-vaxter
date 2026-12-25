@@ -1,10 +1,12 @@
 /* Usage: node tester/kor.js [filter]   (requires playwright). Screenshots: BILDER=dir node tester/kor.js
-   BROWSER=webkit runs the same tests in the engine used by Safari and all browsers on iPhone. */
+   BROWSER=webkit runs the same tests in the engine used by Safari and all browsers on iPhone.
+   WORKERS=1 runs one test at a time, which is easier to follow. The default is 3. */
 let pw;try{pw=require("playwright")}catch(e){pw=require("/opt/node22/lib/node_modules/playwright")}
 const fs=require("fs"),path=require("path"),os=require("os");
+const WORKERS=Number(process.env.WORKERS)||3;
 const ROOT=path.join(__dirname,".."),PORT=8123,URL0=`http://localhost:${PORT}/mina-vaxter/`;
 const seed=()=>JSON.parse(JSON.stringify(require("./testvaxter.js")()));
-let versionOverride=null,workerOverride=null;
+let versionOverride=null,workerOverride=null,files=0;
 const server=require("./server.js")(PORT,u=>u==="/version.js"&&versionOverride?Buffer.from(versionOverride):u==="/sw.js"&&workerOverride?Buffer.from(workerOverride):null);
 const SHOTS=process.env.BILDER,BROWSER=process.env.BROWSER||"chromium";
 const tests=[],only=process.argv[2];
@@ -695,7 +697,7 @@ const dump=p=>p.evaluate(async()=>{
 const exportFile=async p=>{
   await p.evaluate(()=>{navigator.canShare=undefined;openBackupDialog()});
   const [d]=await Promise.all([p.waitForEvent("download"),p.click("#exportBackupBtn")]);
-  const f=path.join(os.tmpdir(),"vaxt-test-backup.json");await d.saveAs(f);return f;
+  const f=path.join(os.tmpdir(),`vaxt-test-${process.pid}-${++files}.json`);await d.saveAs(f);return f;
 };
 const wipe=p=>p.evaluate(async()=>{for(const x of await getAll())await remove(x.id);await loadPlants();localStorage.clear();render()});
 test("backup export and import preserves data and images",async p=>{
@@ -824,7 +826,14 @@ test("random corrupt values never reach the screen",async p=>{
     const bad=await p.evaluate(async()=>{
       const out=[],look=w=>{const m=$("app").innerText.match(/.{0,30}(NaN|undefined|Infinity|\[object).{0,30}/i);if(m)out.push(w+": "+m[0])};
       for(const g of ["monstera","other"]){activeGroup=g;for(const v of ["home","sale","stats"]){view=v;render();look(v)}}
-      for(const q of plants){activeGroup=groupOf(q);view=q.id;render();look("plant");[openInfoDialog,openCuttingDialog,openSaleDialog,openDocumentationDialog,openSplitDialog,adText.bind(null,q)].forEach(f=>f(q.id));document.querySelectorAll("dialog[open]").forEach(d=>d.close())}
+      for(const q of plants){activeGroup=groupOf(q);view=q.id;for(const [t] of PLANT_TABS){ui.tab=t;render();look("plant "+t)}[openInfoDialog,openCuttingDialog,openSaleDialog,openDocumentationDialog,openSplitDialog,openRepotDialog,openLeftDialog,openGallery,openQuickDialog,adText.bind(null,q)].forEach(f=>{
+        f(q.id);
+        document.querySelectorAll("dialog[open]").forEach(d=>{
+          const all=d.innerText+" "+[...d.querySelectorAll("input,select")].map(i=>i.value).join(" "),m=all.match(/.{0,30}(NaN|undefined|Infinity|\[object|null).{0,30}/);
+          if(m)out.push(d.id+": "+m[0]);
+          d.close();
+        });
+      })}
       let n=0;for await(const x of readPlants((await buildBackup(()=>{})).blob))n++;
       if(n!==(await getAll()).length)out.push("backup is incomplete");
       return out;
@@ -1136,6 +1145,24 @@ test("a photo is fitted by hand and saved in the shape of the previous one",asyn
   await p.evaluate(()=>editPhoto("del","r1"));eq(await p.evaluate(()=>[$("fitPhoto").hidden,photoBefore($("photoDate").value).id]),[false,"r2"]);
   await p.evaluate(async()=>{$("photoDialog").close();const x=currentPlant();x.photos=x.photos.slice(0,1);await put(x);editPhoto("del",x.photos[0].id)});eq(await p.evaluate(()=>$("fitPhoto").hidden),true);
 });
+test("the camera says how to move to repeat the previous photo",async p=>{
+  await load(p);await p.evaluate(ROOM);
+  await p.evaluate(async()=>{
+    const x=plants.find(q=>q.id==="albo1");x.photos=[{id:"v1",date:plusDays(today(),-20),data:room(3).toDataURL("image/jpeg")}];await put(x);
+    /* The camera is a picture of the room that can be moved */
+    window.pose={...FIT_START};window.scene=room(3,true);
+    Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{getUserMedia:async()=>{const cv=document.createElement("canvas"),c=cv.getContext("2d");cv.width=480;cv.height=640;const draw=()=>drawFit(c,480,640,scene,pose);draw();setInterval(draw,60);return cv.captureStream(20)}}});
+    go("albo1");openPhotoDialog("albo1");
+  });
+  await p.click("#openCameraBtn");await live(p);
+  const says=(t,pose)=>p.evaluate(v=>{window.pose=v},pose).then(()=>p.waitForFunction(t=>!$("camHint").hidden&&$("camHint").textContent===t,t,{timeout:15000})).catch(async()=>ok(false,`expected ${t}, got ${await text(p,"#camHint")}`));
+  await says("Rätt läge",{z:1,r:0,x:0,y:0});eq(await p.evaluate(()=>$("camBox").classList.contains("right")),true);
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"sikte.png")});
+  await says("Backa lite",{z:1.2,r:0,x:0,y:0});await says("Rikta åt höger",{z:1,r:0,x:.12,y:0});await says("Rikta nedåt",{z:1,r:0,x:0,y:.12});await says("Luta åt vänster",{z:1,r:-.13,x:0,y:0});
+  await p.evaluate(()=>{const c=document.createElement("canvas");c.width=600;c.height=800;const x=c.getContext("2d");x.fillStyle="#889";x.fillRect(0,0,600,800);x.fillStyle="#334";x.fillRect(30,60,90,300);scene=c;pose={...FIT_START}});
+  await p.waitForFunction(()=>$("camHint").hidden,null,{timeout:15000});   /* somewhere else: say nothing */
+  await p.click("#camClose");await p.waitForFunction(()=>!aim&&!camStream);
+},{camera:true});
 test("a film can keep the plant still",async p=>{
   await load(p);await p.evaluate(ROOM);if(!await p.evaluate(()=>filmMime()))return;
   await p.evaluate(async()=>{const x=plants.find(q=>q.id==="del"),shot=t=>{const cv=document.createElement("canvas");cv.width=600;cv.height=800;drawFit(cv.getContext("2d"),600,800,room(5),t);return cv.toDataURL("image/jpeg")};
@@ -1324,8 +1351,8 @@ test("starts offline and updates itself",async(p,c)=>{
   const webkit=BROWSER==="webkit",phone=webkit?pw.devices["iPhone 15"]:null;
   const b=await pw[BROWSER].launch(webkit?{}:{args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});let bad=0;
   console.log(`${BROWSER} ${b.version()}`);
-  for(const t of tests.filter(t=>!only||t.name.includes(only))){
-    if(webkit&&t.opt.chromium){console.log("SKIP  "+t.name+" ("+t.opt.chromium+")");continue}
+  const run=async t=>{
+    if(webkit&&t.opt.chromium){console.log("SKIP  "+t.name+" ("+t.opt.chromium+")");return}
     const c=await b.newContext({...(phone||{}),viewport:{width:390,height:844},deviceScaleFactor:SHOTS?2:1,serviceWorkers:t.opt.sw?"allow":"block",hasTouch:webkit||!!t.opt.touch,...(t.opt.ua?{userAgent:t.opt.ua}:{}),...(t.opt.ctx||{})});
     if(!process.env.FONTS)await c.route(/fonts\.(googleapis|gstatic)/,r=>r.abort());
     /* WebKit has no simulated camera, so a moving canvas is used as the video source */
@@ -1348,7 +1375,11 @@ test("starts offline and updates itself",async(p,c)=>{
       console.log("PASS  "+t.name);
     }catch(e){bad++;console.log("FAIL  "+t.name+"\n     "+String(e.message).split("\n").slice(0,4).join("\n     "));if(SHOTS)await p.screenshot({path:path.join(SHOTS,"FAIL-"+t.name.replace(/\W+/g,"-")+".png")}).catch(()=>{})}
     versionOverride=workerOverride=null;await c.close();
-  }
+  };
+  /* Several at a time, each in a context of its own. Those with a service worker change what the server answers, so they run alone. */
+  const mine=tests.filter(t=>!only||t.name.includes(only)),queue=mine.filter(t=>!t.opt.sw);
+  await Promise.all(Array.from({length:WORKERS},async()=>{while(queue.length)await run(queue.shift())}));
+  for(const t of mine.filter(t=>t.opt.sw))await run(t);
   await b.close();server.close();
   console.log(bad?`\n${bad} failed`:"\nAll tests passed");process.exit(bad?1:0);
 })();

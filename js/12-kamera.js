@@ -113,6 +113,7 @@ function showGhost(){
   $("camName").textContent=plant?plant.name:"";
   $("camRefText").textContent=camTarget==="doc"?"Ta en närbild av det skadade bladet":ref?`${ref.rootPhoto?"Rotbild":"Förra bilden"} ${shortDate(ref.date)}`:"Första bilden";
   setGhost(camGhostOn);
+  startAim(ref);
 }
 /* target: "photo" (photo dialog), "doc" (damaged leaf) or "round" (photo round) */
 async function openCamera(target){
@@ -181,7 +182,7 @@ $("camFlip").onclick=async()=>{
   camFacing=camFacing==="environment"?"user":"environment";
   try{await startCamera()}catch(e){cameraFailed(e)}
 };
-$("cameraDialog").addEventListener("close",stopCamera);
+$("cameraDialog").addEventListener("close",()=>{stopCamera();stopAim()});
 ["loadedmetadata","loadeddata","playing","resize"].forEach(n=>$("camVideo").addEventListener(n,camFit));
 const camRefit=()=>{if($("cameraDialog").open){camFit();setTimeout(camFit,250)}};
 window.addEventListener("resize",camRefit);

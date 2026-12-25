@@ -21,6 +21,10 @@
 .cam-grid{position:absolute;inset:0;pointer-events:none;background:
   linear-gradient(90deg,transparent calc(33.33% - .5px),rgba(255,255,255,.4) calc(33.33% - .5px) calc(33.33% + .5px),transparent calc(33.33% + .5px) calc(66.66% - .5px),rgba(255,255,255,.4) calc(66.66% - .5px) calc(66.66% + .5px),transparent calc(66.66% + .5px)),
   linear-gradient(transparent calc(33.33% - .5px),rgba(255,255,255,.4) calc(33.33% - .5px) calc(33.33% + .5px),transparent calc(33.33% + .5px) calc(66.66% - .5px),rgba(255,255,255,.4) calc(66.66% - .5px) calc(66.66% + .5px),transparent calc(66.66% + .5px))}
+.cam-hint{position:absolute;left:50%;top:16px;transform:translateX(-50%);padding:9px 18px;border-radius:20px 5px 20px 5px;background:rgba(6,22,15,.78);color:#fff;font-size:17px;font-weight:700;white-space:nowrap;pointer-events:none}
+.cam-hint.on{background:var(--lime);color:#0F3D2C}
+.cam-box::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 0 var(--lime);transition:box-shadow .2s;pointer-events:none}
+.cam-box.right::after{box-shadow:inset 0 0 0 6px var(--lime)}
 .cam-flash{position:absolute;inset:0;pointer-events:none;background:#fff;opacity:0}
 .cam-zoom{position:absolute;left:50%;bottom:14px;min-width:48px;height:48px;margin-left:-24px;border-radius:50%;background:rgba(6,22,15,.7);color:#fff;font-size:15px;font-weight:700}
 
