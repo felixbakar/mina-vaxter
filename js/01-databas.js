@@ -31,6 +31,9 @@ function uid(){
 function escapeHtml(s){
   return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
 }
+/* Order by date. ISO dates can be compared as they are, which is many times faster than comparing by language. */
+function byDate(a,b){return a.date<b.date?-1:a.date>b.date?1:0}
+function latestFirst(a,b){return byDate(b,a)}
 /* Days since 1970. The same few hundred dates are asked for thousands of times, so the answers are kept. */
 const DAY_NUMS=new Map();
 function dayNum(iso){
@@ -258,18 +261,26 @@ function sweepImages(){
 /* Loads all plants, one at a time. Plants from older versions have their images moved to separate
    records. The trash is split out so that the rest of the app only sees active plants. */
 async function loadPlants(moving){
-  const ids=await withTx(STORE,"readonly",tx=>tx.objectStore(STORE).getAllKeys());
-  const all=[];
-  for(const id of ids){
-    const raw=await withTx(STORE,"readonly",tx=>tx.objectStore(STORE).get(id));
-    if(!raw)continue;   /* deleted by another tab in the meantime */
-    const p=normalizePlant(raw);
-    if(looseImages(p).length){
-      if(moving)moving(all.length+1,ids.length);
-      await savePlant(p);
-    }
-    all.push(p);
+  let all,old;
+  await withTx(STORE,"readonly",tx=>{
+    all=[];old=[];
+    /* One at a time, since plants from the original app hold all of their images */
+    const req=tx.objectStore(STORE).openCursor();
+    req.onsuccess=()=>{
+      const c=req.result;
+      if(!c)return;
+      const p=normalizePlant(c.value);
+      if(looseImages(p).length){old.push(all.length);all.push(c.primaryKey)}else all.push(p);
+      c.continue();
+    };
+  });
+  for(const [n,i] of old.entries()){
+    const raw=await withTx(STORE,"readonly",tx=>tx.objectStore(STORE).get(all[i]));
+    if(moving)moving(n+1,old.length);
+    all[i]=raw?normalizePlant(raw):null;   /* null if it was deleted by another tab in the meantime */
+    if(raw)await savePlant(all[i]);
   }
+  if(old.length)all=all.filter(Boolean);
   plants=all.filter(p=>!p.trashedAt);
   trash=all.filter(p=>p.trashedAt);
   await loadExtras();
@@ -279,14 +290,17 @@ async function loadPlants(moving){
    Every record read from the database or from a backup file passes through normalizePlant, which
    coerces each field to its expected type. The rest of the app can therefore rely on the schema,
    and a single corrupt value can never prevent the app from starting. */
-const DOC_NUMBERS=["height","leaves","shoots","largestLeaf","ppfd","humidity","temperature","pot"];
-const DOC_FLAGS=["watered","fertilized","repotted","pruned","quick"];
+const DOC_NUMBERS=["height","leaves","shoots","largestLeaf","lost","ppfd","humidity","temperature","pot"];
+const DOC_FLAGS=["watered","fertilized","repotted","pruned","cleaned","turned","quick"];
 const INFO_NUMBERS=["kruka","lampa","pris"];
 function goodId(v){return typeof v==="string"&&/^[\w-]{1,80}$/.test(v)}
+const knownDates=new Set();   /* the same days come back in every plant */
 function goodDate(v){
+  if(knownDates.has(v))return true;
   if(typeof v!=="string"||!/^(19|20|21)\d{2}-\d{2}-\d{2}$/.test(v))return false;
-  const d=new Date(v+"T00:00:00Z");
-  return !isNaN(d)&&d.toISOString().slice(0,10)===v;
+  const d=new Date(v+"T00:00:00Z"),ok=!isNaN(d)&&d.toISOString().slice(0,10)===v;
+  if(ok)knownDates.add(v);
+  return ok;
 }
 function textOf(v){return typeof v==="string"?v:typeof v==="number"&&isFinite(v)?String(v):""}
 function numberTextOf(v){return num(v)===null?"":textOf(v)}

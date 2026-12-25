@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.23.0 – 2026-12-25
+
+- The app keeps count of the leaves. "Tappade blad" can be filled in when documenting, and "Blad för blad" says how many leaves there are now: the latest count, plus the new and minus the lost ones since. The ad and the care card use the same number. `leavesNow` in `js/14-tillvaxt.js`
+- Two more kinds of care: "Avtorkad" for wiped leaves and "Vriden" for a turned plant. `CARE` in `js/13-skotsel.js`
+- All plants are read in one transaction at startup instead of one each, dates are compared without language rules (`byDate`), and checked dates are remembered. The calendar and the places read each entry once. `js/01-databas.js`, `js/19-platser.js`, `js/35-kalender.js`
+
 ## 3.22.0 – 2026-12-25
 
 - A photo can be marked as "Närbild". Close-ups are left out of the timeline, the film, the comparisons and the camera's previous photo, but still count as photos and new leaves. They have a row of their own under "Tillväxt", and several can be marked at once under all photos. `js/43-narbilder.js`

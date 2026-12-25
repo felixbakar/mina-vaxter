@@ -96,7 +96,7 @@ async function pairImage(p,first,last){
 function sharePair(btn){
   const p=currentPlant(),c=p&&ui.cmp[p.id];
   if(!c)return;
-  const pair=[c.a,c.b].map(id=>p.photos.find(x=>x.id===id)).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));
+  const pair=[c.a,c.b].map(id=>p.photos.find(x=>x.id===id)).filter(Boolean).sort(byDate);
   if(pair.length<2||pair[0]===pair[1]){toast("Välj två olika bilder");return}
   return shareImage(btn,`${fileNameOf(p)}-fore-och-efter.jpg`,()=>pairImage(p,...pair),pair.map(x=>x.id).join());
 }

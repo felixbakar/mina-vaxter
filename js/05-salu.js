@@ -141,7 +141,7 @@ $("saleRemove").onclick=removeSale;
 /* ───────── Share as an ad: photo and text for a marketplace or a message ───────── */
 function adText(p){
   const latest=k=>{const a=metricPoints(p,k);return a.length?a[a.length-1].v:null};
-  const facts=[],leaves=latest("leaves"),height=latest("height"),pot=num(p.info&&p.info.kruka);
+  const facts=[],now=leavesNow(p),leaves=now&&now.n,height=latest("height"),pot=num(p.info&&p.info.kruka);
   if(leaves)facts.push(`${dec(leaves)} blad`);
   if(height)facts.push(`${dec(height)} cm hög`);
   if(pot)facts.push(`${dec(pot)} cm kruka`);

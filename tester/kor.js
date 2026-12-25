@@ -596,6 +596,18 @@ test("a month is shared as a picture with the photos of its days",async p=>{
     const [y,m,d]=day.split("-").map(Number),empty=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,n=new Date(y,m,0).getDate(),rows=Math.ceil((empty+n)/7),w=(1080-120-60)/7,h=Math.min(172,(900-(rows-1)*10)/rows),at=k=>{const j=empty+k-1;return [...c.getImageData(60+j%7*(w+10)+w*.8,236+Math.floor(j/7)*(h+10)+h*.6,1,1).data]};return [i.width,i.height,at(d)]},["data:image/jpeg;base64,"+fs.readFileSync(f).toString("base64"),day]);
   eq(px.slice(0,2),[1080,1350]);ok(!(Math.abs(px[2][0]-0x15)<14&&Math.abs(px[2][1]-0x49)<14),"no photo in the cell: "+px[2]);
 });
+test("the number of leaves is kept up to date from the latest count",async p=>{
+  const s=seed(),a=s.plants.find(x=>x.id==="albo1");a.documents=[{id:"l1",date:iso(-90),leaves:"4"},{id:"l2",date:iso(-60),leaves:"6",lost:"1"},{id:"l3",date:iso(-30),lost:"2"}];
+  a.photos=[-100,-60,-50,-20,-10].map((d,i)=>({id:"n"+i,date:iso(d),data:a.photos[0].data,newLeaf:true,closeUp:i===4}));await load(p,s);
+  const now=()=>p.evaluate(()=>{const x=leavesNow(plantById("albo1"));return x&&[x.n,x.fresh,x.lost]});eq(await now(),[7,3,2]);
+  await p.evaluate(()=>go("albo1"));ok(/^7 blad nu\. 6 räknades .+, sedan dess 3 nya och 2 tappade\.$/.test(await text(p,".leaf-now")),await text(p,".leaf-now"));
+  eq(await p.evaluate(()=>eventsOf(plantById("albo1")).filter(e=>/Tappade/.test(e.type)).map(e=>e.type)),["Tappade 2 blad","Tappade ett blad"]);ok((await p.evaluate(()=>adText(plantById("albo1")))).includes("7 blad"),"the ad uses the same number");
+  await p.evaluate(()=>openDocumentationDialog("albo1"));await p.fill("#docLost","1");await p.locator(".tick:has(#docCleaned)").click();await p.click("#saveDocumentation");await p.waitForFunction(()=>!$("documentationDialog").open);eq(await now(),[6,3,3]);
+  await p.evaluate(async()=>{await saveChain;await loadPlants();ui.tab="skotsel";render()});ok(/Senast avtorkad/.test(await text(p,"#care")));ok(/1.tappat blad/.test(await text(p,"#docs")),await text(p,"#docs"));
+  await p.click(".ql-btn >> text=Vriden");await p.waitForSelector(".ql-btn.on");await shot(p,"skotsel-sex");
+  await p.evaluate(async()=>{const x=plantById("albo1");x.documents=[{id:"z",date:today(),leaves:"1"},{id:"y",date:plusDays(today(),-1),lost:"5"}].map(d=>({...d}));await put(x)});eq(await now(),[1,0,0]);
+  await p.evaluate(async()=>{const x=plantById("albo1");x.documents=[];await put(x);render()});eq([await now(),await p.locator(".leaf-now").count()],[null,0]);
+});
 test("a care card for the next owner is built from the log and leaves out what is private",async p=>{
   const s=seed(),a=s.plants.find(x=>x.id==="albo1");a.info={sort:"Albo",plats:"Hemliga skåpet",fran:"Kalle",pris:"900",not:"Privat",jord:"Bark och perlit",kruka:"17",lampa:"12"};a.feed={every:14,since:iso(-3)};
   a.documents=[-60,-20,-12,-4].map((d,i)=>({id:"w"+i,date:iso(d),watered:true})).concat([{id:"m",date:iso(-1),ppfd:"260",humidity:"62",temperature:"22,5"},{id:"r",date:"2026-02-03",repotted:true}]);
@@ -885,7 +897,7 @@ test("version 1 database is migrated",async p=>{
     await new Promise((r,j)=>{const q=indexedDB.open(DB_NAME,1);q.onupgradeneeded=()=>q.result.createObjectStore("plants",{keyPath:"id"});
       q.onsuccess=()=>{const t=q.result.transaction("plants","readwrite");s.plants.forEach(x=>t.objectStore("plants").put(x));t.oncomplete=()=>{q.result.close();r()}};q.onerror=j});
   },s);
-  await p.reload();await p.waitForFunction(()=>/Växt \d av 6/.test(document.getElementById("app").textContent),null,{polling:5});
+  await p.reload();await p.waitForFunction(()=>/Växt \d av 5/.test(document.getElementById("app").textContent),null,{polling:5});
   await p.waitForSelector(".tile");
   eq(await p.evaluate(async()=>[(await getAll()).some(x=>(x.photos||[]).some(q=>q.data)),await withTx(FULL,"readonly",t=>t.objectStore(FULL).count()),await withTx(THUMB,"readonly",t=>t.objectStore(THUMB).count())]),[false,15,15]);
   await p.waitForFunction(()=>[...document.querySelectorAll(".tile img")].every(i=>i.src.startsWith("blob:")&&i.naturalWidth>100));

@@ -11,7 +11,7 @@ const METRICS=[
 function metricPoints(p,key){
   const m=new Map();
   (p.documents||[]).forEach(d=>{const v=num(d[key]);if(v!==null&&d.date)m.set(d.date,v)});
-  return [...m].map(([date,v])=>({date,v})).sort((a,b)=>a.date.localeCompare(b.date));
+  return [...m].map(([date,v])=>({date,v})).sort(byDate);
 }
 /* Round numbers for the axis. Things that are counted get no decimals. */
 function niceTicks(lo,hi,whole=false){
@@ -97,6 +97,20 @@ function unfurlText(p){
   const days=daysBetween(start,today()),all=times.length?times:scope().flatMap(q=>unfurlTimes(q).times),avg=all.length?Math.round(all.reduce((a,b)=>a+b,0)/all.length):0;
   return `Bladet på väg syntes ${days?`för ${plural(days,"dag","dagar")} sedan`:"idag"}.${avg?` ${times.length?"Växtens":"Dina"} blad brukar vecklas ut på ${plural(avg,"dag","dagar")}.`:""}`;
 }
+/* How many leaves there are now: the latest count, plus the new ones and minus the lost ones since then */
+function leavesNow(p){
+  const q=metricPoints(p,"leaves").pop();
+  if(!q)return null;
+  const fresh=plantPhotos(p).filter(x=>x.newLeaf&&x.date>q.date).length;
+  const lost=p.documents.reduce((n,d)=>n+(d.date>q.date?Math.max(0,num(d.lost)||0):0),0);
+  return {n:Math.max(0,q.v+fresh-lost),counted:q,fresh,lost};
+}
+function leavesNowText(p){
+  const c=leavesNow(p);
+  if(!c||isGone(p))return "";
+  const since=[c.fresh?plural(c.fresh,"nytt","nya"):"",c.lost?plural(c.lost,"tappat","tappade"):""].filter(Boolean).join(" och ");
+  return `<p class="leaf-now"><b>${dec(c.n)} blad nu.</b> ${since?`${dec(c.counted.v)} räknades ${dm(c.counted.date)}, sedan dess ${since}.`:`Räknade ${dm(c.counted.date)}.`}</p>`;
+}
 /* Every new leaf in order, each with its photo and the time since the one before. The next one is last in the row. */
 function leavesHtml(p){
   const list=plantPhotos(p).filter(x=>x.newLeaf);
@@ -111,6 +125,7 @@ function leavesHtml(p){
   const span=f&&f.from!==f.to&&dayNum(f.to)>=dayNum(today())?`Troligen mellan ${dm(f.from)} och ${dm(f.to)}. `:"";
   return `<section class="sec" id="leaves"><div class="sec-head"><h2 class="display">Blad för blad</h2>${avg?`<span class="count">${plural(avg,"dag","dagar")} i snitt</span>`:""}</div>
     <ol class="leaf-row" id="leafRow">${cards.join("")}</ol>
+    ${leavesNowText(p)}
     ${f?`<p class="next-leaf">${span}Räknat på ${f.n===1?"ditt senaste intervall":`dina ${f.n} senaste intervall`}.${pend?" "+unfurlText(p):""}</p>`
       :isGone(p)?"":`<p class="next-leaf">Markera nästa nya blad också, så räknar appen ut när det brukar komma ett till.${activePending(p)?" "+unfurlText(p):""}</p>`}</section>`;
 }

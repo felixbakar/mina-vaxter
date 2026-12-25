@@ -184,7 +184,7 @@ function searchHit(p,q){
   const has=x=>!!x&&String(x).toLowerCase().includes(q);
   if([p.name,p.info&&p.info.sort,p.info&&p.info.plats].some(has))return {note:""};
   const notes=[p.info&&p.info.not,...(p.issues||[]).flatMap(i=>[i.type,i.note]),
-    ...[...p.documents,...p.photos].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>x.note)];
+    ...[...p.documents,...p.photos].sort(latestFirst).map(x=>x.note)];
   const note=notes.find(has);
   return note?{note:String(note)}:null;
 }

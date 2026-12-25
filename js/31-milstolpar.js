@@ -31,7 +31,7 @@ function milestonesOf(p){
   const hundred=plusDays(from,100);
   if(hundred<=end)out.push({date:hundred,big:100,small:"dagar hemma"});
   for(let n=1,d;(d=yearsLater(from,n))<=end;n++)out.push({date:d,big:n,unit:"år",small:"hemma"});
-  return out.sort((a,b)=>b.date.localeCompare(a.date));
+  return out.sort(latestFirst);
 }
 /* The next round number of leaves or the next day to celebrate, whichever is closest */
 function nextMilestone(p){
@@ -42,7 +42,7 @@ function nextMilestone(p){
   let day=plusDays(from,100),big=100,unit="",small="dagar hemma";
   for(let n=1;day<=today();n++){day=yearsLater(from,n);big=n;unit="år";small="hemma"}
   list.push({date:day,big,unit,small,left:`om ${plural(daysBetween(today(),day),"dag","dagar")}`});
-  return list.sort((a,b)=>a.date.localeCompare(b.date))[0];
+  return list.sort(byDate)[0];
 }
 const MILESTONES_SHOWN=5;
 function markText(m){return [m.big,m.unit,m.small].filter(Boolean).join(" ")}

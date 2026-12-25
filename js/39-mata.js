@@ -6,7 +6,7 @@ const MEASURES={largestLeaf:{label:"Bladet",name:"Största blad"},height:{label:
 let measure=null;   /* {plantId, photo, img, pts: four [x, y] from 0 to 1, kind, drag} */
 /* What the plant stood in on that day: the pot of the latest repotting before it, otherwise the plant card */
 function potOn(p,date){
-  const d=p.documents.filter(x=>x.repotted&&num(x.pot)>0&&x.date<=date).sort((a,b)=>a.date.localeCompare(b.date)).pop();
+  const d=p.documents.filter(x=>x.repotted&&num(x.pot)>0&&x.date<=date).sort(byDate).pop();
   return d?num(d.pot):num(p.info&&p.info.kruka)||null;
 }
 async function openMeasure(){

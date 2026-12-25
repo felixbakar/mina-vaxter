@@ -335,7 +335,8 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .leaf-row li>span{display:block;margin:1px 2px 0;color:var(--muted);font-size:14px}
 .leaf-row .next>div{background:var(--leaf)}
 .leaf-row .next .leafmark{position:absolute;right:16px;top:20px;width:58px;height:58px;color:var(--lime);--slit:var(--leaf);opacity:.35}
-.next-leaf{margin:18px 0 0;color:var(--muted)}
+:is(.next-leaf,.leaf-now){margin:18px 0 0;color:var(--muted)}
+.leaf-now b{color:var(--ink)}
 .gc-pot{stroke:#A07C48;stroke-width:2;stroke-dasharray:3 3}
 
 /* ── Milestones: a wall of small leaf-shaped signs ── */

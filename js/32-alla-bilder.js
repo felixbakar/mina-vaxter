@@ -18,7 +18,7 @@ function paintGallery(){
   const p=plantById(galleryPlant);
   if(!p)return;
   const years=new Map(),n=gallerySel?gallerySel.size:0;
-  p.photos.slice().sort((a,b)=>b.date.localeCompare(a.date)).forEach(x=>{const k=x.date.slice(0,4);if(!years.has(k))years.set(k,[]);years.get(k).push(x)});
+  p.photos.slice().sort(latestFirst).forEach(x=>{const k=x.date.slice(0,4);if(!years.has(k))years.set(k,[]);years.get(k).push(x)});
   $("galleryBody").innerHTML=[...years].map(([k,list])=>`<section><h3 class="display">${k} <small>${list.length}</small></h3><div class="gal">${list.map(galleryTile).join("")}</div></section>`).join("");
   $("galleryPick").textContent=gallerySel?"Avbryt val":"Välj";
   $("galleryClose").hidden=!!gallerySel;

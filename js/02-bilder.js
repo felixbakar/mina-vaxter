@@ -24,8 +24,8 @@ let deletePhotoArmed = false;
 
 
 /* ───────── Documentation entries: create or edit ───────── */
-const DOC_TEXT={height:"docHeight",leaves:"docLeaves",shoots:"docShoots",largestLeaf:"docLargestLeaf",ppfd:"docPpfd",humidity:"docHumidity",temperature:"docTemperature",note:"docNote"};
-const DOC_CHECK={watered:"docWatered",fertilized:"docFertilized",repotted:"docRepotted",pruned:"docPruned"};
+const DOC_TEXT={height:"docHeight",leaves:"docLeaves",shoots:"docShoots",largestLeaf:"docLargestLeaf",lost:"docLost",ppfd:"docPpfd",humidity:"docHumidity",temperature:"docTemperature",note:"docNote"};
+const DOC_CHECK={watered:"docWatered",fertilized:"docFertilized",repotted:"docRepotted",pruned:"docPruned",cleaned:"docCleaned",turned:"docTurned"};
 let editingDocId=null;
 function openDocumentationDialog(id,docId=null){
   const p=plantById(id),d=p&&docId?p.documents.find(x=>x.id===docId):null;

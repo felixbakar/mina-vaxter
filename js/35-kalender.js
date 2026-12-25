@@ -11,7 +11,7 @@ function eventsPerDay(from,to){
   };
   scope().forEach(p=>{
     const watered=new Set();
-    eventsOf(p).forEach(e=>{
+    eventsOf(p,from,to).forEach(e=>{
       const text=e.short||e.type;
       if(/^vattnad/i.test(text))watered.add(e.date);
       add(e.date,{p,text,photo:e.photo,mark:CAL_MARKS[text.split(",")[0]]||(e.k==="issue"?"issue":"other")});
@@ -32,10 +32,17 @@ function dayRows(list){
   return [...by].map(([text,ps])=>`<li>${ps.length===1?plantRow(ps[0],text)
     :`<div class="prow"><span class="prow-pic stack">${ps.slice(0,3).map(plantPic).join("")}</span><span class="prow-text"><b>${ps.length} växter</b><span>${escapeHtml(text)}: ${escapeHtml(ps.slice(0,4).map(p=>p.name).join(", "))}${ps.length>4?` och ${ps.length-4} till`:""}</span></span></div>`}</li>`).join("");
 }
+/* The day the first of the plants was added, photographed or measured */
+function firstDayOf(pool){
+  let first=today();
+  const see=d=>{if(d<first)first=d};
+  pool.forEach(p=>{see(p.createdAt);p.photos.forEach(x=>see(x.date));p.documents.forEach(x=>see(x.date))});
+  return first;
+}
 function calendarHtml(){
   const pool=scope();
   if(!pool.length)return "";
-  const t=today(),first=pool.flatMap(p=>[p.createdAt,...p.photos.map(x=>x.date),...p.documents.map(x=>x.date)]).sort()[0],last=plusDays(t,AGENDA_DAYS);
+  const t=today(),first=firstDayOf(pool),last=plusDays(t,AGENDA_DAYS);
   let month=ui.month||monthOf(t);
   month=month<monthOf(first)?monthOf(first):month>monthOf(last)?monthOf(last):month;
   const y=+month.slice(0,4),m=+month.slice(5),count=new Date(y,m,0).getDate(),iso=d=>`${month}-${String(d).padStart(2,"0")}`;

@@ -6,18 +6,20 @@ function frameState(p){
 }
 
 /* Everything that has happened to a plant, latest first.
+   from and to limit photos and entries to a period; the few other events are always included.
    k decides the colour and icon the symbol. Photos are shown as themselves. short replaces the title in lists without room for the note. */
-function eventsOf(p){
-  const ev=[];
-  (p.photos||[]).forEach(x=>{
+function eventsOf(p,from="",to="9999"){
+  const ev=[],inside=x=>x.date>=from&&x.date<=to;   /* photos and entries are most of it, so those are left out early */
+  (p.photos||[]).filter(inside).forEach(x=>{
     ev.push({date:x.date,k:x.rootPhoto?"root":x.newLeaf?"leaf":x.newLeafPending?"pending":"",icon:"camera",photo:x.id,
       type:x.rootPhoto?"Rotbild":x.newLeaf?"Nytt blad":x.newLeafPending?"Nytt blad på väg":x.closeUp?"Närbild":"Ny bild",note:x.note||""});
   });
-  (p.documents||[]).forEach(x=>{
+  (p.documents||[]).filter(inside).forEach(x=>{
     /* The note is written out only when it is shown. The overview goes through every event of every plant and never needs it. */
     const add=e=>ev.push({date:x.date,k:"",get note(){return [docReadings(x),x.note].filter(Boolean).join(". ")},...e});
     const care=CARE.filter(c=>x[c.key]);
     if(care.length)add({icon:care[0].icon,type:sentence(care.map(c=>c.label))});
+    else if(num(x.lost)>0)add({k:"issue",icon:"fall",type:num(x.lost)===1?"Tappade ett blad":`Tappade ${dec(num(x.lost))} blad`});
     else if(READINGS.some(([k])=>x[k]))add({icon:"height",type:"Mätvärden"});
     else if(x.damagePhoto)add({k:"issue",icon:"leaf",type:"Skadat blad"});
     else add({icon:"pencil",type:"Anteckning",short:clip(x.note||"Anteckning",60)});
@@ -35,7 +37,7 @@ function eventsOf(p){
   ev.push(...issueEvents(p));
   if(p.left)ev.push({date:p.left.date,k:"",icon:LEFT_REASONS[p.left.reason].icon,type:LEFT_REASONS[p.left.reason].done,note:p.left.note});
   ev.push({date:p.createdAt||today(),k:"",icon:"shoot",type:"Tillagd i appen",note:""});
-  ev.sort((a,b)=>b.date.localeCompare(a.date));
+  ev.sort(latestFirst);
   return ev;
 }
 function eventsHtml(p){
@@ -61,11 +63,11 @@ function toggleEvents(){
 }
 
 /* Measurements as stored, with a decimal comma. Text that is not a number is shown as it is. */
-const READINGS=[["height","height","cm"],["leaves","leaf","blad"],["shoots","shoot","skott"],["largestLeaf","leafsize","cm blad"],["ppfd","light","PPFD"],["humidity","humidity","%"],["temperature","temp","°C"],["pot","pot","cm kruka"]];
-function docReading(v,unit){return `${num(v)===null?v:dec(num(v),2)}\u00a0${unit}`}
-function docReadings(d){return READINGS.filter(([k])=>d[k]).map(([k,,unit])=>docReading(d[k],unit)).join(", ")}
+const READINGS=[["height","height","cm"],["leaves","leaf","blad"],["shoots","shoot","skott"],["largestLeaf","leafsize","cm blad"],["lost","fall","tappat blad","tappade blad"],["ppfd","light","PPFD"],["humidity","humidity","%"],["temperature","temp","°C"],["pot","pot","cm kruka"]];
+function docReading(v,unit,many=unit){return `${num(v)===null?v:dec(num(v),2)}\u00a0${num(v)===1?unit:many}`}
+function docReadings(d){return READINGS.filter(([k])=>d[k]).map(([k,,...unit])=>docReading(d[k],...unit)).join(", ")}
 function docPills(d){
-  const out=READINGS.filter(([k])=>d[k]).map(([k,icon,unit])=>`<span class="pill">${ic(icon)}${escapeHtml(docReading(d[k],unit))}</span>`);
+  const out=READINGS.filter(([k])=>d[k]).map(([k,icon,...unit])=>`<span class="pill">${ic(icon)}${escapeHtml(docReading(d[k],...unit))}</span>`);
   CARE.forEach(c=>{if(d[c.key])out.push(`<span class="pill do">${ic(c.icon)}${c.label}</span>`)});
   return out.join("");
 }
@@ -165,7 +167,7 @@ function rootPhotosHtml(p,roots){
   </details>`;
 }
 function docsHtml(p){
-  const docs=p.documents.slice().sort((a,b)=>b.date.localeCompare(a.date));
+  const docs=p.documents.slice().sort(latestFirst);
   return `<section class="sec" id="docs">
     <div class="sec-head"><h2 class="display">Dokumentation</h2><span class="count">${docs.length}</span></div>
     <button class="compare-btn wide" onclick="openDocumentationDialog('${p.id}')">${ic("pencil")}Dokumentera</button>
@@ -210,7 +212,7 @@ function renderPlant(root,p){
   const sick=activeIssues(p).length,tab=plantTab();
   const body={
     tillvaxt:()=>rootGuideHtml(p)+leavesHtml(p)+growthHtml(p)+closeUpsHtml(p)+compareHtml(p,photos)+rootPhotosHtml(p,roots),
-    skotsel:()=>(sick?healthHtml(p):"")+hintsHtml(p)+careHtml(p)+potHtml(p)+docsHtml(p)+(sick?"":healthHtml(p)),
+    skotsel:()=>(sick?healthHtml(p):"")+careHtml(p)+hintsHtml(p)+potHtml(p)+docsHtml(p)+(sick?"":healthHtml(p)),
     om:()=>profileHtml(p,photos,roots)
   }[tab]();
   root.innerHTML=`<div class="plant-side">${heroHtml(p,photos,sel)}

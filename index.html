@@ -65,6 +65,8 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.6l4.2 4.2 8.8-9"/></symbol>
   <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M6 20v-9.3a6 6 0 0 1 12 0V20l-2-1.7L14 20l-2-1.7L10 20l-2-1.7zM10 11v.4M14 11v.4"/></symbol>
   <symbol id="i-archive" viewBox="0 0 24 24"><path d="M3.5 5h17v4h-17zM5 9v10.5h14V9M10 13h4"/></symbol>
+  <symbol id="i-clean" viewBox="0 0 24 24"><path d="M11 4c.7 4.2 2.3 5.8 6.5 6.5-4.2.7-5.8 2.3-6.5 6.5-.7-4.2-2.3-5.8-6.5-6.5C8.7 9.8 10.3 8.2 11 4ZM18.5 15.5v5M16 18h5"/></symbol>
+  <symbol id="i-fall" viewBox="0 0 24 24"><path d="M4.5 13C4.5 7 8 4.5 14 4.5c0 6-3 8.5-9.5 8.5Zm0 0L9 8.5M17.5 10v9.5M14 16l3.5 3.5L21 16"/></symbol>
   <symbol id="i-macro" viewBox="0 0 24 24"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5M8.5 15.5c0-4.5 2.5-7 7-7 0 4.5-2.5 7-7 7Zm0 0 3.5-3.5"/></symbol>
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M7 3v14h14M3 7h14v14"/></symbol>
   <symbol id="i-still" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21"/></symbol>
@@ -172,6 +174,10 @@
         <label class="with-ic" for="docLargestLeaf"><svg class="ic" aria-hidden="true"><use href="#i-leafsize"/></svg>Största blad (cm)</label>
         <input id="docLargestLeaf" type="number" min="0" step="0.1" inputmode="decimal" placeholder="35">
       </div>
+      <div>
+        <label class="with-ic" for="docLost"><svg class="ic" aria-hidden="true"><use href="#i-fall"/></svg>Tappade blad</label>
+        <input id="docLost" type="number" min="0" step="1" inputmode="numeric" placeholder="1">
+      </div>
     </div>
 
     <h3 class="grp display">Miljö</h3>
@@ -196,6 +202,8 @@
       <label class="tick"><input id="docFertilized" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-feed"/></svg><span>Gödslad</span></label>
       <label class="tick"><input id="docRepotted" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-pot"/></svg><span>Omplanterad</span></label>
       <label class="tick"><input id="docPruned" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-scissors"/></svg><span>Beskuren</span></label>
+      <label class="tick"><input id="docCleaned" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-clean"/></svg><span>Avtorkad</span></label>
+      <label class="tick"><input id="docTurned" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-turn"/></svg><span>Vriden</span></label>
     </div>
 
     <h3 class="grp display">Skadat blad</h3>
@@ -587,6 +595,8 @@
       <label class="tick"><input id="bulk_fertilized" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-feed"/></svg><span>Gödslad</span></label>
       <label class="tick"><input id="bulk_repotted" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-pot"/></svg><span>Omplanterad</span></label>
       <label class="tick"><input id="bulk_pruned" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-scissors"/></svg><span>Beskuren</span></label>
+      <label class="tick"><input id="bulk_cleaned" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-clean"/></svg><span>Avtorkad</span></label>
+      <label class="tick"><input id="bulk_turned" type="checkbox"><svg class="ic" aria-hidden="true"><use href="#i-turn"/></svg><span>Vriden</span></label>
     </div>
     <h3 class="grp display">Mätvärden</h3>
     <div class="reading-grid">

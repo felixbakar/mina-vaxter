@@ -3,7 +3,9 @@ const CARE=[
   {key:"watered",label:"Vattnad",icon:"water"},
   {key:"fertilized",label:"Gödslad",icon:"feed"},
   {key:"repotted",label:"Omplanterad",icon:"pot"},
-  {key:"pruned",label:"Beskuren",icon:"scissors"}
+  {key:"pruned",label:"Beskuren",icon:"scissors"},
+  {key:"cleaned",label:"Avtorkad",icon:"clean"},
+  {key:"turned",label:"Vriden",icon:"turn"}
 ];
 function num(v){
   if(v===null||v===undefined||String(v).trim()==="")return null;
@@ -24,8 +26,7 @@ function agoText(iso){
   return `${Math.floor(d/30.4)} månader sedan`;
 }
 function emptyDoc(date){
-  return {id:uid(),date,height:"",leaves:"",shoots:"",largestLeaf:"",ppfd:"",humidity:"",temperature:"",
-    watered:false,fertilized:false,repotted:false,pruned:false,note:""};
+  return Object.assign({id:uid(),date,note:""},...DOC_NUMBERS.filter(k=>k!=="pot").map(k=>({[k]:""})),...CARE.map(c=>({[c.key]:false})));
 }
 function isEmptyDoc(d){return !d.damagePhoto&&!d.note&&!DOC_NUMBERS.some(k=>d[k])&&!CARE.some(c=>d[c.key])}
 /* Most recent date an action was performed. Watering also takes the drop's own log into account. */
@@ -245,7 +246,7 @@ $("infoCancel").onclick=()=>$("infoDialog").close();
 
 /* Daily light integral (DLI) = PPFD × hours × 0.0036. The zones are guideline values for monstera. */
 function dliInfo(p){
-  const d=(p.documents||[]).filter(x=>num(x.ppfd)>0).sort((a,b)=>a.date.localeCompare(b.date)).pop();
+  const d=(p.documents||[]).filter(x=>num(x.ppfd)>0).sort(byDate).pop();
   const h=num(p.info&&p.info.lampa);
   return {ppfd:d?num(d.ppfd):null,date:d?d.date:null,h:h>0?h:null,dli:d&&h>0?num(d.ppfd)*h*0.0036:null};
 }

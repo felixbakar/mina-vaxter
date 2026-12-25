@@ -15,29 +15,38 @@ function stampPlace(p,doc){
   const name=p.info&&p.info.plats;
   if(name&&PLACE_KEYS.some(k=>num(doc[k])!==null))doc.place=name;
 }
-/* One value per day: the average of everything measured at the location that day. Entries without
-   a stored location were made before locations were recorded, and count where the plant is now. */
-function placePoints(name,key){
-  const days=new Map();
+/* Everything measured at every location, in one pass: "location key" -> day -> [values]. Entries without a stored
+   location were made before locations were recorded, and count where the plant is now. */
+function placeLog(){
+  const log=new Map();
   scope().forEach(p=>{
     const here=p.info&&p.info.plats;
     p.documents.forEach(d=>{
-      const v=d[key]&&(d.place||here)===name?num(d[key]):null;
-      if(v===null)return;
-      if(days.has(d.date))days.get(d.date).push(v);else days.set(d.date,[v]);
+      const at=d.place||here;
+      if(at)PLACE_KEYS.forEach(key=>{
+        const v=d[key]?num(d[key]):null,id=key+" "+at;
+        if(v===null)return;
+        if(!log.has(id))log.set(id,new Map());
+        const days=log.get(id);
+        if(days.has(d.date))days.get(d.date).push(v);else days.set(d.date,[v]);
+      });
     });
   });
-  return [...days].map(([date,v])=>({date,v:v.reduce((a,b)=>a+b,0)/v.length})).sort((a,b)=>a.date.localeCompare(b.date));
+  return log;
+}
+/* One value per day: the average of everything measured at the location that day */
+function placePoints(name,key,log=placeLog()){
+  return [...log.get(key+" "+name)||[]].map(([date,v])=>({date,v:v.reduce((a,b)=>a+b,0)/v.length})).sort(byDate);
 }
 /* The most recent value of each reading */
-function placeReadings(name){
+function placeReadings(name,log){
   return PLACE_KEYS.map(key=>{
-    const last=placePoints(name,key).pop();
+    const last=placePoints(name,key,log).pop();
     return last?{key,v:last.v,date:last.date}:null;
   }).filter(Boolean);
 }
 /* Chart of the readings at one location, opened with "Kurva" */
-function placeCharts(name){return PLACE_KEYS.map(key=>({m:METRICS.find(m=>m.key===key),pts:placePoints(name,key)})).filter(x=>x.pts.length>1)}
+function placeCharts(name,log){return PLACE_KEYS.map(key=>({m:METRICS.find(m=>m.key===key),pts:placePoints(name,key,log)})).filter(x=>x.pts.length>1)}
 function placeChartHtml(name,avail){
   const cur=avail.find(x=>x.m.key===ui.placeMetric)||avail[0],vs=cur.pts.map(q=>q.v);
   const tabs=avail.length>1?`<div class="metric-row" role="group" aria-label="Välj mätvärde">${avail.map(x=>`<button class="preset${x===cur?" on":""}" aria-pressed="${x===cur}" onclick="ui.placeMetric='${x.m.key}';repaintPlaces()">${x.m.label}</button>`).join("")}</div>`:"";
@@ -64,9 +73,9 @@ function placesHtml(){
   const head='<section class="sec" id="places"><div class="sec-head"><h2 class="display">Platser</h2></div>';
   if(!places.length)return `${head}<p class="muted" style="margin:0 0 14px">Ge växterna en plats, till exempel Växtskåpet. Då kan du mäta ljus, fukt och temperatur en gång och logga det på alla som står där.</p>
     <button class="compare-btn" onclick="openBulkDialog()">Ange plats för flera</button></section>`;
-  const without=mine.length-places.reduce((s,x)=>s+x.list.length,0);
+  const log=placeLog(),without=mine.length-places.reduce((s,x)=>s+x.list.length,0);
   return `${head}<div class="places">${places.map(x=>{
-    const charts=placeCharts(x.name),readings=placeReadings(x.name),open=charts.length&&ui.place===x.name;
+    const charts=placeCharts(x.name,log),readings=placeReadings(x.name,log),open=charts.length&&ui.place===x.name;
     return `<article class="place"><div class="place-head"><div><h3>${escapeHtml(x.name)}</h3><p>${plural(x.list.length,"växt","växter")}</p>
       <p>${readingsText(readings)}</p>${climateHtml(readings)}</div><span class="prow-pic stack n${Math.min(3,x.list.length)}">${x.list.slice(0,3).map(plantPic).join("")}</span></div>
       <div class="due-btns"><button class="due-btn" data-place="${escapeHtml(x.name)}" onclick="openBulkDialog(this.dataset.place)">Logga</button><button class="due-btn ghost" data-place="${escapeHtml(x.name)}" onclick="showPlace(this.dataset.place)">Visa</button>${charts.length?`<button class="due-btn ghost" data-place="${escapeHtml(x.name)}" aria-expanded="${!!open}" onclick="togglePlaceChart(this.dataset.place)">${open?"Dölj":"Kurva"}</button>`:""}</div>${open?placeChartHtml(x.name,charts):""}</article>`;

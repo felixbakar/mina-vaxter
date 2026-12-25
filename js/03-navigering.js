@@ -49,7 +49,7 @@ function sproutmark(){
 }
 /* Everything above the soil, close-ups included. New leaves and dates are counted from these. */
 function plantPhotos(p){
-  return (p.photos||[]).filter(x=>!x.rootPhoto).sort((a,b)=>a.date.localeCompare(b.date));
+  return (p.photos||[]).filter(x=>!x.rootPhoto).sort(byDate);
 }
 /* The timeline: the photos of the whole plant. A plant that only has close-ups shows those. */
 function mainPhotos(p){
@@ -59,7 +59,7 @@ function mainPhotos(p){
 /* The day a photo of the whole plant was last taken, or null */
 function lastPhotoDay(p){return (p.photos||[]).filter(x=>!x.closeUp).map(x=>x.date).filter(Boolean).sort().pop()||null}
 function rootPhotosOf(p){
-  return (p.photos||[]).filter(x=>x.rootPhoto).sort((a,b)=>a.date.localeCompare(b.date));
+  return (p.photos||[]).filter(x=>x.rootPhoto).sort(byDate);
 }
 function plural(n,one,many){return `${n} ${n===1?one:many}`}
 

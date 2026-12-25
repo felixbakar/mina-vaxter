@@ -11,7 +11,7 @@ function descendantsOf(id){
 function cuttingInfo(p){
   const c=p.cutting;
   if(!c||!c.startDate)return null;
-  const logs=[...(c.logs||[])].sort((a,b)=>a.date.localeCompare(b.date));
+  const logs=[...(c.logs||[])].sort(byDate);
   const last=logs[logs.length-1]||null;
   const firstRoot=logs.find(l=>l.roots>0)||null;
   const rootDates=[c.firstRoots,firstRoot&&firstRoot.date].filter(Boolean).sort();
@@ -68,7 +68,7 @@ function addCutLog(){
   const roots=Math.max(0,Math.min(99,Math.round(Number(raw))));
   if(Number.isNaN(roots)){toast("Fyll i antal rötter");return}
   cutDraftLogs.push({id:uid(),date,roots});
-  cutDraftLogs.sort((a,b)=>a.date.localeCompare(b.date));
+  cutDraftLogs.sort(byDate);
   $("cutLogRoots").value="";
   renderCutLogs();
 }

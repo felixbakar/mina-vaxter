@@ -32,7 +32,7 @@ function openLightbox(id,dateText,plantId=null,photoId=null,isRoot=false){
 }
 function lightboxPhotos(){
   const p=plantById(lightboxPlantId);
-  return (p?.photos||[]).filter(x=>!!x.rootPhoto===!!lightboxRoot).sort((a,b)=>a.date.localeCompare(b.date));
+  return (p?.photos||[]).filter(x=>!!x.rootPhoto===!!lightboxRoot).sort(byDate);
 }
 function warmLightbox(){
   const arr=lightboxPhotos(),i=arr.findIndex(x=>x.id===lightboxPhotoId);

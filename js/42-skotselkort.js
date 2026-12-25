@@ -13,6 +13,8 @@ function everyText(n){return n===1?"Varje dag":n===2?"Varannan dag":`Var ${n}:${
 function careFacts(p){
   const out=[],add=(label,text)=>{if(text)out.push([label,text])};
   const care=k=>p.documents.filter(d=>d[k]).map(d=>d.date),latest=k=>{const q=metricPoints(p,k).pop();return q?q.v:null};
+  const now=leavesNow(p),tall=latest("height");
+  add("Storlek",[now&&now.n?`${dec(now.n)} blad`:"",tall?`${dec(tall)} cm hög`:""].filter(Boolean).join(", "));
   const water=usualGap(p.water?waterDates(p):care("watered")),feed=p.feed&&p.feed.every||usualGap(care("fertilized")),l=dliInfo(p);
   add("Vatten",water&&everyText(water));
   add("Näring",feed&&everyText(feed));
