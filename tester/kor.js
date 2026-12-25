@@ -650,6 +650,13 @@ test("a message with a button stays on the screen however long it is",async p=>{
     eq(await p.evaluate(()=>{const r=$("toast").getBoundingClientRect(),b=$("toast").querySelector("button").getBoundingClientRect();return [r.left>=19,r.right<=innerWidth-19,b.right<=r.right]}),[true,true,true],w+" "+t);
   }
 });
+test("every form with something to fill in can be brought back after closing it by accident",async p=>{
+  await load(p);
+  /* The photo form asks instead, the feeding form keeps its mix when it closes, the name of a plant is asked for in a dialog of its own, and measuring fills the screen */
+  eq(await p.evaluate(()=>[...document.querySelectorAll("dialog")].filter(d=>d.querySelector("input[type=text],input[type=number],input[type=date]")&&!RESUMABLE.includes(d.id)&&!["photoDialog","feedDialog","askDialog","measureDialog"].includes(d.id)).map(d=>d.id)),[]);
+  eq(await p.evaluate(()=>RESUMABLE.filter(id=>!$(id))),[]);
+  await p.evaluate(()=>openChoreDialog());await still(p,"choreDialog");await p.fill("#choreName","Rensa fläkten");await p.keyboard.press("Escape");await p.click("#toast button");eq(await p.evaluate(()=>[$("choreDialog").open,$("choreName").value]),[true,"Rensa fläkten"]);
+});
 test("the screen is kept on while a backup is made and let go afterwards",async p=>{
   await load(p);await p.evaluate(()=>{window._lock=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async t=>{_lock.push("on "+t);return {release:async()=>{_lock.push("off")}}}}})});
   await exportFile(p);await p.waitForFunction(()=>_lock.length>=2);const l=await p.evaluate(()=>_lock);eq([l[0],l.filter(x=>x==="off").length],["on screen",l.length/2]);
@@ -1435,6 +1442,17 @@ test("camera and fitting fit the screen, upright, sideways and on a tablet",asyn
     await p.evaluate(()=>{$("measureDialog").close();closeLightbox()});
   }
 },{camera:true});
+test("leaves are counted by tapping them in a photo",async p=>{
+  await load(p);await p.evaluate(()=>{go("albo1");openPhotoById("albo1",mainPhotos(currentPlant())[4].id);return openMeasure()});await p.waitForTimeout(80);
+  await p.click("#measureKind >> text=Antal blad");eq(await p.evaluate(()=>[$("measurePot").closest(".measure-row").hidden,$("measureSave").disabled,$("measureHint").textContent,$("measureHint").hidden]),[true,true,"Tryck på bladen",false]);
+  const b=await p.locator("#measureBox").boundingBox(),tap=(x,y)=>p.mouse.click(b.x+b.width*x,b.y+b.height*y);
+  for(const [x,y] of [[.3,.3],[.6,.35],[.5,.6],[.8,.7]])await tap(x,y);eq(await text(p,"#measureResult"),"4 blad");await shot(p,"rakna-blad");
+  await tap(.61,.35);eq([await text(p,"#measureResult"),await p.locator("#measureLines .tap").count()],["3 blad",3],"a tap on a number takes it away");
+  await p.mouse.move(b.x+60,b.y+60);await p.mouse.down();await p.mouse.move(b.x+140,b.y+90);await p.mouse.up();eq(await text(p,"#measureResult"),"3 blad","a drag is not a tap");
+  await p.click("#measureKind >> text=Höjd");ok(/Höjden är|Skriv hur bred/.test(await text(p,"#measureResult")));await p.click("#measureKind >> text=Antal blad");eq(await text(p,"#measureResult"),"3 blad","kept while measuring something else");
+  const date=await p.evaluate(()=>measure.photo.date);await p.click("#measureSave");await p.waitForFunction(()=>!$("measureDialog").open);
+  eq(await p.evaluate(d=>{const x=plantById("albo1").documents.find(q=>q.note==="Räknat i bilden");return [x.leaves,x.date===d]},date),["3",true]);await p.click("#toast button");await p.waitForFunction(()=>!plantById("albo1").documents.some(q=>q.note==="Räknat i bilden"));
+});
 test("a leaf is measured in a photo with the pot as the ruler",async p=>{
   await load(p);
   await p.evaluate(async()=>{const x=plantById("albo1");x.info={...x.info,kruka:"21"};x.documents.push({id:"o1",date:plusDays(mainPhotos(x)[1].date,-1),repotted:true,pot:"12"},{id:"o2",date:plusDays(mainPhotos(x)[3].date,-1),repotted:true,pot:"17"});await put(x);go("albo1")});

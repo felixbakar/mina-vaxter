@@ -76,6 +76,11 @@
 #measureLines text.leaf{fill:var(--lime)}
 .measure-end{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border:3px solid #fff;border-radius:50%;background:rgba(6,22,15,.25);box-shadow:0 0 0 2px rgba(6,22,15,.6),inset 0 0 0 2px rgba(6,22,15,.4);pointer-events:none}
 .measure-end.leaf{border-color:var(--lime)}
+.counting{cursor:pointer}
+.counting .measure-end{display:none}
+#measureLines .tap circle{fill:var(--lime);stroke:rgba(6,22,15,.8);stroke-width:2.5}
+#measureLines .tap text{font-size:15px;fill:#0F3D2C;stroke:none}
+.measure-row[hidden]{display:none}
 #measureBox #measureLoupe{inset:12px auto auto 12px;width:120px;height:120px;border-radius:50%;box-shadow:0 0 0 3px #fff,0 6px 20px rgba(0,0,0,.5)}
 #measureBox #measureLoupe.right{inset:12px 12px auto auto}
 #measureResult{margin:0;font-size:21px;font-weight:750;line-height:1.2}

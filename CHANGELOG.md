@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.29.0 – 2026-12-25
+
+- Leaves can be counted in a photo: "Antal blad" in "Mät i bilden" numbers every leaf that is tapped, and saves the number on the day of the photo. `js/39-mata.js`
+- The forms for reminders, costs, photo reminders and sensor readings can be brought back when they are closed by accident, like the others. A test makes sure that new forms are not forgotten. `RESUMABLE` in `js/25-ark.js`
+
 ## 3.28.0 – 2026-12-25
 
 - "Läs in mätvärden från en sensor" under "Platser" reads the log of a thermometer or hygrometer, saved as a CSV file from its app. The columns, the separator, the date format and Fahrenheit are recognised. Each day becomes an average with the lowest and highest, drawn as an area in the chart of the place, and the remarks and the care card of the plants that stand there use them. `js/46-sensor.js`
