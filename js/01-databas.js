@@ -102,6 +102,12 @@ async function withTx(stores,mode,fn){
 }
 async function getAll(){return (await withTx(STORE,"readonly",tx=>tx.objectStore(STORE).getAll())).map(normalizePlant)}
 
+/* Keeps the screen on during something long, since the phone pauses the app when it turns off. Gives a function that lets go. */
+function keepScreenOn(){
+  let lock=navigator.wakeLock?navigator.wakeLock.request("screen").catch(()=>null):null;
+  return ()=>{if(lock)lock.then(l=>l&&l.release()).catch(()=>{});lock=null};
+}
+
 /* ───────── Image formats ───────── */
 function dataUrlToBlob(d){
   const comma=d.indexOf(","),mime=d.slice(5,d.indexOf(";"))||"image/jpeg";

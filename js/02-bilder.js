@@ -341,16 +341,18 @@ async function deletePhotos(plantId,ids){
 }
 /* Saves several photos one at a time. If one fails, the photos already saved are kept. */
 async function saveMany(plant,files,fields,btn){
-  const fallback=pastDate($("photoDate").value);
+  const fallback=pastDate($("photoDate").value),letGo=keepScreenOn();
   let done=0,failed=0;
-  for(const f of files){
-    btn.textContent=`Sparar ${done+failed+1} av ${files.length}`;
-    let data;
-    try{data=await resizeImage(f)}catch(e){failed++;continue}
-    plant.photos.push(Object.assign({id:uid(),date:(await photoTakenDate(f))||fallback,data},fields,{newLeaf:false,newLeafPending:false}));
-    await put(plant);
-    done++;
-  }
+  try{
+    for(const f of files){
+      btn.textContent=`Sparar ${done+failed+1} av ${files.length}`;
+      let data;
+      try{data=await resizeImage(f)}catch(e){failed++;continue}
+      plant.photos.push(Object.assign({id:uid(),date:(await photoTakenDate(f))||fallback,data},fields,{newLeaf:false,newLeafPending:false}));
+      await put(plant);
+      done++;
+    }
+  }finally{letGo()}
   if(fields.rootPhoto)ui.open.roots=true;else delete ui.sel[plant.id];
   closePhotoDialog();
   render();

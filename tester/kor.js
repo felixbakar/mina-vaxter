@@ -604,6 +604,24 @@ test("the timeline is shared as one picture with evenly spread photos",async p=>
   await p.evaluate(()=>{navigator.canShare=undefined;go("albo1");toggleMenu()});const [d]=await Promise.all([p.waitForEvent("download"),p.click("#plantMenu >> text=Tidslinjen som bild")]);ok(/-tidslinje\.jpg$/.test(d.suggestedFilename()));if(SHOTS)await d.saveAs(path.join(SHOTS,"tidslinje.jpg"));
   eq(await p.evaluate(async()=>{const i=await loadImage(URL.createObjectURL(await seriesImage(plantById("albo1"))));return [i.width,i.height>1700]}),[1080,true]);
 });
+test("the good range is shaded in the climate charts of monsteras only",async p=>{
+  await load(p);const band=(id,key,vals)=>p.evaluate(([id,key,vals])=>{const x=plantById(id);if(groupOf(x)!==activeGroup)setGroup(groupOf(x));x.documents=vals.map((v,i)=>({id:"b"+i,date:plusDays(today(),i-9),[key]:String(v)}));ui.metric=key;ui.tab="tillvaxt";go(id);const r=document.querySelector(".gc-band"),s=document.querySelector("#growth .gc-grid");return r&&[r.y.baseVal.value>=20,Math.round(r.height.baseVal.value),/Bra för monstera/.test($("growth").innerText),s.getBBox().height>=r.height.baseVal.value-1]},[id,key,vals]);
+  const h=await band("albo1","humidity",[40,60]);eq([h[0],h[2],h[3]],[true,true,true]);ok(h[1]>60&&h[1]<90,"half of the chart, "+h[1]);
+  eq(await band("albo1","humidity",[20,30]),null,"nothing to shade when every value is too low");ok((await band("albo1","temperature",[20,24]))[1]>120,"all of it");eq(await band("albo1","height",[20,24]),null);eq(await band("hoya","humidity",[40,60]),null);
+});
+test("the latest photos of the collection, and all of them by month",async p=>{
+  const s=seed();s.plants.push({id:"many",name:"Många",group:"monstera",createdAt:iso(-400),documents:[],photos:Array.from({length:120},(_,i)=>({id:"mm"+i,date:iso(-300+i),data:s.plants[0].photos[0].data}))});
+  await load(p,s);await p.evaluate(()=>{ui.part="alla";go("stats")});eq(await p.locator("#latestPhotos .gal button").count(),6);const n=await p.evaluate(()=>allPhotos().length);
+  eq(await p.evaluate(()=>{const l=allPhotos().map(x=>x.date);return l.every((d,i)=>!i||l[i-1]>=d)}),true,"latest first");await shot(p,"senaste-bilder");
+  await p.click("#latestPhotos .link-btn");await still(p,"photosDialog");eq(await p.locator("#photosBody .gal button").count(),90);ok(/^[A-ZÅÄÖ][a-zåäö]+ \d{4}$/.test((await p.locator("#photosBody h3 >> nth=0").innerText()).trim()));await shot(p,"alla-bilder-manader");
+  await p.click("#photosMore");eq(await p.locator("#photosBody .gal button").count(),n);eq(await p.locator("#photosMore").count(),0);
+  const id=await p.evaluate(()=>{const b=document.querySelector("#photosBody .gal button");b.click();return b.dataset.id});eq(await p.evaluate(()=>[$("photosDialog").open,$("lightbox").classList.contains("show"),lightboxPhotoId]),[false,true,id]);
+});
+test("the screen is kept on while a backup is made and let go afterwards",async p=>{
+  await load(p);await p.evaluate(()=>{window._lock=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async t=>{_lock.push("on "+t);return {release:async()=>{_lock.push("off")}}}}})});
+  await exportFile(p);await p.waitForFunction(()=>_lock.length>=2);const l=await p.evaluate(()=>_lock);eq([l[0],l.filter(x=>x==="off").length],["on screen",l.length/2]);
+  await p.evaluate(()=>{Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async()=>{throw new Error("no")}}});const off=keepScreenOn();off();off();Object.defineProperty(navigator,"wakeLock",{configurable:true,value:undefined});keepScreenOn()()});
+});
 test("economy: purchases, other costs and sales, in total and per year",async p=>{
   const s=seed();s.plants.forEach(x=>{delete x.info;delete x.sale});const a=s.plants.find(x=>x.id==="albo1"),b=s.plants.find(x=>x.id==="del");a.info={pris:"900",kopt:"2024-05-05"};b.info={pris:"100",kopt:"2025-03-03"};b.sale={sold:true,forSale:false,soldDate:"2025-09-09",soldPrice:450};
   await load(p,s);await p.evaluate(()=>{ui.part="alla";go("stats")});const facts=()=>p.$$eval("#economy .facts div",e=>e.map(x=>x.innerText.replace(/\s+/g," ")));
@@ -1535,7 +1553,7 @@ test("text meets a 4.5:1 contrast in both themes",async p=>{
       const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
       const out=[];
       for(const e of document.querySelectorAll("#app *,#dock *")){
-        if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||!e.getBoundingClientRect().width||e.closest("svg,.hero,.cal .pic,.ages button,.tn-pair,.leaf-row button,.tile-photo,.sale-photo,.cmp"))continue;
+        if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||!e.getBoundingClientRect().width||e.closest("svg,.hero,.cal .pic,.ages button,.gal button,.tn-pair,.leaf-row button,.tile-photo,.sale-photo,.cmp"))continue;
         const layers=[];let img=false;
         for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(s.backgroundImage!=="none"&&n!==document.documentElement)img=true;const c=parse(s.backgroundColor);if(c[3])layers.push(c);if(c[3]===1)break}
         if(img)continue;

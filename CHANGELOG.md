@@ -2,6 +2,13 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.27.0 – 2026-12-25
+
+- "Senaste bilder" under "Samlingen" shows the latest photos of all plants, and "Alla" opens every photo in the collection by month. `js/32-alla-bilder.js`
+- The charts of temperature and humidity shade the values that suit monstera. `goodRange` in `js/41-rad.js`
+- The screen stays on while a film is made, a backup is made or restored, several photos are added and the camera is open. The phone pauses the app when the screen turns off, which used to stop the work. `keepScreenOn` in `js/01-databas.js`
+- The choice of how often in "Ny påminnelse" was cut off on narrow phones.
+
 ## 3.26.0 – 2026-12-25
 
 - "Tidslinjen som bild" in the menu of a plant makes one picture of up to twelve photos, evenly spread from the first to the latest. `seriesImage` in `js/26-delbilder.js`

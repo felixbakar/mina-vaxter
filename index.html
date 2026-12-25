@@ -322,10 +322,10 @@
     <label for="choreName">Vad ska göras?</label>
     <input id="choreName" type="text" maxlength="60" autocomplete="off" placeholder="T.ex. byt filter i fläkten">
     <div class="water-presets" id="chorePresets" role="group" aria-label="Förslag"></div>
-    <div class="info-grid">
-      <div><label for="choreEvery">Hur ofta</label><select id="choreEvery"></select></div>
-      <div><label for="choreNext">Nästa gång</label><input id="choreNext" type="date"></div>
-    </div>
+    <label for="choreEvery">Hur ofta</label>
+    <select id="choreEvery"></select>
+    <label for="choreNext">Nästa gång</label>
+    <input id="choreNext" type="date">
     <div class="modal-actions">
       <button class="secondary danger" id="choreDelete" hidden>Ta bort</button>
       <button class="secondary" id="choreCancel">Avbryt</button>
@@ -556,6 +556,14 @@
       <select id="galleryMove" aria-label="Flytta till en annan växt" hidden></select>
       <button class="secondary" id="galleryClose">Stäng</button>
     </div>
+  </div>
+</dialog>
+
+<dialog id="photosDialog">
+  <div class="modal">
+    <h2 id="photosTitle">Alla bilder</h2>
+    <div id="photosBody"></div>
+    <div class="modal-actions"><button class="secondary" id="photosClose">Stäng</button></div>
   </div>
 </dialog>
 

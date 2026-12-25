@@ -19,6 +19,11 @@ function climateRemark(key,v){
   if(key==="humidity"&&v<CLIMATE.dry)return {kind:"dry",icon:"humidity",title:`${dec(v)} % luftfuktighet är torrt`,text:`Monstera trivs i hög luftfuktighet, gärna över ${CLIMATE.dry} %.`};
   return null;
 }
+/* The values that suit the collection, to be shaded in a chart: [from, to], or null when there is no guideline */
+function goodRange(key){
+  if(activeGroup!=="monstera")return null;
+  return key==="temperature"?[CLIMATE.cold,CLIMATE.hot]:key==="humidity"?[CLIMATE.dry,100]:null;
+}
 /* The same remarks for a place, from its latest readings */
 function climateHtml(readings){
   if(activeGroup!=="monstera")return "";

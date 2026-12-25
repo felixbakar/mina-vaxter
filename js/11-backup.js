@@ -72,7 +72,7 @@ function resetBackupBtn(){
   $("exportBackupBtn").textContent="Spara backup";
 }
 async function exportBackup(){
-  const btn=$("exportBackupBtn");
+  const btn=$("exportBackupBtn"),letGo=keepScreenOn();
   try{
     if(!backupReady){
       if(!plants.length&&!trash.length){toast("Det finns inget att spara ännu");return}
@@ -89,7 +89,7 @@ async function exportBackup(){
   }catch(e){
     resetBackupBtn();
     toast("Kunde inte skapa backup");
-  }
+  }finally{letGo()}
 }
 
 /* Exports a single plant. The file has the same format as a backup and is imported the same way. */
@@ -255,7 +255,7 @@ async function mergePlant(local,file,fileTime){
 }
 async function importBackup(file){
   if(!file)return;
-  const box=$("importText"),before=box.textContent;
+  const box=$("importText"),before=box.textContent,letGo=keepScreenOn();
   try{
     /* The first pass validates the entire file, so that nothing is written from a corrupt backup */
     let n=0,photos=0;
@@ -303,6 +303,7 @@ async function importBackup(file){
   }catch(e){
     if(!e||!e.shown)toast("Kunde inte läsa backupfilen");
   }finally{
+    letGo();
     box.textContent=before;
     $("importFile").value="";
   }

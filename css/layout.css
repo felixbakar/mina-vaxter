@@ -474,3 +474,12 @@ html[data-theme=dark] .cal .now b{color:#FF8ACB}
 .cost-list strong{flex:none}
 #economy .sub-h{margin:28px 0 12px}
 #economy .metric-row{margin-bottom:14px}
+.gc-band{fill:var(--lime);opacity:.22}
+.rg-legend .gc-band-key{width:18px;height:12px;border:0;border-radius:4px 1px 4px 1px;background:var(--lime);opacity:.6}
+
+/* ── All photos of the collection: the name on each, over a shade ── */
+.every button::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgba(8,30,21,.72))}
+.every time{z-index:1;right:10px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+#photosBody h3{margin:22px 0 10px;font-size:24px}
+#photosBody h3 small{color:var(--muted);font:650 15px/1 var(--font)}
+#photosBody section:first-child h3{margin-top:6px}

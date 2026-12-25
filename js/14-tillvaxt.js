@@ -43,8 +43,10 @@ function growthChart(mt,pts,{leafDates=[],potDates=[],W=chartWidth(),steps=false
     .map(d=>`<path class="gc-leaf" transform="translate(${X(dayNum(d)).toFixed(1)} ${H-B+21})" d="${LEAF_PATH}"/>`).join("");
   const last=P[P.length-1];
   const many=P.length>14;
+  const good=goodRange(mt.key),hi=good&&Math.min(good[1],y1),lo=good&&Math.max(good[0],y0);
+  const band=good&&hi>lo?`<rect class="gc-band" x="${L}" width="${W-L-R}" y="${Y(hi).toFixed(1)}" height="${(Y(lo)-Y(hi)).toFixed(1)}"/>`:"";
   return `<div class="gc"><svg class="gc-read" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mt.label} från ${escapeHtml(formatDate(pts[0].date))} till ${escapeHtml(formatDate(last.date))}: från ${dec(pts[0].v)} till ${dec(last.v)} ${mt.unit}" data-pts="${escapeHtml(JSON.stringify(P.map(q=>[+q.x.toFixed(1),+q.y.toFixed(1),`${dec(q.v)} ${mt.unit}`,shortDate(q.date)])))}">
-    <g class="gc-grid">${grid}</g>${pots}
+    ${band}<g class="gc-grid">${grid}</g>${pots}
     <polyline class="gc-line" points="${P.map((q,i)=>(steps&&i?q.x.toFixed(1)+","+P[i-1].y.toFixed(1)+" ":"")+q.x.toFixed(1)+","+q.y.toFixed(1)).join(" ")}"/>
     ${many||steps?"":P.map(q=>`<circle class="gc-dot" cx="${q.x}" cy="${q.y}" r="4"/>`).join("")}
     ${leaves}
@@ -52,7 +54,7 @@ function growthChart(mt,pts,{leafDates=[],potDates=[],W=chartWidth(),steps=false
     <text class="gc-x" x="${W-R}" y="${H-6}" text-anchor="end">${escapeHtml(shortDate(last.date))}</text>
     ${chartMarker(T,H-B)}
   </svg><div class="gc-tip" hidden></div></div>
-  ${leaves||pots?`<div class="rg-legend">${leaves?`<span><svg class="gc-key" viewBox="-7 -18 14 19" aria-hidden="true"><path class="gc-leaf" d="${LEAF_PATH}"/></svg>Nytt blad</span>`:""}${pots?`<span><svg class="gc-key" viewBox="0 0 14 19" aria-hidden="true"><line class="gc-pot" x1="7" x2="7" y1="1" y2="18"/></svg>Omplanterad</span>`:""}</div>`:""}`;
+  ${leaves||pots||band?`<div class="rg-legend">${band?'<span><i class="gc-band-key"></i>Bra för monstera</span>':""}${leaves?`<span><svg class="gc-key" viewBox="-7 -18 14 19" aria-hidden="true"><path class="gc-leaf" d="${LEAF_PATH}"/></svg>Nytt blad</span>`:""}${pots?`<span><svg class="gc-key" viewBox="0 0 14 19" aria-hidden="true"><line class="gc-pot" x1="7" x2="7" y1="1" y2="18"/></svg>Omplanterad</span>`:""}</div>`:""}`;
 }
 function growthSummary(mt,pts){
   const a=pts[0],b=pts[pts.length-1],days=daysBetween(a.date,b.date);

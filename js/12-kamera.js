@@ -49,7 +49,7 @@ function stopCamera(){
 
 /* ───────── Camera with the previous photo as a ghost ───────── */
 const GHOST_KEY="mina-vaxter-spoke";
-let camStream=null,camFacing="environment",camTarget="photo",camGhostOn=true,camZooms=[],camZoom=1;
+let camStream=null,camFacing="environment",camTarget="photo",camGhostOn=true,camZooms=[],camZoom=1,camLetGo=null;
 function applyGhostOpacity(){
   const val=Number($("camOpacity").value);
   $("camGhost").style.opacity=camGhostOn?val/100:0;
@@ -130,6 +130,7 @@ async function openCamera(target){
   $("camBox").style.width="0px";$("camBox").style.height="0px";
   $("camBox").classList.remove("live");
   $("cameraDialog").showModal();
+  camLetGo=keepScreenOn();
   try{await startCamera()}catch(e){cameraFailed(e)}
 }
 function takeShot(){
@@ -182,7 +183,7 @@ $("camFlip").onclick=async()=>{
   camFacing=camFacing==="environment"?"user":"environment";
   try{await startCamera()}catch(e){cameraFailed(e)}
 };
-$("cameraDialog").addEventListener("close",()=>{stopCamera();stopAim()});
+$("cameraDialog").addEventListener("close",()=>{stopCamera();stopAim();if(camLetGo){camLetGo();camLetGo=null}});
 ["loadedmetadata","loadeddata","playing","resize"].forEach(n=>$("camVideo").addEventListener(n,camFit));
 const camRefit=()=>{if($("cameraDialog").open){camFit();setTimeout(camFit,250)}};
 window.addEventListener("resize",camRefit);

@@ -56,7 +56,7 @@ async function makeFilm(){
   const alive=()=>film===me&&me.run===run;
   me.busy=true;
   $("filmMake").disabled=$("filmSpeed").disabled=$("filmStill").disabled=true;
-  const ctx=$("filmCanvas").getContext("2d");
+  const ctx=$("filmCanvas").getContext("2d"),letGo=keepScreenOn();
   let rec=null,stream=null;
   try{
     /* Before the recording starts, since the search would make the film stutter */
@@ -94,6 +94,7 @@ async function makeFilm(){
   }catch(e){
     if(alive()){$("filmStatus").textContent="Filmen kunde inte skapas i den här webbläsaren.";$("filmMake").textContent="Försök igen"}
   }finally{
+    letGo();
     if(rec&&rec.state!=="inactive")try{rec.stop()}catch(e){}
     if(stream)stream.getTracks().forEach(t=>t.stop());
     if(alive()){me.busy=false;$("filmMake").disabled=$("filmSpeed").disabled=$("filmStill").disabled=false}

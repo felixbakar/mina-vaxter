@@ -1,4 +1,4 @@
-/* ───────── All photos of a plant ─────────
+/* ───────── All photos, of a plant and of the collection ─────────
    Grouped by year, latest first. "Välj" marks several photos, to move or delete them together. */
 let galleryPlant=null,gallerySel=null,galleryClose=true;   /* gallerySel is a Set while photos are being chosen, otherwise null */
 function openGallery(id){
@@ -67,3 +67,36 @@ $("galleryDelete").onclick=async()=>{
   await deletePhotos(id,ids);
 };
 $("galleryClose").onclick=()=>$("galleryDialog").close();
+
+/* ── Every photo in the collection, by month ── */
+const RECENT_SHOWN=6,PHOTO_PAGE=90;
+let photosShown=PHOTO_PAGE;
+function allPhotos(){return scope().flatMap(p=>p.photos.map(x=>({p,x,date:x.date}))).sort(latestFirst)}
+function photoTile({p,x}){
+  return `<button type="button" data-plant="${p.id}" data-id="${x.id}" aria-label="${escapeHtml(p.name)}, ${escapeHtml(formatDate(x.date))}"><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy">${x.newLeaf?`<i class="leaf"></i>`:""}<time>${escapeHtml(p.name)}</time></button>`;
+}
+function latestPhotosHtml(){
+  const list=allPhotos();
+  if(list.length<RECENT_SHOWN)return "";
+  return `<section class="sec" id="latestPhotos"><div class="sec-head"><h2 class="display">Senaste bilder</h2><button class="link-btn" onclick="openAllPhotos()">Alla ${list.length}</button></div>
+    <div class="gal every">${list.slice(0,RECENT_SHOWN).map(photoTile).join("")}</div></section>`;
+}
+function paintAllPhotos(){
+  const list=allPhotos(),months=new Map();
+  list.slice(0,photosShown).forEach(e=>{const k=e.date.slice(0,7);if(!months.has(k))months.set(k,[]);months.get(k).push(e)});
+  $("photosBody").innerHTML=[...months].map(([k,l])=>`<section><h3 class="display">${cap(MONTHS_LONG[+k.slice(5)-1])} <small>${k.slice(0,4)}</small></h3><div class="gal every">${l.map(photoTile).join("")}</div></section>`).join("")+
+    (list.length>photosShown?`<button type="button" class="compare-btn wide" id="photosMore">Visa fler</button>`:"");
+}
+function openAllPhotos(){
+  photosShown=PHOTO_PAGE;
+  paintAllPhotos();
+  $("photosDialog").showModal();
+}
+document.addEventListener("click",e=>{
+  if(e.target.id==="photosMore"){photosShown+=PHOTO_PAGE;const d=$("photosDialog"),at=d.scrollTop;paintAllPhotos();d.scrollTop=at;return}
+  const b=e.target.closest(".every button");
+  if(!b)return;
+  if($("photosDialog").open)$("photosDialog").close();
+  openPhotoById(b.dataset.plant,b.dataset.id);
+});
+$("photosClose").onclick=()=>$("photosDialog").close();
