@@ -47,6 +47,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/37-sikte.js` | Says how to move the camera to repeat the previous photo |
 | `js/38-stilla.js` | Keeps the plant in place when the timeline is played or filmed |
 | `js/39-mata.js` | Measures a leaf or the height in a photo, with the pot as the ruler |
+| `js/40-samma-alder.js` | Two plants beside each other at the same age |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

@@ -59,8 +59,56 @@ function calendarHtml(){
       <button aria-label="Nästa månad"${month>=monthOf(last)?" disabled":""} onclick="showMonth('${monthOf(month+"-01",1)}')">${ic("next")}</button></div></div>
     <div class="cal">${WEEKDAYS.slice(1).concat(WEEKDAYS[0]).map(w=>`<span class="cal-wd">${w}</span>`).join("")}${"<div></div>".repeat(empty)}${cells}</div>
     ${used.length?`<div class="rg-legend cal-key">${used.map(k=>`<span><i class="${k}"></i>${CAL_NAMES[k]}</span>`).join("")}</div>`:""}
-    ${day?`<h3 class="cal-day">${dayLabel(dayNum(day))}</h3><ul class="cal-list">${rows}</ul>`:`<p class="muted">Inget hände den här månaden.</p>`}</section>`;
+    ${day?`<h3 class="cal-day">${dayLabel(dayNum(day))}</h3><ul class="cal-list">${rows}</ul>`:`<p class="muted">Inget hände den här månaden.</p>`}
+    ${busy.length?`<button class="compare-btn wide" onclick="shareMonth(this,'${month}')">${ic("share")}Dela månaden som bild</button>`:""}</section>`;
 }
+/* The month as a picture to share, 1080 × 1350: the same grid, with the photos of the days */
+async function monthImage(month){
+  const W=1080,H=1350,cv=document.createElement("canvas"),ctx=cv.getContext("2d"),y=+month.slice(0,4),m=+month.slice(5),count=new Date(y,m,0).getDate();
+  const t=today(),end=`${month}-${count}`,days=eventsPerDay(month+"-01",end>t?t:end),all=[...days.values()].flat();
+  cv.width=W;cv.height=H;
+  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  ctx.fillStyle="#0F3D2C";ctx.fillRect(0,0,W,H);
+  canvasLeaf(ctx,W-200,H-186,1.4);
+  ctx.fillStyle="#FFFFFF";canvasFont(ctx,800,118,true);
+  const name=cap(MONTHS_LONG[m-1]);
+  ctx.fillText(name,60,152);
+  const after=60+ctx.measureText(name+" ").width;
+  ctx.fillStyle="#CDEB4B";ctx.fillText(String(y),after,152);
+  const gap=10,w=(W-120-6*gap)/7,empty=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,rows=Math.ceil((empty+count)/7),h=Math.min(172,(900-(rows-1)*gap)/rows),top=236;
+  ctx.fillStyle="#A9C4AF";canvasFont(ctx,600,26);
+  ctx.textAlign="center";
+  WEEKDAYS.slice(1).concat(WEEKDAYS[0]).forEach((d,i)=>ctx.fillText(d,60+i*(w+gap)+w/2,216));
+  ctx.textAlign="left";
+  for(let d=1;d<=count;d++){
+    const i=empty+d-1,x=60+i%7*(w+gap),v=top+Math.floor(i/7)*(h+gap),list=days.get(`${month}-${String(d).padStart(2,"0")}`)||[],pic=list.find(q=>q.photo);
+    ctx.save();
+    leafBox(ctx,x,v,w,h,34,8);ctx.clip();
+    ctx.fillStyle=list.length?"#1F5E44":"#154934";ctx.fillRect(x,v,w,h);
+    if(pic){
+      drawCover(ctx,await loadImage(await photoUrl(pic.photo,"thumb")),x,v,w,h);
+      const g=ctx.createLinearGradient(0,v,0,v+70);
+      g.addColorStop(0,"rgba(8,30,21,.65)");g.addColorStop(1,"rgba(8,30,21,0)");
+      ctx.fillStyle=g;ctx.fillRect(x,v,w,70);
+    }
+    ctx.fillStyle=pic||list.length?"#FFFFFF":"#8FB09A";canvasFont(ctx,700,30);ctx.fillText(String(d),x+16,v+38);
+    [...new Set(list.filter(q=>!q.photo).map(q=>q.mark))].slice(0,3).forEach((k,n)=>{
+      ctx.beginPath();ctx.arc(x+24+n*24,v+h-22,8,0,7);
+      ctx.fillStyle={water:"#4AA3E8",feed:"#7FD6A0",issue:"#F08A72",other:"#D9B77E"}[k];ctx.fill();
+    });
+    ctx.restore();
+  }
+  const n=f=>all.filter(f).length,facts=[[n(q=>q.photo),"bild","bilder"],[n(q=>/^nytt blad$/i.test(q.text)),"nytt blad","nya blad"],[n(q=>q.mark==="water"),"vattning","vattningar"]].filter(f=>f[0]);
+  let x=60;
+  facts.forEach(([k,one,many])=>{
+    ctx.fillStyle="#CDEB4B";canvasFont(ctx,800,96,true);ctx.fillText(String(k),x,H-84);
+    const a=ctx.measureText(String(k)).width;
+    ctx.fillStyle="#D5E5D6";canvasFont(ctx,600,32);ctx.fillText(k===1?one:many,x,H-40);
+    x+=Math.max(a,ctx.measureText(many).width)+70;
+  });
+  return toJpeg(cv);
+}
+function shareMonth(btn,month){return shareImage(btn,`${MONTHS_LONG[+month.slice(5)-1]}-${month.slice(0,4)}.jpg`,()=>monthImage(month))}
 function repaintCalendar(){
   const el=$("calendar");
   if(el)el.outerHTML=calendarHtml();

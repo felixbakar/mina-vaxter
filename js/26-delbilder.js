@@ -16,8 +16,7 @@ function canvasLeaf(ctx,x,y,size){
   ctx.restore();
 }
 /* Clips to the leaf-shaped corners of the app */
-function leafBox(ctx,x,y,w,h){
-  const big=70,small=14;
+function leafBox(ctx,x,y,w,h,big=70,small=14){
   ctx.beginPath();
   ctx.moveTo(x+big,y);
   ctx.arcTo(x+w,y,x+w,y+h,small);ctx.arcTo(x+w,y+h,x,y+h,big);
@@ -32,6 +31,27 @@ function loadImage(url){
     i.src=url;
   });
 }
+/* Fills the box with the photo, without stretching it */
+function drawCover(ctx,img,x,y,w,h){
+  const k=Math.max(w/img.width,h/img.height),sw=w/k,sh=h/k;
+  ctx.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,x,y,w,h);
+}
+/* Draws a picture and shares it. A finished picture is kept until something changes, because the phone may ask for a
+   second tap: drawing takes so long that the first one no longer counts. what tells pictures with the same name apart. */
+let drawnImage=null;
+async function shareImage(btn,name,make,what=name){
+  if(!btn||btn.disabled)return;
+  const key=activeGroup+what+readRevision();
+  btn.disabled=true;
+  try{
+    if(!drawnImage||drawnImage.key!==key)drawnImage={key,blob:await make()};
+    if(await shareOrSave(drawnImage.blob,name,"Bilden sparades")==="tap")toast("Bilden är klar. Tryck en gång till för att dela den.");
+  }catch(e){drawnImage=null;toast("Kunde inte skapa bilden")}
+  finally{btn.disabled=false}
+}
+function toJpeg(cv){return new Promise((resolve,reject)=>cv.toBlob(b=>b?resolve(b):reject(new Error("Image could not be encoded")),"image/jpeg",.9))}
+/* The name of a plant with only characters that are safe in a file name */
+function fileNameOf(p){return (p?p.name:"").replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"vaxt"}
 /* Uses the largest size between from and to that fits, and shortens the text only if the smallest does not */
 function shrinkText(ctx,text,max,from,to){
   let px=from;
@@ -53,9 +73,9 @@ async function pairImage(p,first,last){
   if(document.fonts&&document.fonts.ready)await document.fonts.ready;
   ctx.fillStyle="#0F3D2C";ctx.fillRect(0,0,W,H);
   for(const [i,x] of [first,last].entries()){
-    const img=await loadImage(await photoUrl(x.id)),k=Math.max(w/img.width,photoH/img.height),left=i*(w+gap);
-    ctx.save();ctx.beginPath();ctx.rect(left,0,w,photoH);ctx.clip();
-    ctx.drawImage(img,left+(w-img.width*k)/2,(photoH-img.height*k)/2,img.width*k,img.height*k);
+    const left=i*(w+gap);
+    ctx.save();
+    drawCover(ctx,await loadImage(await photoUrl(x.id)),left,0,w,photoH);
     const g=ctx.createLinearGradient(0,photoH-260,0,photoH);
     g.addColorStop(0,"rgba(8,30,21,0)");g.addColorStop(1,"rgba(8,30,21,.8)");
     ctx.fillStyle=g;ctx.fillRect(left,photoH-260,w,260);
@@ -70,20 +90,13 @@ async function pairImage(p,first,last){
   ctx.fillStyle="#D5E5D6";canvasFont(ctx,600,38);
   ctx.fillText(leaves?`${plural(leaves,"nytt blad","nya blad")} på ${days}`:`${days} mellan bilderna`,44,photoH+226);
   canvasLeaf(ctx,W-196,photoH+82,1.4);
-  return new Promise((resolve,reject)=>cv.toBlob(b=>b?resolve(b):reject(new Error("Image could not be encoded")),"image/jpeg",.9));
+  return toJpeg(cv);
 }
 /* Shares the two photos chosen under "Jämför" */
-let pairReady=null;
-async function sharePair(btn){
+function sharePair(btn){
   const p=currentPlant(),c=p&&ui.cmp[p.id];
-  if(!c||btn.disabled)return;
+  if(!c)return;
   const pair=[c.a,c.b].map(id=>p.photos.find(x=>x.id===id)).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));
   if(pair.length<2||pair[0]===pair[1]){toast("Välj två olika bilder");return}
-  const key=pair.map(x=>x.id).join()+readRevision(),name=p.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"vaxt";
-  btn.disabled=true;
-  try{
-    if(!pairReady||pairReady.key!==key)pairReady={key,blob:await pairImage(p,...pair)};
-    if(await shareOrSave(pairReady.blob,`${name}-fore-och-efter.jpg`,"Bilden sparades")==="tap")toast("Bilden är klar. Tryck en gång till för att dela den.");
-  }catch(e){pairReady=null;toast("Kunde inte skapa bilden")}
-  finally{btn.disabled=false}
+  return shareImage(btn,`${fileNameOf(p)}-fore-och-efter.jpg`,()=>pairImage(p,...pair),pair.map(x=>x.id).join());
 }

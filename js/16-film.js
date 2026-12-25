@@ -114,7 +114,7 @@ function filmFor(ms,draw,alive){
 async function saveFilm(){
   if(!film||!film.blob)return;
   const p=plantById(film.id),ext=film.blob.type.includes("mp4")?"mp4":"webm";
-  const base=(p?p.name:"vaxt").replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"vaxt";
+  const base=fileNameOf(p);
   await shareOrSave(film.blob,`${base}-film-${today()}.${ext}`,"Filmen sparades");
 }
 $("filmMake").onclick=makeFilm;

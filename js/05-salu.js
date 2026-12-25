@@ -157,7 +157,7 @@ async function shareAd(id){
   const text=adText(p),photo=mainPhotos(p).pop();
   try{
     const b=photo?await imageBlob(photo.id):null;
-    const data=b?{text,files:[new File([b],`${p.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"vaxt"}.jpg`,{type:b.type})]}:{text};
+    const data=b?{text,files:[new File([b],`${fileNameOf(p)}.jpg`,{type:b.type})]}:{text};
     if(navigator.share&&(!data.files||navigator.canShare&&navigator.canShare(data))){await navigator.share(data);return}
   }catch(e){if(e&&e.name==="AbortError")return}
   try{await navigator.clipboard.writeText(text);toast("Annonstexten är kopierad")}

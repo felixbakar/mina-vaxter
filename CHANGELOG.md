@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.20.0 – 2026-12-25
+
+- A month in the calendar can be shared as a picture, with the photos in the days. `monthImage` in `js/35-kalender.js`
+- "Samma ålder" in the overview shows two plants beside each other as they looked the same number of days after the start, for example cuttings in different media. `js/40-samma-alder.js`
+- Pictures to share are drawn, kept and shared by one function (`shareImage` in `js/26-delbilder.js`) instead of one per picture.
+
 ## 3.19.0 – 2026-12-25
 
 - "Mät i bilden" in the photo viewer: a line across the pot, whose width is known, is the ruler for a second line over a leaf or along the plant. The result is saved as "Största blad" or "Höjd" on the day of the photo. A magnifying glass shows the spot under the finger. The form says that the measure is approximate. `js/39-mata.js`

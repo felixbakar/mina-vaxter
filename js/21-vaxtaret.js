@@ -55,9 +55,9 @@ async function yearImage(year){
     const c=s.champion,w=(W-128-32)/2,h=560;
     const pair=[c.first,c.last];
     for(let i=0;i<2;i++){
-      const x=64+i*(w+32),img=await loadImage(await photoUrl(pair[i].id)),k=Math.max(w/img.width,h/img.height);
+      const x=64+i*(w+32),img=await loadImage(await photoUrl(pair[i].id));
       ctx.save();leafBox(ctx,x,y,w,h);ctx.clip();
-      ctx.drawImage(img,x+(w-img.width*k)/2,y+(h-img.height*k)/2,img.width*k,img.height*k);
+      drawCover(ctx,img,x,y,w,h);
       const g=ctx.createLinearGradient(0,y+h-130,0,y+h);g.addColorStop(0,"rgba(8,30,21,0)");g.addColorStop(1,"rgba(8,30,21,.8)");
       ctx.fillStyle=g;ctx.fillRect(x,y+h-130,w,130);
       ctx.fillStyle="#FFFFFF";font(700,34);ctx.fillText(formatDate(pair[i].date),x+30,y+h-34);
@@ -75,16 +75,6 @@ async function yearImage(year){
     ctx.fillStyle="#CDEB4B";font(800,104,true);ctx.fillText(String(q[0]),x,b);
     ctx.fillStyle="#D5E5D6";font(600,34);ctx.fillText(q[1],x,b+44);
   });
-  return new Promise((resolve,reject)=>cv.toBlob(b=>b?resolve(b):reject(new Error("Image could not be encoded")),"image/jpeg",.9));
+  return toJpeg(cv);
 }
-let yearReady=null;
-async function shareYear(year){
-  const btn=$("yearShare");
-  if(!btn||btn.disabled)return;
-  btn.disabled=true;
-  try{
-    if(!yearReady||yearReady.key!==activeGroup+year+readRevision())yearReady={key:activeGroup+year+readRevision(),blob:await yearImage(year)};
-    if(await shareOrSave(yearReady.blob,`vaxtaret-${year}.jpg`,"Bilden sparades")==="tap")toast("Bilden är klar. Tryck en gång till för att dela den.");
-  }catch(e){yearReady=null;toast("Kunde inte skapa bilden")}
-  finally{btn.disabled=false}
-}
+function shareYear(year){return shareImage($("yearShare"),`vaxtaret-${year}.jpg`,()=>yearImage(year))}

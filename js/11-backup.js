@@ -101,7 +101,7 @@ async function exportPlant(id){
     if(!plantReady||plantReady.id!==id||plantReady.at!==p.updatedAt){
       toast("Förbereder filen");
       const r=await buildBackup(()=>{},id);
-      const base=p.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"vaxt";
+      const base=fileNameOf(p);
       plantReady={id,at:p.updatedAt,blob:r.blob,name:`${base}-${today()}.json`};
     }
     const res=await shareOrSave(plantReady.blob,plantReady.name,"Växten sparades som fil");

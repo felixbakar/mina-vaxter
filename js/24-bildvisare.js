@@ -65,7 +65,7 @@ async function lightboxShare(){
   const id=$("lightboxImg").dataset.pid,p=plants.find(x=>imageIds(x).includes(id)),x=p&&[...p.photos,...p.documents].find(q=>q.id===id);
   if(!x)return;
   try{
-    const b=await imageBlob(id),name=p.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"vaxt";
+    const b=await imageBlob(id),name=fileNameOf(p);
     if(await shareOrSave(b,`${name}-${x.date}.${b.type==="image/png"?"png":"jpg"}`,"Bilden sparades")==="tap")toast("Tryck en gång till för att dela bilden");
   }catch(e){toast("Kunde inte dela bilden")}
 }

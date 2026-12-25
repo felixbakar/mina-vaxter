@@ -564,6 +564,29 @@ test("calendar: photos and care per day, planned days, and browsing by month",as
   const plan=await p.evaluate(()=>{const i=agendaItems().find(x=>x.n>dayNum(today()));if(!i)return null;showMonth(monthOf(numIso(i.n)));showDay(numIso(i.n));return [i.p.name,i.type]});
   if(plan)ok((await list()).includes(plan[0]),`${plan} / ${await list()}`);
 });
+test("a month is shared as a picture with the photos of its days",async p=>{
+  await load(p);const day=await p.evaluate(()=>{navigator.canShare=undefined;navigator.share=undefined;const d=mainPhotos(plantById("albo1"))[2].date;ui.month=monthOf(d);go("stats");return d});
+  const [d]=await Promise.all([p.waitForEvent("download"),p.click("#calendar >> text=Dela månaden som bild")]);
+  eq(d.suggestedFilename(),`${["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"][+day.slice(5,7)-1]}-${day.slice(0,4)}.jpg`);
+  const f=path.join(SHOTS||os.tmpdir(),`manad-${process.pid}.jpg`);await d.saveAs(f);
+  /* The cell of the day has the colours of the photo, and an empty day has not */
+  const px=await p.evaluate(async([src,day])=>{const i=await loadImage(src),cv=document.createElement("canvas");cv.width=i.width;cv.height=i.height;const c=cv.getContext("2d");c.drawImage(i,0,0);
+    const [y,m,d]=day.split("-").map(Number),empty=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,n=new Date(y,m,0).getDate(),rows=Math.ceil((empty+n)/7),w=(1080-120-60)/7,h=Math.min(172,(900-(rows-1)*10)/rows),at=k=>{const j=empty+k-1;return [...c.getImageData(60+j%7*(w+10)+w*.8,236+Math.floor(j/7)*(h+10)+h*.6,1,1).data]};return [i.width,i.height,at(d)]},["data:image/jpeg;base64,"+fs.readFileSync(f).toString("base64"),day]);
+  eq(px.slice(0,2),[1080,1350]);ok(!(Math.abs(px[2][0]-0x15)<14&&Math.abs(px[2][1]-0x49)<14),"no photo in the cell: "+px[2]);
+});
+test("two plants are compared at the same age",async p=>{
+  const s=seed(),img=s.plants.find(x=>x.id==="albo1").photos[0].data,mk=(id,start,days,cut)=>({id,name:id,group:"monstera",createdAt:iso(start),documents:[],photos:days.map((d,i)=>({id:id+i,date:iso(start+d),data:img,newLeaf:i>0})),...(cut?{cutting:{startDate:iso(start-10),medium:"Vatten",logs:[]}}:{})});
+  s.plants=[mk("A",-100,[0,20,40,90]),mk("B",-60,[0,30,50],true),mk("C",-9,[0])];await load(p,s);await p.evaluate(()=>go("stats"));
+  /* B is counted from the day the cutting was made. A plant with a single photo cannot be chosen. */
+  const now=()=>p.evaluate(()=>["A","B"].map(k=>[$(`age${k}Img`).dataset.pid,$(`age${k}Day`).textContent,$(`age${k}Text`).textContent]));
+  eq(await p.evaluate(()=>[+document.querySelector(".age-range").max,[...document.querySelectorAll(".ages select")][0].options.length]),[60,2]);
+  eq(await now(),[["A2","Dag 40","2 nya blad"],["B2","Dag 60","2 nya blad i vatten"]]);
+  await p.locator(".age-range").evaluate(e=>{e.value=18;e.dispatchEvent(new Event("input"))});eq(await now(),[["A1","Dag 20","1 nytt blad"],["B0","Dag 10","Inga nya blad i vatten"]]);
+  /* Choosing the plant that is already on the other side swaps them, and the age is kept */
+  await p.locator(".ages select").first().selectOption("B");eq((await now()).map(x=>x[0]),["B0","A1"]);
+  if(SHOTS)await p.locator("#sameAge").screenshot({path:path.join(SHOTS,"samma-alder.png")});
+  await p.locator(".ages button").first().click();eq(await p.evaluate(()=>view),"B");
+});
 test("year in review: season, figures and shareable image",async p=>{
   eq(await p.evaluate(()=>["2026-12-09","2026-12-10","2026-12-31","2027-01-01","2027-01-31","2027-02-01"].map(d=>reviewYear(d))),[null,2026,2026,2026,2026,null]);
   const y=+iso(0).slice(0,4),s=seed();
@@ -1374,7 +1397,7 @@ test("text meets a 4.5:1 contrast in both themes",async p=>{
       const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
       const out=[];
       for(const e of document.querySelectorAll("#app *,#dock *")){
-        if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||!e.getBoundingClientRect().width||e.closest("svg,.hero,.cal .pic,.tn-pair,.leaf-row button,.tile-photo,.sale-photo,.cmp"))continue;
+        if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||!e.getBoundingClientRect().width||e.closest("svg,.hero,.cal .pic,.ages button,.tn-pair,.leaf-row button,.tile-photo,.sale-photo,.cmp"))continue;
         const layers=[];let img=false;
         for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(s.backgroundImage!=="none"&&n!==document.documentElement)img=true;const c=parse(s.backgroundColor);if(c[3])layers.push(c);if(c[3]===1)break}
         if(img)continue;

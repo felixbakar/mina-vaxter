@@ -159,6 +159,7 @@ function renderStats(root){
   ${placesHtml()}
   ${yearReviewHtml()}
   ${compareGrowthHtml()}
+  ${sameAgeHtml()}
   ${rankingHtml()}
   ${insightsHtml()}
   ${rootingHtml()}
