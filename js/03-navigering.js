@@ -138,11 +138,10 @@ function applyView(target){
 }
 /* Called when the URL changes, for example through the browser's back button */
 function syncView(){
-  const h=parseHash();
+  const h=parseHash(),moved=h.group!==activeGroup;
+  switchGroup(h.group);   /* first, since which views there are depends on the collection */
   const want=normView(h.view);
-  if(want===view&&h.group===activeGroup)return;
-  switchGroup(h.group);
-  applyView(want);
+  if(want!==view||moved)applyView(want);
 }
 /* Switches view immediately. The URL is updated as well so that the back button works. */
 function go(target){

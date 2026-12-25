@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.49.1 – 2026-12-25
+
+- Going back from an empty collection to the overview or the sales of the other one opens it, and not the start of the collection. `syncView` in `js/03-navigering.js`
+
 ## 3.49.0 – 2026-12-25
 
 - "Lista till en växtvakt" in the planning part of the overview: a text with everything that has to be done while the user is away, day by day, and what to do before leaving. The pictures that go with it tell which plant is which: the maps with names on them, and a photo of each of the other plants. `js/56-vaxtvakt.js`

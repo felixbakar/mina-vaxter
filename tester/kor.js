@@ -95,6 +95,8 @@ test("routes and back button",async p=>{
   eq(await p.evaluate(()=>view),"stats");
   await p.goto(URL0+"#/andra/oversikt");await p.reload();await p.waitForSelector(".parts");
   eq(await p.evaluate(()=>[view,activeGroup]),["stats","other"]);
+  /* From an empty collection back to the overview of the other one */
+  eq(await p.evaluate(async()=>{const wait=()=>new Promise(r=>setTimeout(r,120)),all=plants;plants=plants.filter(x=>groupOf(x)==="monstera");location.hash="#/andra";await wait();const empty=[view,activeGroup];location.hash="#/oversikt";await wait();const back=[view,activeGroup];location.hash="#/andra/oversikt";await wait();const none=[view,activeGroup];plants=all;return [empty,back,none]}),[["home","other"],["stats","monstera"],["home","other"]]);
 });
 test("coming back from a plant returns to the same place in the list",async p=>{
   const s=seed();for(let i=0;i<14;i++)s.plants.push({id:"y"+i,name:"Y"+i,createdAt:iso(-3),group:"monstera",photos:[],documents:[]});
