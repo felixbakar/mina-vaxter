@@ -1,6 +1,6 @@
 /* ───────── Cuttings and family tree ───────── */
 let cuttingPlantId=null,cutDraftLogs=[];
-function parentOf(p){return p.parentId?(plants.find(x=>x.id===p.parentId)||null):null}
+function parentOf(p){return p.parentId?(plantById(p.parentId)||null):null}
 function childrenOf(id){return plants.filter(p=>p.parentId===id)}
 function descendantsOf(id){
   const out=new Set();
@@ -38,8 +38,8 @@ function familyHtml(p){
   if(ci){
     rows.push(`<div class="fam-row"><span>Startad</span><b>${formatDate(ci.startDate)}</b></div>`);
     if(ci.medium)rows.push(`<div class="fam-row"><span>Medium</span><b>${escapeHtml(ci.medium)}</b></div>`);
-    rows.push(`<div class="fam-row"><span>${ci.potted?"Tid till plantering":"Dagar sedan start"}</span><b>${ci.days} dagar</b></div>`);
-    if(ci.firstRootDay!==null)rows.push(`<div class="fam-row"><span>Första rötter</span><b>efter ${ci.firstRootDay} dagar</b></div>`);
+    rows.push(`<div class="fam-row"><span>${ci.potted?"Tid till plantering":"Dagar sedan start"}</span><b>${plural(ci.days,"dag","dagar")}</b></div>`);
+    if(ci.firstRootDay!==null)rows.push(`<div class="fam-row"><span>Första rötter</span><b>efter ${plural(ci.firstRootDay,"dag","dagar")}</b></div>`);
     if(ci.roots!==null)rows.push(`<div class="fam-row"><span>Senast loggat</span><b>${ci.roots} ${ci.roots===1?"rot":"rötter"} (${formatDate(ci.lastLogDate)})</b></div>`);
     if(ci.potted)rows.push(`<div class="fam-row"><span>Planterad</span><b>${formatDate(ci.pottedDate)}</b></div>`);
   }
@@ -73,7 +73,7 @@ function addCutLog(){
   renderCutLogs();
 }
 function openCuttingDialog(id,startTracking=false){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p)return;
   cuttingPlantId=id;
   const c=p.cutting||null;
@@ -89,6 +89,8 @@ function openCuttingDialog(id,startTracking=false){
   $("cutTrack").checked=!!c||startTracking;
   $("cutStart").value=c?c.startDate:today();
   $("cutMedium").value=c&&c.medium?c.medium:"Vatten";
+  $("cutChange").innerHTML=changeOptions(c?c.change?c.change.every:0:CHANGE_START);
+  syncChange();
   $("cutPotted").value=c&&c.pottedDate?c.pottedDate:"";
   $("cutFirst").value=c&&c.firstRoots?c.firstRoots:"";
   cutDraftLogs=(c?c.logs||[]:[]).map(x=>({...x}));
@@ -100,7 +102,7 @@ function openCuttingDialog(id,startTracking=false){
   $("cuttingDialog").showModal();
 }
 async function saveCutting(){
-  const p=plants.find(x=>x.id===cuttingPlantId);
+  const p=plantById(cuttingPlantId);
   if(!p)return;
   if($("cutTrack").checked){
     const start=$("cutStart").value||today();
@@ -109,7 +111,9 @@ async function saveCutting(){
     const first=$("cutFirst").value||"";
     if([start,potted,first].some(x=>x>today())){toast("Datumet kan inte ligga i framtiden");return}
     if(first&&first<start){toast("Rötterna kan inte synas före startdatumet");return}
-    p.cutting={startDate:start,medium:$("cutMedium").value,pottedDate:potted||null,firstRoots:first||null,rootsSnooze:(p.cutting&&p.cutting.rootsSnooze)||null,logs:cutDraftLogs};
+    const every=Number($("cutChange").value),old=p.cutting&&p.cutting.change,change=every?{every,since:old?old.since:today(),snooze:null}:null;
+    p.cutting={startDate:start,medium:$("cutMedium").value,pottedDate:potted||null,firstRoots:first||null,rootsSnooze:(p.cutting&&p.cutting.rootsSnooze)||null,logs:cutDraftLogs,change};
+    if(!change)delete p.cutting.change;
   }else if(p.cutting){
     if((p.cutting.logs||[]).length&&!(await ask({title:"Ta bort rotloggen?",text:"Rotloggen för den här sticklingen tas bort.",ok:"Ta bort",danger:true})))return;
     delete p.cutting;
@@ -157,7 +161,7 @@ function splitNames(p,n){
   return out;
 }
 function openSplitDialog(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p)return;
   splitFrom=id;
   sheetFor("splitDialog",p);
@@ -165,6 +169,8 @@ function openSplitDialog(id){
   $("splitDate").value=today();
   $("splitDate").max=today();
   $("splitMedium").value="Vatten";
+  $("splitChange").checked=true;
+  syncSplitChange();
   $("splitPhoto").checked=mainPhotos(p).length>0;
   $("splitPhotoRow").style.display=mainPhotos(p).length?"":"none";
   paintSplit();
@@ -172,14 +178,14 @@ function openSplitDialog(id){
 }
 function splitCount(){return Math.max(1,Math.min(12,Math.round(Number($("splitCount").value))||1))}
 function paintSplit(){
-  const p=plants.find(x=>x.id===splitFrom),n=splitCount();
+  const p=plantById(splitFrom),n=splitCount();
   if(!p)return;
   const names=splitNames(p,n);
   $("splitNames").textContent=n===1?`Får namnet ${names[0]}.`:`Får namnen ${names[0]} till ${names[n-1].split(" ").pop()}.`;
   $("splitSave").textContent=n===1?"Skapa stickling":`Skapa ${n} sticklingar`;
 }
 async function saveSplit(){
-  const p=plants.find(x=>x.id===splitFrom),btn=$("splitSave");
+  const p=plantById(splitFrom),btn=$("splitSave");
   if(!p||btn.disabled)return;
   btn.disabled=true;
   try{
@@ -189,6 +195,7 @@ async function saveSplit(){
     for(const name of names){
       const k={id:uid(),name,createdAt:start,photos:[],documents:[],group:groupOf(p),parentId:p.id,
         cutting:{startDate:start,medium,pottedDate:null,firstRoots:null,rootsSnooze:null,logs:[]}};
+      if(medium==="Vatten"&&$("splitChange").checked)k.cutting.change={every:CHANGE_START,since:today(),snooze:null};
       if(p.info&&p.info.sort)k.info={sort:p.info.sort};
       if(img)k.photos.push({id:uid(),date:start,data:img,newLeaf:false,newLeafPending:false,rootPhoto:false,note:`Från ${p.name}`});
       plants.push(k);

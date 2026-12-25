@@ -625,6 +625,22 @@ test("new cuttings from a plant",async p=>{
   await p.click("#splitCancel");
   eq(await p.evaluate(()=>new Set(childrenOf("albo1").flatMap(imageIds)).size),5,"every image must have its own ID");
 });
+test("cuttings in water are reminded of new water until they are potted",async p=>{
+  await load(p);await p.evaluate(()=>openSplitDialog("albo1"));
+  await p.selectOption("#splitMedium","Jord");eq(await p.evaluate(()=>$("splitChangeRow").hidden),true);await p.selectOption("#splitMedium","Vatten");
+  await p.fill("#splitCount","2");await p.click("#splitSave");await p.waitForFunction(()=>!$("splitDialog").open);
+  const kids=await p.evaluate(()=>plants.filter(x=>x.cutting&&x.cutting.change).map(x=>[x.id,x.cutting.change.every,changeDue(x)]));eq(kids.map(k=>k.slice(1)),[[7,null],[7,null]]);
+  await p.evaluate(async()=>{for(const x of plants.filter(x=>x.cutting&&x.cutting.change)){x.cutting.change.since=plusDays(today(),-8);await put(x)}go("home")});
+  const card=p.locator(".due-row.change");ok(/2 sticklingar behöver nytt vatten/.test(await card.innerText()),await card.innerText());
+  await card.locator("text=Alla bytta").click();await p.waitForFunction(()=>!document.querySelector(".due-row.change"));
+  await p.click("#toast button");await p.waitForSelector(".due-row.change");
+  await p.locator(".due-row.change >> text=En i taget").click();await p.locator(".due-row.change >> text=Senare").first().click();await p.waitForFunction(()=>plants.filter(changeDue).length===1);
+  /* The choice survives other changes to the cutting, and ends when it is potted */
+  const id=kids[0][0];await p.evaluate(id=>{go(id);openCuttingDialog(id)},id);eq(await p.inputValue("#cutChange"),"7");await p.selectOption("#cutChange","4");await p.click("#cutSave");await p.waitForFunction(()=>!$("cuttingDialog").open);
+  eq(await p.evaluate(async id=>{await saveChain;await loadPlants();const c=plants.find(x=>x.id===id).cutting;return [c.change.every,c.change.since===plusDays(today(),-8)]},id),[4,true]);
+  await p.evaluate(id=>openCuttingDialog(id),id);await p.fill("#cutPotted",iso(0));await p.click("#cutSave");await p.waitForFunction(()=>!$("cuttingDialog").open);eq(await p.evaluate(id=>changeInfo(plants.find(x=>x.id===id)),id),null);
+  await p.evaluate(()=>go("stats"));ok(/Dag 0 i vatten/.test(await p.evaluate(()=>[...document.querySelectorAll(".root-row")].map(x=>x.innerText).join())),"rooting right now");
+});
 test("overview shows rooting time per medium",async p=>{
   const s=seed();
   s.plants.push({id:"c1",name:"C1",createdAt:iso(-40),group:"monstera",photos:[],cutting:{startDate:iso(-40),medium:"Vatten",firstRoots:iso(-20),logs:[]}},
@@ -771,7 +787,7 @@ test("measurements are exported for Swedish Excel",async p=>{
   const [d]=await Promise.all([p.waitForEvent("download"),p.click("#exportCsv")]),f=path.join(os.tmpdir(),"vaxt.csv");await d.saveAs(f);
   const t=fs.readFileSync(f,"utf8"),l=t.split("\r\n");
   eq([t.charCodeAt(0),l.length,l[0].slice(1,42)],[65279,5,"Växt;Samling;Plats;Datum;Höjd (cm);Antal "]);
-  ok(l[1].startsWith("Albo #1;Monsteror;Skåpet;")&&l[1].endsWith(`"'=SUM(1;2) ""citat""\nny rad"`),l[1]);ok(l[4].includes(";21,5;Ja;"),l[4]);
+  ok(l[1].startsWith("Albo #1;Monsteror;Skåpet;")&&l[1].endsWith(`"'=SUM(1;2) ""citat""\nny rad"`),l[1]);ok(l[4].includes(";21,5;Ja;"),l[4]);ok(l[0].endsWith("Ny kruka (cm);Anteckning"),l[0]);
 });
 /* ── Storage ── */
 test("version 1 database is migrated",async p=>{

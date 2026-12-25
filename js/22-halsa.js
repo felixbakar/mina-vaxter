@@ -22,7 +22,7 @@ function issueDueRow(p,i){
     done:["Behandlad",`treatIssue('${p.id}','${i.id}')`],later:["Senare",`snoozeIssue('${p.id}','${i.id}')`]});
 }
 function withIssue(plantId,issueId){
-  const p=plants.find(x=>x.id===plantId),i=p&&(p.issues||[]).find(x=>x.id===issueId);
+  const p=plantById(plantId),i=p&&(p.issues||[]).find(x=>x.id===issueId);
   return i?{p,i}:null;
 }
 /* Applies a change to one problem and offers to restore the previous version */
@@ -55,7 +55,7 @@ function issueCard(p,i){
   if(x.due)facts.push(x.due<=today()?"Dags att behandla nu":`Nästa behandling ${dm(x.due)}`);
   const place=p.info&&p.info.plats,near=PESTS.has(i.type)&&place?scope().filter(q=>q.id!==p.id&&!isGone(q)&&q.info&&q.info.plats===place):[];
   return `<article class="issue-card"><div class="issue-head"><i>${ic("bug")}</i><h3>${escapeHtml(i.type)}</h3><button class="link-btn" onclick="openIssueDialog('${p.id}','${i.id}')">Ändra</button></div><p>${facts.join(". ")}.</p>${i.note?`<p>${escapeHtml(i.note)}</p>`:""}
-    ${near.length?`<p>På samma plats står ${near.map(plantLink).join(", ")}. Titta på dem också.</p>`:""}
+    ${near.length?`<p>På samma plats står ${near.map(plantLink).join(", ")}. Titta på ${near.length===1?"den":"dem"} också.</p>`:""}
     <div class="issue-btns"><button class="due-btn" onclick="treatIssue('${p.id}','${i.id}')">Behandlad idag</button><button class="due-btn ghost" onclick="solveIssue('${p.id}','${i.id}')">Löst</button></div></article>`;
 }
 function healthHtml(p){
@@ -76,7 +76,7 @@ function issueEvents(p){
 /* ── Dialog ── */
 let issueTarget=null;
 function openIssueDialog(plantId,issueId=null){
-  const p=plants.find(x=>x.id===plantId),i=issueId&&withIssue(plantId,issueId);
+  const p=plantById(plantId),i=issueId&&withIssue(plantId,issueId);
   if(!p||(issueId&&!i))return;
   const v=i?i.i:{type:ISSUE_TYPES[0],since:today(),every:ISSUE_EVERY,note:""};
   issueTarget={plantId,issueId};
@@ -93,7 +93,7 @@ function openIssueDialog(plantId,issueId=null){
   $("issueDialog").showModal();
 }
 async function saveIssue(){
-  const p=issueTarget&&plants.find(x=>x.id===issueTarget.plantId);
+  const p=issueTarget&&plantById(issueTarget.plantId);
   if(!p)return;
   const text=$("issueEvery").value.trim(),every=text===""?0:Math.round(num(text));
   if(!(every>=0&&every<=60)){toast("Skriv antal dagar mellan 1 och 60, eller lämna tomt");return}

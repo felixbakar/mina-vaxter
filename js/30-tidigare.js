@@ -10,7 +10,7 @@ function normalizeLeft(v,since){
 function isGone(p){return isSold(p)||!!p.left}
 let leftTarget=null,leftReason="dead";
 function openLeftDialog(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p)return;
   leftTarget=id;
   sheetFor("leftDialog",p);
@@ -26,7 +26,7 @@ function paintLeft(reason){
   $("leftNote").placeholder=reason==="dead"?"T.ex. rotröta efter omplanteringen":"T.ex. till mamma";
 }
 async function saveLeft(){
-  const p=plants.find(x=>x.id===leftTarget);
+  const p=plantById(leftTarget);
   if(!p)return;
   const before={left:p.left,sale:p.sale};
   p.left={reason:leftReason,date:pastDate($("leftDate").value),note:$("leftNote").value.trim()};
@@ -37,7 +37,7 @@ async function saveLeft(){
   toast(`${p.name} ligger under Tidigare växter i Översikt`,{label:"Ångra",run:()=>undoOn(p.id,q=>{for(const k in before)if(before[k])q[k]=before[k];else delete q[k]},`${p.name} är tillbaka i samlingen`)});
 }
 async function bringBack(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p||!p.left)return;
   delete p.left;
   await put(p);

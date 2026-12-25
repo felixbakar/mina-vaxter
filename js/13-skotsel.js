@@ -39,7 +39,7 @@ function lastCare(p,key){
 /* Quick log: one tap logs today's care, a second tap undoes it */
 function quickDoc(p){return (p.documents||[]).find(d=>d.quick&&d.date===today())||null}
 async function quickLog(id,key){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p)return;
   p.documents=p.documents||[];
   let d=quickDoc(p);
@@ -82,7 +82,7 @@ async function careAllDue(kind){
   render();
   toast(`${plural(list.length,"växt","växter")} ${kind==="water"?"vattnade":"gödslade"}`,{label:"Ångra",run:async()=>{
     for(let i=0;i<list.length;i++){
-      const q=plants.find(x=>x.id===list[i].id);
+      const q=plantById(list[i].id);
       if(q){undo[i](q);await put(q)}
     }
     render();
@@ -110,7 +110,7 @@ function feedDueRow(p,i){
     done:["Gödslad",`quickLog('${p.id}','fertilized')`],later:["Senare",`snoozeFeed('${p.id}')`]});
 }
 async function snoozeFeed(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p||!p.feed)return;
   p.feed.snooze=plusDays(today(),3);
   await put(p);
@@ -119,7 +119,7 @@ async function snoozeFeed(id){
 }
 let feedTarget=null;
 function openFeedDialog(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p)return;
   feedTarget=id;
   sheetFor("feedDialog",p);
@@ -136,7 +136,7 @@ function paintFeedPresets(){
     .map(([d,l])=>`<button type="button" class="preset${d===cur?" on":""}" data-d="${d}">${l}</button>`).join("");
 }
 async function saveFeed(){
-  const p=plants.find(x=>x.id===feedTarget);
+  const p=plantById(feedTarget);
   if(!p)return;
   const every=Math.round(Number($("feedEvery").value));
   if(!isFinite(every)||every<1||every>180){toast("Skriv antal dagar mellan 1 och 180");return}
@@ -147,7 +147,7 @@ async function saveFeed(){
   toast("Näringspåminnelsen är sparad");
 }
 async function feedOff(){
-  const p=plants.find(x=>x.id===feedTarget);
+  const p=plantById(feedTarget);
   if(!p)return;
   delete p.feed;
   await put(p);
@@ -207,7 +207,7 @@ function infoHtml(p){
 let infoTarget=null;
 const INFO_KEYS=["sort","plats","kruka","jord","lampa","kopt","fran","pris","not"];
 function openInfoDialog(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p)return;
   infoTarget=id;
   const v=p.info||{};
@@ -227,7 +227,7 @@ function readingProblem(v){
   return null;
 }
 async function saveInfo(){
-  const p=plants.find(x=>x.id===infoTarget);
+  const p=plantById(infoTarget);
   if(!p)return;
   const v={};
   INFO_KEYS.forEach(k=>{const t=$("info_"+k).value.trim();if(t)v[k]=t});
@@ -343,7 +343,7 @@ async function saveBulk(){
   if(date>today())date=today();
   const n=bulkSel.size,done=[];
   for(const id of bulkSel){
-    const p=plants.find(x=>x.id===id);
+    const p=plantById(id);
     if(!p)continue;
     const step={id,docId:null,place:p.info&&p.info.plats||null};
     done.push(step);
@@ -365,7 +365,7 @@ async function saveBulk(){
 }
 async function undoBulk(steps,moved){
   for(const s of steps){
-    const p=plants.find(x=>x.id===s.id);
+    const p=plantById(s.id);
     if(!p)continue;
     p.documents=p.documents.filter(d=>d.id!==s.docId);
     if(moved){

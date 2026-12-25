@@ -73,7 +73,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
 
 /* ───────── Plants and documentation ───────── */
 async function renamePlant(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p)return;
   const name=await ask({title:"Byt namn",text:"Nytt namn på växten",input:p.name,ok:"Spara"});
   if(name&&name.trim()){
@@ -84,7 +84,7 @@ async function renamePlant(id){
   }
 }
 async function deletePlant(id){
-  const plant=plants.find(p=>p.id===id);
+  const plant=plantById(id);
   if(!plant)return;
   const yes=await ask({title:`Ta bort ${plant.name}?`,text:"Växten flyttas till papperskorgen. Du kan återställa den i 30 dagar under Backup. Har den dött eller fått ett nytt hem? Välj det i menyn i stället, så finns bilderna kvar.",ok:"Ta bort",danger:true});
   if(!yes)return;
@@ -96,7 +96,7 @@ async function deletePlant(id){
   toast("Växten ligger i papperskorgen",{label:"Ångra",run:()=>trashRestore(id)});
 }
 async function deleteDocumentation(plantId,docId){
-  const plant=plants.find(p=>p.id===plantId);
+  const plant=plantById(plantId);
   if(!plant)return;
   const doc=(plant.documents||[]).find(x=>x.id===docId);
   if(!doc)return;
@@ -113,7 +113,7 @@ async function deleteDocumentation(plantId,docId){
    appears in the timeline, playback, comparison, reminders or photo count. */
 function docPhoto(d){return {id:d.id}}
 function openDocPhoto(plantId,docId){
-  const p=plants.find(x=>x.id===plantId);
+  const p=plantById(plantId);
   const d=p&&(p.documents||[]).find(x=>x.id===docId);
   if(!d||!d.damagePhoto)return;
   stopPlay();

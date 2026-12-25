@@ -74,7 +74,7 @@ $("orderList").addEventListener("keydown",e=>{
 async function saveOrder(){
   const before=new Map(),rows=orderRows();
   for(const [i,li] of rows.entries()){
-    const p=plants.find(x=>x.id===li.dataset.id);
+    const p=plantById(li.dataset.id);
     if(!p||p.order===i)continue;
     before.set(p.id,p.order);
     p.order=i;
@@ -85,7 +85,7 @@ async function saveOrder(){
   render();
   if(before.size)toast("Ordningen är sparad",{label:"Ångra",run:async()=>{
     for(const [id,order] of before){
-      const p=plants.find(x=>x.id===id);
+      const p=plantById(id);
       if(!p)continue;
       if(order===undefined)delete p.order;else p.order=order;
       await put(p);

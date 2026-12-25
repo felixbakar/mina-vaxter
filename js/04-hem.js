@@ -28,25 +28,34 @@ function render(){
 
 /* ───────── Reminders ───────── */
 const REMIND_DAYS=7;
-const DUE_ICONS={water:"water",feed:"feed",repot:"pot",photo:"camera",root:"root",issue:"bug",backup:"save"};
+const DUE_ICONS={water:"water",change:"water",feed:"feed",repot:"pot",photo:"camera",root:"root",issue:"bug",backup:"save"};
 /* One reminder. done and later are [label, code]. In the plant view the photo is left out, since it is already on the page. */
 function dueCard(kind,{list=[],title,sub,done,later}){
   const pics=currentPlant()?"":list.slice(0,3).map(plantPic).join("");
   return `<article class="due-row ${kind}"><div class="due-top"><div class="due-pic${pics?" n"+Math.min(3,list.length):""}">${pics}<i>${ic(DUE_ICONS[kind])}</i></div><div class="due-text"><strong>${title}</strong><span>${sub}</span></div></div>
     <div class="due-btns"><button class="due-btn" onclick="${done[1]}">${done[0]}</button>${later?`<button class="due-btn ghost" onclick="${later[1]}">${later[0]}</button>`:""}</div></article>`;
 }
-/* Two or more reminders of the same kind share one card, which can be opened to handle them one at a time */
-const DUE_GROUPS={
-  water:{title:"växter behöver vatten",button:"Alla vattnade",run:"careAllDue('water')",row:x=>waterDueRow(x.p,x.i)},
-  feed:{title:"växter behöver näring",button:"Alla gödslade",run:"careAllDue('feed')",row:x=>feedDueRow(x.p,x.i)},
-  photo:{title:"växter behöver ny bild",button:"Fotorunda",run:"startRound()",row:x=>dueRow(x.p,x.i)}
+/* Every kind of reminder about a plant, in the order they are shown. due gives null when there is nothing to do.
+   Kinds with a title share one card when there are two or more, which can be opened to handle them one at a time. */
+const DUE_KINDS={
+  water:{due:p=>waterDue(p),row:(p,i)=>waterDueRow(p,i),title:"växter behöver vatten",button:"Alla vattnade",run:"careAllDue('water')"},
+  change:{due:p=>changeDue(p),row:(p,i)=>changeDueRow(p,i),title:"sticklingar behöver nytt vatten",button:"Alla bytta",run:"allChanged()"},
+  root:{due:p=>rootDue(p),row:(p,i)=>rootDueRow(p,i)},
+  feed:{due:p=>feedDue(p),row:(p,i)=>feedDueRow(p,i),title:"växter behöver näring",button:"Alla gödslade",run:"careAllDue('feed')"},
+  repot:{due:p=>repotDue(p),row:(p,i)=>repotDueRow(p,i)},
+  photo:{due:p=>reminderInfo(p),row:(p,i)=>dueRow(p,i),title:"växter behöver ny bild",button:"Fotorunda",run:"startRound()"}
 };
-function groupedDue(kind,list){
-  const g=DUE_GROUPS[kind],open=!!ui.open["due_"+kind];
-  if(list.length<2)return list.map(g.row);
-  const more=list.length-3,mix=kind==="feed"&&dose?`. Blanda ${doseText()}`:"";
-  return [dueCard(kind,{list:list.map(x=>x.p),title:`${list.length} ${g.title}`,sub:escapeHtml(list.slice(0,3).map(x=>x.p.name).join(", "))+(more>0?` och ${more} till`:"")+mix,
-    done:[g.button,g.run],later:[open?"Dölj":"En i taget",`toggleOpen('due_${kind}')`]}),...(open?list.map(g.row):[])];
+function dueCards(kind,mine){
+  const k=DUE_KINDS[kind],late=i=>i.daysLeft===undefined?-i.days:i.daysLeft;
+  const list=mine.map(p=>({p,i:k.due(p)})).filter(x=>x.i).sort((a,b)=>late(a.i)-late(b.i)),rows=()=>list.map(x=>k.row(x.p,x.i));
+  if(list.length<2||!k.title)return rows();
+  const open=!!ui.open["due_"+kind],more=list.length-3,mix=kind==="feed"&&dose?`. Blanda ${doseText()}`:"";
+  return [dueCard(kind,{list:list.map(x=>x.p),title:`${list.length} ${k.title}`,sub:escapeHtml(list.slice(0,3).map(x=>x.p.name).join(", "))+(more>0?` och ${more} till`:"")+mix,
+    done:[k.button,k.run],later:[open?"Dölj":"En i taget",`toggleOpen('due_${kind}')`]}),...(open?rows():[])];
+}
+/* Everything to do for these plants. Problems come first. */
+function allDue(mine,kinds=Object.keys(DUE_KINDS)){
+  return [...mine.flatMap(p=>issuesDue(p).map(i=>issueDueRow(p,i))),...kinds.flatMap(k=>dueCards(k,mine))];
 }
 /* The section at the top of the collection. With nothing to do it says what comes next instead. */
 function todoHtml(cards,many){
@@ -74,7 +83,7 @@ function dueRow(p,i){
   return dueCard("photo",{list:[p],title:`Ny bild för ${escapeHtml(p.name)}`,sub,done:["Ta bild",`openPhotoDialog('${p.id}')`]});
 }
 async function toggleRemind(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p)return;
   p.remind=p.remind===false;
   await put(p);
@@ -123,13 +132,7 @@ function renderHome(root){
     return;
   }
   const mine=pool.filter(p=>!isGone(p));
-  const due=mine.map(p=>({p,i:reminderInfo(p)})).filter(x=>x.i).sort((a,b)=>b.i.days-a.i.days);
-  const rdue=mine.map(p=>({p,i:rootDue(p)})).filter(x=>x.i).sort((a,b)=>b.i.days-a.i.days);
-  const wdue=mine.map(p=>({p,i:waterDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
-  const fdue=mine.map(p=>({p,i:feedDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
-  const pdue=mine.map(p=>({p,i:repotDue(p)})).filter(x=>x.i).sort((a,b)=>a.i.daysLeft-b.i.daysLeft);
-  const idue=mine.flatMap(p=>issuesDue(p).map(i=>({p,i})));
-  const cards=[...idue.map(x=>issueDueRow(x.p,x.i)),...groupedDue("water",wdue),...rdue.map(x=>rootDueRow(x.p,x.i)),...groupedDue("feed",fdue),...pdue.map(x=>repotDueRow(x.p,x.i)),...groupedDue("photo",due)];
+  const cards=allDue(mine);
   const backup=backupRowHtml();
   if(backup)cards.splice(Math.min(1,cards.length),0,backup);   /* second, so that it is visible without swiping past everything else */
   const body=mine.length
@@ -164,7 +167,7 @@ const SORTS=[["egen","Min ordning"],["bild","Senaste bild"],["namn","Namn A till
 function savedSort(){
   try{const v=localStorage.getItem(SORT_KEY);return SORTS.some(s=>s[0]===v)?v:"egen"}catch(e){return "egen"}
 }
-function needsCare(p){return !!(issuesDue(p).length||waterDue(p)||rootDue(p)||feedDue(p)||repotDue(p)||reminderInfo(p))}
+function needsCare(p){return !!issuesDue(p).length||Object.values(DUE_KINDS).some(k=>k.due(p))}
 /* Filters are derived from the data: locations from the plant cards, and states that at least one plant is in */
 function filterOptions(mine){
   const out=[["","Alla"]];

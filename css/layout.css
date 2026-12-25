@@ -54,7 +54,7 @@ img[data-pid][src^="data:image/gif"]{opacity:0}
 .due-pic i:only-child{position:static;width:50px;height:50px;border-radius:18px 4px 18px 4px;box-shadow:none}
 .due-pic:has(i:only-child){height:50px}
 .due-pic i:only-child .ic{width:26px;height:26px}
-.due-row.water .due-pic{--kind:#2579B8}
+.due-row:is(.water,.change) .due-pic{--kind:#2579B8}
 .due-row.feed .due-pic{--kind:#2E7D4F}
 .due-row:is(.root,.repot) .due-pic{--kind:#86663A}
 .due-row.issue .due-pic{--kind:#A03423}
@@ -401,3 +401,11 @@ html[data-theme=dark] .cal .now b{color:#FF8ACB}
 .cal .pic i{box-shadow:0 0 0 1.5px #fff}
 .cal-day{margin:20px 0 4px;font-size:17px}
 .cal-list{list-style:none;margin:0;padding:0}
+
+/* ── Cuttings on their way ── */
+.root-row{margin-bottom:12px}
+.root-line{position:relative;height:12px;margin:2px 0 0 58px;border-radius:9px 3px 9px 3px;background:var(--soft)}
+.root-line i{position:absolute;top:0;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--glow);box-shadow:0 0 0 2.5px var(--ground)}
+.root-line .when{margin:0;height:100%;border-radius:0;background:var(--lime);box-shadow:none;opacity:.75}
+.root-line .rooted{background:var(--leaf2)}
+.root-row+.rg-note{margin:0 0 22px 58px}

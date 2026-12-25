@@ -6,7 +6,7 @@ function filmMime(){
   return ["video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||null;
 }
 function openFilmDialog(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p)return;
   if(mainPhotos(p).length<2){toast("Det behövs minst två bilder för en film");return}
   if(!filmMime()){toast("Den här webbläsaren kan inte spela in film");return}
@@ -65,7 +65,7 @@ function filmDraw(ctx,a,b,k,p,photo,day){
   ctx.fillText(date,FILM_W-40-ctx.measureText(date).width,FILM_H-42);
 }
 async function makeFilm(){
-  const p=film&&plants.find(x=>x.id===film.id);
+  const p=film&&plantById(film.id);
   if(!p||film.busy)return;
   const run=++film.run,me=film,photos=mainPhotos(p),hold=Number($("filmSpeed").value);
   const alive=()=>film===me&&me.run===run;
@@ -126,7 +126,7 @@ function filmFor(ms,draw,alive){
 }
 async function saveFilm(){
   if(!film||!film.blob)return;
-  const p=plants.find(x=>x.id===film.id),ext=film.blob.type.includes("mp4")?"mp4":"webm";
+  const p=plantById(film.id),ext=film.blob.type.includes("mp4")?"mp4":"webm";
   const base=(p?p.name:"vaxt").replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"vaxt";
   await shareOrSave(film.blob,`${base}-film-${today()}.${ext}`,"Filmen sparades");
 }

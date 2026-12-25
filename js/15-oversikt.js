@@ -15,6 +15,8 @@ function agendaItems(){
     if(f)add(p,snoozed(p.feed.snooze,f.due),"Ge näring","feed");
     const r=repotInfo(p);
     if(r)add(p,snoozed(p.repot.snooze,r.due),"Planta om","repot");
+    const ch=changeInfo(p);
+    if(ch)add(p,snoozed(p.cutting.change.snooze,ch.due),"Byt vatten","change");
     const ci=cuttingInfo(p);
     if(ci&&!ci.potted&&ci.firstRootDay===null)add(p,snoozed(ci.snooze,plusDays(ci.startDate,rootWindow(ci.medium)[0])),"Titta efter rötter","root");
     if(p.remind!==false){
@@ -96,6 +98,7 @@ function rootingHtml(){
   const rows=[...by].map(([k,v])=>({k,n:v.length,avg:Math.round(v.reduce((a,b)=>a+b,0)/v.length)})).sort((a,b)=>a.avg-b.avg);
   const waiting=cuttings.filter(p=>!isGone(p)).map(p=>cuttingInfo(p)).filter(c=>c.firstRootDay===null&&!c.potted).length;
   return `<section class="sec"><div class="sec-head"><h2 class="display">Rotning</h2></div>
+    ${rootingRows()}
     ${rows.length?'<p class="sec-sub">Dagar till första rötterna, i snitt per medium</p>':""}
     <dl class="facts">${rows.map(r=>`<div><dt>${escapeHtml(r.k)}, ${plural(r.n,"stickling","sticklingar")}</dt><dd>${plural(r.avg,"dag","dagar")}</dd></div>`).join("")}
       <div><dt>Väntar på rötter</dt><dd>${waiting}</dd></div>

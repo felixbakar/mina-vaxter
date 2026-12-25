@@ -2,6 +2,14 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.16.0 – 2026-12-25
+
+- Cuttings in water can be reminded of new water. "Nya sticklingar" turns it on for a week at a time, and "Stickling och släkt" changes the interval. It ends when the cutting is potted or moved to another medium. `js/36-vattenbyte.js`
+- "Rotning" in the overview shows every cutting that is rooting, on its way through the days when roots usually show.
+- The Excel export includes the size of the new pot.
+- Singular forms were wrong in a few places ("1 dagar", "Titta på dem" about one plant).
+- The plant page is built by smaller functions, all reminders are described in one table (`DUE_KINDS` in `js/04-hem.js`), and plants are looked up with `plantById`. The result is identical in 40 compared views.
+
 ## 3.15.0 – 2026-12-25
 
 - "Kalender" in the overview: one month at a time with photos, watering, feeding and problems per day, and what is planned ahead. Tapping a day lists it. It replaces the short list "Senaste". Waterings from the drop are included. `js/35-kalender.js`

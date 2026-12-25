@@ -43,6 +43,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/33-insikter.js` | How place, season, light and feeding relate to new leaves |
 | `js/34-passa-in.js` | Fits a photo to the previous one, by hand or automatically |
 | `js/35-kalender.js` | Month calendar with photos, care and what is planned |
+| `js/36-vattenbyte.js` | New water for cuttings, and the cuttings that are rooting |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

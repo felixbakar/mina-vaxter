@@ -66,7 +66,7 @@ function renderSale(root){
 let saleTarget=null;
 function openSaleDialog(id){
   let p=null;
-  if(id){p=plants.find(x=>x.id===id)||null;if(!p)return}
+  if(id){p=plantById(id)||null;if(!p)return}
   const wrap=$("salePickWrap");
   if(p){
     wrap.style.display="none";
@@ -90,7 +90,7 @@ function openSaleDialog(id){
   setTimeout(()=>$("salePrice").focus(),50);
 }
 async function saveSale(){
-  const p=plants.find(x=>x.id===(saleTarget||$("salePick").value));
+  const p=plantById(saleTarget||$("salePick").value);
   if(!p)return;
   const raw=$("salePrice").value.trim();
   let price=raw===""?null:Math.round(Number(raw));
@@ -103,7 +103,7 @@ async function saveSale(){
   toast(prev?"Försäljningen uppdaterades":"Tillagd under Till salu");
 }
 async function removeSale(){
-  const p=plants.find(x=>x.id===saleTarget);
+  const p=plantById(saleTarget);
   if(!p)return;
   delete p.sale;
   await put(p);
@@ -112,7 +112,7 @@ async function removeSale(){
   toast("Borttagen från Till salu");
 }
 async function markSold(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p||!isForSale(p))return;
   const raw=await ask({title:`${p.name} såld?`,text:"Vad fick du betalt i kronor? Du kan lämna det tomt.",input:p.sale.price!=null?String(p.sale.price):"",numeric:true,ok:"Markera som såld"});
   if(raw===null)return;
@@ -124,7 +124,7 @@ async function markSold(id){
   toast(`${p.name} markerades som såld`);
 }
 async function unsell(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p||!isSold(p))return;
   p.sale=Object.assign({},p.sale,{sold:false});
   delete p.sale.soldDate;
@@ -152,7 +152,7 @@ function adText(p){
     p.sale&&p.sale.note||"",p.sale&&p.sale.price!=null?`Pris: ${kr(p.sale.price)}`:""].filter(Boolean).join("\n");
 }
 async function shareAd(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p)return;
   const text=adText(p),photo=mainPhotos(p).pop();
   try{

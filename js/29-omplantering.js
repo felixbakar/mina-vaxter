@@ -40,7 +40,7 @@ function repotDueRow(p,i){
     done:["Planta om",`openRepotDialog('${p.id}')`],later:["Senare",`snoozeRepot('${p.id}')`]});
 }
 async function snoozeRepot(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p||!p.repot)return;
   p.repot.snooze=plusDays(today(),14);
   await put(p);
@@ -70,7 +70,7 @@ function potHtml(p){
 
 /* ── The form ── */
 function openRepotDialog(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p)return;
   repotTarget=id;
   const old=num(p.info&&p.info.kruka);
@@ -112,7 +112,7 @@ function paintRepot(){
     :`Blanda ungefär ${litres(need)}${from>0&&to>from&&!all?`. Den gamla jordklumpen fyller resten.`:"."}`;
 }
 async function saveRepot(){
-  const p=plants.find(x=>x.id===repotTarget),btn=$("repotSave");
+  const p=plantById(repotTarget),btn=$("repotSave");
   if(!p||btn.disabled)return;
   const cm=num($("repotNew").value),old=num($("repotOld").value),date=pastDate($("repotDate").value),every=Number($("repotEvery").value),note=$("repotNote").value.trim();
   if(!(cm>=1&&cm<=200)){toast("Skriv den nya krukans storlek i cm");$("repotNew").focus();return}

@@ -104,7 +104,7 @@ function cameraFailed(e){
 }
 /* Shows the latest photo of the active plant as a transparent overlay, and as itself on the button */
 function showGhost(){
-  const plant=plants.find(p=>p.id===activePlantId),ref=camTarget==="doc"?null:photoBefore(today()),g=$("camGhost");
+  const plant=plantById(activePlantId),ref=camTarget==="doc"?null:photoBefore(today()),g=$("camGhost");
   if(ref){showPhoto(g,ref.id);showPhoto($("camGhostThumb"),ref.id)}
   else{clearPhoto(g);clearPhoto($("camGhostThumb"))}
   g.style.display=ref?"block":"none";

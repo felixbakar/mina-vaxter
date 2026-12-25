@@ -40,7 +40,7 @@ function rootDueRow(p,i){
     done:["Rötter finns",`markRoots('${p.id}')`],later:["Inte än",`snoozeRoots('${p.id}')`]});
 }
 async function markRoots(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p||!p.cutting)return;
   p.cutting.firstRoots=today();
   p.cutting.rootsSnooze=null;
@@ -50,7 +50,7 @@ async function markRoots(id){
   toast(`Första rötterna efter ${plural(ci.firstRootDay,"dag","dagar")}, ${SPEED_TXT[rootSpeed(ci.firstRootDay,rootWindow(ci.medium))]}`,{label:"Ångra",run:()=>undoRoots(id)});
 }
 async function undoRoots(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p||!p.cutting)return;
   p.cutting.firstRoots=null;
   await put(p);
@@ -58,7 +58,7 @@ async function undoRoots(id){
   toast("Första rötterna borttaget");
 }
 async function snoozeRoots(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p||!p.cutting)return;
   p.cutting.rootsSnooze=plusDays(today(),SNOOZE_DAYS);
   await put(p);
@@ -98,7 +98,7 @@ function rootGuideHtml(p){
     if(st){
       const diff=rd-st.avg;
       const rel=Math.abs(diff)<=2?"Ungefär som ditt snitt.":`${plural(Math.abs(diff),"dag","dagar")} ${diff<0?"snabbare":"segare"} än ditt snitt.`;
-      line+=` Dina andra sticklingar: ${st.avg} dagar i snitt (${st.n} st). ${rel}`;
+      line+=` Dina andra sticklingar: ${plural(st.avg,"dag","dagar")} i snitt (${st.n} st). ${rel}`;
     }
     const tip=(!ci.potted&&ci.medium!=="Jord")?`<p class="rg-note">Plantera när rötterna är ungefär 5–10 cm långa.</p>`:"";
     body=`<div class="rg-verdict"><strong class="display">${SPEED_LABEL[sp]}</strong></div>
@@ -142,7 +142,7 @@ function lineageHtml(p){
   const lines=[];
   if(ci){
     let t="Stickling"+(par?" av "+plantLink(par):"");
-    if(ci.potted)t+=`, planterad efter ${ci.rootingDays} dagar`;
+    if(ci.potted)t+=`, planterad efter ${plural(ci.rootingDays,"dag","dagar")}`;
     else{
       t+=`, dag ${ci.days}`+(ci.medium?` i ${escapeHtml(ci.medium.toLowerCase())}`:"");
       if(ci.roots!==null)t+=`, ${plural(ci.roots,"rot","rötter")}`;

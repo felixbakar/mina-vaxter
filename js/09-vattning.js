@@ -131,7 +131,7 @@ function logWater(p){
   p.water.snooze=null;
 }
 async function waterNow(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p||!p.water)return;
   const had=(p.water.log||[]).includes(today()),snooze=p.water.snooze||null;
   logWater(p);
@@ -142,7 +142,7 @@ async function waterNow(id){
   toast(i?`${p.name} vattnad. Nästa gång ${waterWhen(i)}`:`${p.name} vattnad`,had?null:{label:"Ångra",run:()=>undoOn(id,q=>{if(q.water){q.water.log=q.water.log.filter(x=>x!==today());q.water.snooze=snooze}},"Vattningen är ångrad")});
 }
 async function snoozeWater(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p||!p.water)return;
   p.water.snooze=plusDays(today(),1);
   await put(p);
@@ -150,7 +150,7 @@ async function snoozeWater(id){
   toast("Vi påminner igen imorgon");
 }
 async function undoWater(){
-  const p=plants.find(x=>x.id===waterTarget);
+  const p=plantById(waterTarget);
   if(!p||!p.water)return;
   /* The latest watering can come from the drop, from the quick log or from a documentation entry */
   const last=waterDates(p).filter(x=>x<=today()).pop();
@@ -183,7 +183,7 @@ function ownInterval(p,season=p.water.season!==false){
   return Math.max(1,Math.min(90,Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length)));
 }
 function paintWaterDialog(){
-  const p=plants.find(x=>x.id===waterTarget);
+  const p=plantById(waterTarget);
   if(!p)return;
   const i=waterInfo(p);
   $("waterBig").innerHTML=dropSvg(i?i.level:0);
@@ -196,7 +196,7 @@ function paintWaterDialog(){
     const gaps=[];
     for(let k=1;k<ds.length;k++)gaps.push(dayNum(ds[k])-dayNum(ds[k-1]));
     const avg=Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length);
-    hist+=`${hist?". ":""}Snitt mellan dina vattningar: ${avg} dagar.`;
+    hist+=`${hist?". ":""}Snitt mellan dina vattningar: ${plural(avg,"dag","dagar")}.`;
   }
   $("waterHist").textContent=hist;
   $("waterHist").style.display=hist?"":"none";
@@ -217,14 +217,14 @@ function updateWaterPreview(){
 }
 function paintWaterPresets(){
   const cur=Math.round(Number($("waterEvery").value));
-  const p=plants.find(x=>x.id===waterTarget);
+  const p=plantById(waterTarget);
   const sug=p?waterSuggestion(p.name):null;
   const own=p&&p.water?ownInterval(p,$("waterSeason").checked):null;
   $("waterPresets").innerHTML=(own?`<button type="button" class="preset own${own===cur?" on":""}" data-days="${own}">Som du brukar <small>${plural(own,"dag","dagar")}</small></button>`:"")+WATER_PRESETS.map(x=>`<button type="button" class="preset${x.days===cur?" on":""}${sug&&sug===x?" sug":""}" data-days="${x.days}">${escapeHtml(x.name)} <small>${plural(x.days,"dag","dagar")}</small></button>`).join("");
 }
 function openWaterDialog(id,ev){
   if(ev){ev.preventDefault();ev.stopPropagation()}
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p||!waterAllowed(p))return;
   closeMenu();
   waterTarget=id;
@@ -243,7 +243,7 @@ function openWaterDialog(id,ev){
   $("waterDialog").showModal();
 }
 async function saveWater(){
-  const p=plants.find(x=>x.id===waterTarget);
+  const p=plantById(waterTarget);
   if(!p)return;
   const every=Math.round(Number($("waterEvery").value));
   if(!isFinite(every)||every<1||every>90){
@@ -276,7 +276,7 @@ async function saveWater(){
   toast(i?`Vattning sparad. Nästa gång ${waterWhen(i)}`:"Vattning sparad");
 }
 async function waterOff(){
-  const p=plants.find(x=>x.id===waterTarget);
+  const p=plantById(waterTarget);
   if(!p||!p.water)return;
   $("waterDialog").close();
   const yes=await ask({title:"Stänga av vattning?",text:`Droppen försvinner för ${p.name} och vattningshistoriken i appen tas bort. Du kan starta den igen när som helst.`,ok:"Stäng av",danger:true});

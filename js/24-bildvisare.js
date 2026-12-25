@@ -6,7 +6,7 @@ const lbDrag={axis:"",dir:0,next:null,side:null,settle:null};
 const lbZoom={s:1,x:0,y:0,pts:new Map(),dist:0,mid:null,startX:0,startY:0,moved:false,lastTap:-1e9};
 /* Date on the first line. Below it the position among the photos, the day in the timeline and the note. */
 function lightboxCaption(){
-  const p=plants.find(x=>x.id===lightboxPlantId),arr=lightboxPhotos(),i=arr.findIndex(x=>x.id===lightboxPhotoId),x=arr[i];
+  const p=plantById(lightboxPlantId),arr=lightboxPhotos(),i=arr.findIndex(x=>x.id===lightboxPhotoId),x=arr[i];
   if(!p||!x){$("lightboxNote").textContent="";return}
   $("lightboxDate").textContent=formatDate(x.date);
   const parts=[`${lightboxRoot?"Rotbild":"Bild"} ${i+1} av ${arr.length}`];
@@ -30,7 +30,7 @@ function openLightbox(id,dateText,plantId=null,photoId=null,isRoot=false){
   warmLightbox();
 }
 function lightboxPhotos(){
-  const p=plants.find(x=>x.id===lightboxPlantId);
+  const p=plantById(lightboxPlantId);
   return (p?.photos||[]).filter(x=>!!x.rootPhoto===!!lightboxRoot).sort((a,b)=>a.date.localeCompare(b.date));
 }
 function warmLightbox(){

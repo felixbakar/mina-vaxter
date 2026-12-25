@@ -3,7 +3,7 @@
 const HOLD_MS=450,HOLD_SLACK=10,HOLD_KEY="mina-vaxter-hallit";
 let hold=null,holdDone=false;
 function openQuickDialog(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p)return;
   const run=code=>`$('quickDialog').close();${code}`,q=quickDoc(p)||{};
   sheetFor("quickDialog",p);

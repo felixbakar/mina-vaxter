@@ -8,7 +8,7 @@ let fit=null;
 const FIT_START={z:1,r:0,x:0,y:0},FIT_ZOOM=[.6,4];
 /* The photo to compare with: the closest one before the date, otherwise the first one after it */
 function photoBefore(date){
-  const plant=plants.find(p=>p.id===activePlantId);
+  const plant=plantById(activePlantId);
   if(!plant)return null;
   const list=plant.photos.filter(x=>!!x.rootPhoto===$("rootPhoto").checked&&x.id!==editingPhotoId).sort((a,b)=>a.date.localeCompare(b.date));
   return list.filter(x=>x.date<=date).pop()||list[0]||null;
@@ -68,7 +68,7 @@ async function openFit(){
     showPhoto($("fitGhost"),ref.id);
     $("fitOpacity").value=50;
     $("fitGhost").style.opacity=.5;
-    $("fitName").textContent=plants.find(p=>p.id===activePlantId).name;
+    $("fitName").textContent=plantById(activePlantId).name;
     $("fitRef").textContent=`Förra bilden ${shortDate(ref.date)}`;
     $("fitDialog").showModal();
     sizeFit();

@@ -229,7 +229,7 @@ function remove(id){
   return job;
 }
 async function erasePlant(id){
-  const p=plants.find(x=>x.id===id)||trash.find(x=>x.id===id);
+  const p=plantById(id)||trash.find(x=>x.id===id);
   const ids=p?imageIds(p):[];
   await withTx([STORE,FULL,THUMB],"readwrite",tx=>{
     tx.objectStore(STORE).delete(id);
@@ -307,6 +307,8 @@ function normalizeCutting(c){
   if(!isObject(c)||!goodDate(c.startDate))return null;
   coerce(c,["medium"],textOf);
   coerce(c,["pottedDate","firstRoots","rootsSnooze"],dateOrNull);
+  const change=normalizeInterval(c.change,c.startDate);
+  if(change)c.change=change;else delete c.change;
   c.logs=objectsOf(c.logs).filter(l=>goodDate(l.date)&&num(l.roots)!==null&&num(l.roots)>=0);
   c.logs.forEach(l=>{l.roots=Math.round(num(l.roots));if(!goodId(l.id))l.id=uid()});
   return c;

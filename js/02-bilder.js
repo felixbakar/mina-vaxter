@@ -28,7 +28,7 @@ const DOC_TEXT={height:"docHeight",leaves:"docLeaves",shoots:"docShoots",largest
 const DOC_CHECK={watered:"docWatered",fertilized:"docFertilized",repotted:"docRepotted",pruned:"docPruned"};
 let editingDocId=null;
 function openDocumentationDialog(id,docId=null){
-  const p=plants.find(x=>x.id===id),d=p&&docId?p.documents.find(x=>x.id===docId):null;
+  const p=plantById(id),d=p&&docId?p.documents.find(x=>x.id===docId):null;
   if(!p||(docId&&!d))return;
   activePlantId=id;
   editingDocId=docId;
@@ -56,7 +56,7 @@ function openDocumentationDialog(id,docId=null){
 }
 $("docDelete").onclick=()=>{$("documentationDialog").close();deleteDocumentation(activePlantId,editingDocId)};
 async function saveDocumentation(){
-  const plant=plants.find(p=>p.id===activePlantId),btn=$("saveDocumentation");
+  const plant=plantById(activePlantId),btn=$("saveDocumentation");
   if(!plant||btn.disabled)return;
   const old=editingDocId?plant.documents.find(x=>x.id===editingDocId):null;
   if(editingDocId&&!old)return;
@@ -141,7 +141,7 @@ function openPhotoDialog(id,isRoot=false){
   $("photoPlantRow").hidden=true;
   $("photoNote").value="";
   $("photoDialogTitle").textContent=isRoot ? "Ny rotbild" : "Ny bild";
-  sheetFor("photoDialog",plants.find(x=>x.id===id));
+  sheetFor("photoDialog",plantById(id));
   $("pickHint").textContent="En eller flera";
   $("savePhoto").textContent="Lägg till bild";
   setPhotoHint("Datumet hämtas från bilden om det finns, annars blir det dagens.");
@@ -151,7 +151,7 @@ function openPhotoDialog(id,isRoot=false){
   $("photoDialog").showModal();
 }
 function editPhoto(plantId,photoId){
-  const p=plants.find(x=>x.id===plantId);
+  const p=plantById(plantId);
   const photo=(p?.photos||[]).find(x=>x.id===photoId);
   if(!photo)return;
   activePlantId=plantId;
@@ -266,7 +266,7 @@ $("photoFile").addEventListener("change",async e=>{
   setPhotoHint(day?`Bilden togs ${formatDate(day)}.`:"Bilden saknar datum, så dagens datum används. Ändra om det är fel.");
 });
 async function savePhoto(){
-  const plant=plants.find(p=>p.id===activePlantId),btn=$("savePhoto");
+  const plant=plantById(activePlantId),btn=$("savePhoto");
   if(!plant||btn.disabled)return;
   const editing=editingPhotoId,file=selectedFile,many=selectedMany;
   if(!editing&&!file&&!many.length){toast("Välj en bild först");return}
@@ -281,7 +281,7 @@ async function savePhoto(){
       if(file)photo.data=await resizeImage(file);
       Object.assign(photo,fields,{date:pastDate($("photoDate").value)});
       await put(plant);
-      const to=plants.find(x=>x.id===$("photoPlant").value);
+      const to=plantById($("photoPlant").value);
       closePhotoDialog();
       if(to&&to!==plant){await movePhotos([editing],plant.id,to.id);return}
       render();
@@ -311,7 +311,7 @@ function leafToast(p){
 }
 /* Moves photos to another plant. Both plants are written together, so no photo can be lost or doubled. */
 async function movePhotos(ids,fromId,toId,back=false){
-  const from=plants.find(x=>x.id===fromId),to=plants.find(x=>x.id===toId),moving=from?from.photos.filter(x=>ids.includes(x.id)):[];
+  const from=plantById(fromId),to=plantById(toId),moving=from?from.photos.filter(x=>ids.includes(x.id)):[];
   if(!moving.length||!to)return;
   from.photos=from.photos.filter(x=>!moving.includes(x));
   to.photos.push(...moving);
@@ -324,7 +324,7 @@ async function movePhotos(ids,fromId,toId,back=false){
 }
 /* The images are kept in memory for as long as the deletion can be undone */
 async function deletePhotos(plantId,ids){
-  const plant=plants.find(p=>p.id===plantId),gone=plant?plant.photos.filter(x=>ids.includes(x.id)):[];
+  const plant=plantById(plantId),gone=plant?plant.photos.filter(x=>ids.includes(x.id)):[];
   if(!gone.length)return;
   const images=await Promise.all(gone.map(x=>imageBlob(x.id))),what=gone.length===1?"Bilden":`${gone.length} bilder`;
   plant.photos=plant.photos.filter(x=>!gone.includes(x));
@@ -350,7 +350,7 @@ async function saveMany(plant,files,fields,btn){
   if(fields.rootPhoto)ui.open.roots=true;else delete ui.sel[plant.id];
   closePhotoDialog();
   render();
-  toast(failed?`${done} bilder lades till, ${failed} gick inte att läsa`:`${plural(done,"bild","bilder")} lades till`);
+  toast(failed?`${plural(done,"bild","bilder")} lades till, ${failed} gick inte att läsa`:`${plural(done,"bild","bilder")} lades till`);
 }
 async function deletePhotoFromDialog(plantId,photoId){
   const btn=$("deletePhotoBtn");

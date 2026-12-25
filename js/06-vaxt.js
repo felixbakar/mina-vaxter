@@ -88,30 +88,22 @@ function showTab(id){
   const bar=$("plantTabs"),top=bar.nextElementSibling.getBoundingClientRect().top+window.scrollY-bar.offsetHeight-16;
   if(window.scrollY>top)window.scrollTo(0,top);
 }
-function renderPlant(root,p){
-  const photos=mainPhotos(p),roots=rootPhotosOf(p);
-  const docs=(p.documents||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
-  const {i:sel}=frameState(p);
-  const leafCount=photos.filter(x=>x.newLeaf).length;
-  const pend=activePending(p);
-  const counts=[p.photos.length?`<button class="lnk" onclick="openGallery('${p.id}')">${p.photos.length===1?"1 bild":`Alla ${p.photos.length} bilder`}</button>`:""].filter(Boolean);
-  if(leafCount)counts.push(plural(leafCount,"nytt blad","nya blad"));
-  if(pend)counts.push("blad på väg");
+/* The large photo with the name, the day and the timeline below it. Without photos, an invitation to add the first. */
+function heroHtml(p,photos,sel){
+  const name=`<h1 class="display"${longNameStyle(p.name)}>${escapeHtml(p.name)}</h1>`;
+  if(!photos.length)return `<div class="hero empty">
+      ${name}
+      ${groupOf(p)==="other"?sproutmark():leafmark()}
+      <p>Här börjar tidslinjen. Lägg till första bilden.</p>
+      <button class="primary" onclick="openPhotoDialog('${p.id}')">Lägg till bild</button>
+    </div>`;
   const n=photos.length;
-  const rd=rootDue(p);
-  const fd=feedDue(p),pd=repotDue(p);
-  const dueRowsHtml=issuesDue(p).map(i=>issueDueRow(p,i)).join("")+(rd?rootDueRow(p,rd):"")+(fd?feedDueRow(p,fd):"")+(pd?repotDueRow(p,pd):"");
-  const dueN=issuesDue(p).length+(rd?1:0)+(fd?1:0)+(pd?1:0);
-  const dueBanner=dueN?`<section class="due${dueN===1?" one":""}" aria-label="Påminnelser" tabindex="0">${dueRowsHtml}</section>`:"";
-
   const marks=photos.map((x,i)=>{
     const left=n>1?(i/(n-1)*100):0;
     const cls=x.newLeaf?"leaf":x.newLeafPending?"pending":"";
     return `<span class="mk ${cls}" style="left:${left}%"></span>`;
   }).join("");
-
-  const name=`<h1 class="display"${longNameStyle(p.name)}>${escapeHtml(p.name)}</h1>`;
-  const hero=n?`
+  return `
     <div class="hero" id="hero">
       <img id="heroImg" alt="" onclick="openHeroLightbox()">
       <div class="hero-badges" id="heroBadges"></div>
@@ -131,52 +123,50 @@ function renderPlant(root,p){
       <div><strong id="frameDate"></strong><p id="frameNote"></p></div>
       <button class="link-btn" onclick="editSelected()">Redigera</button>
     </div>
-    ${n>1?`<div class="thumbs" id="thumbs">${photos.map((x,i)=>`<button class="thumb" data-i="${i}" aria-label="Visa bilden från ${escapeHtml(formatDate(x.date))}" onclick="pickFrame(${i})"><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy">${x.newLeaf?'<i class="lime"></i>':x.newLeafPending?'<i class="glow"></i>':""}</button>`).join("")}</div>`:""}`
-  :`<div class="hero empty">
-      ${name}
-      ${groupOf(p)==="other"?sproutmark():leafmark()}
-      <p>Här börjar tidslinjen. Lägg till första bilden.</p>
-      <button class="primary" onclick="openPhotoDialog('${p.id}')">Lägg till bild</button>
-    </div>`;
-
-  let cmp="";
-  if(n>=2){
-    const c=ui.cmp[p.id]||{};
-    const keep=!!c.manual;
-    const a=(keep&&photos.find(x=>x.id===c.a))||photos[0];
-    const b=(keep&&photos.find(x=>x.id===c.b))||photos[n-1];
-    ui.cmp[p.id]={a:a.id,b:b.id,manual:keep};
-    const opts=sideId=>photos.map(x=>`<option value="${x.id}" ${x.id===sideId?"selected":""}>${escapeHtml(shortDate(x.date))}${x.newLeaf?", nytt blad":""}</option>`).join("");
-    cmp=`<details class="fold sec" id="cmpFold" ${ui.open.cmp?"open":""} ontoggle="ui.open.cmp=this.open">
-      <summary><h2 class="display">Jämför</h2>${ICONS.chev}</summary>
-      <div class="fold-body">
-        <div class="cmp" id="cmpBox">
-          <img id="cmpB" alt="Bild B">
-          <img id="cmpA" class="before" alt="Bild A">
-          <div class="cmp-line"></div>
-          <div class="cmp-knob">${ICONS.swap}</div>
-          <input class="cmp-range" id="cmpRange" type="range" min="0" max="100" value="50" aria-label="Dra för att jämföra bilderna" oninput="cmpMove(this.value)">
-          <span class="cmp-tag a" id="cmpTagA"></span>
-          <span class="cmp-tag b" id="cmpTagB"></span>
-        </div>
-        <div class="cmp-pick">
-          <div><label for="cmpSelA">Bild A</label><select id="cmpSelA" onchange="setCompare('a',this.value)">${opts(a.id)}</select></div>
-          <div><label for="cmpSelB">Bild B</label><select id="cmpSelB" onchange="setCompare('b',this.value)">${opts(b.id)}</select></div>
-        </div>
-        <div class="cmp-actions"><button class="compare-btn" onclick="automaticCompare()">Första mot senaste</button> <button class="compare-btn" onclick="sharePair(this)">${ic("share")}Dela som bild</button> <button class="compare-btn" onclick="openFilmDialog(view)">${ic("film")}Gör film</button></div>
+    ${n>1?`<div class="thumbs" id="thumbs">${photos.map((x,i)=>`<button class="thumb" data-i="${i}" aria-label="Visa bilden från ${escapeHtml(formatDate(x.date))}" onclick="pickFrame(${i})"><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy">${x.newLeaf?'<i class="lime"></i>':x.newLeafPending?'<i class="glow"></i>':""}</button>`).join("")}</div>`:""}`;
+}
+/* Two photos on top of each other with a line that is dragged between them */
+function compareHtml(p,photos){
+  const n=photos.length;
+  if(n<2)return "";
+  const c=ui.cmp[p.id]||{};
+  const keep=!!c.manual;
+  const a=(keep&&photos.find(x=>x.id===c.a))||photos[0];
+  const b=(keep&&photos.find(x=>x.id===c.b))||photos[n-1];
+  ui.cmp[p.id]={a:a.id,b:b.id,manual:keep};
+  const opts=sideId=>photos.map(x=>`<option value="${x.id}" ${x.id===sideId?"selected":""}>${escapeHtml(shortDate(x.date))}${x.newLeaf?", nytt blad":""}</option>`).join("");
+  return `<details class="fold sec" id="cmpFold" ${ui.open.cmp?"open":""} ontoggle="ui.open.cmp=this.open">
+    <summary><h2 class="display">Jämför</h2>${ICONS.chev}</summary>
+    <div class="fold-body">
+      <div class="cmp" id="cmpBox">
+        <img id="cmpB" alt="Bild B">
+        <img id="cmpA" class="before" alt="Bild A">
+        <div class="cmp-line"></div>
+        <div class="cmp-knob">${ICONS.swap}</div>
+        <input class="cmp-range" id="cmpRange" type="range" min="0" max="100" value="50" aria-label="Dra för att jämföra bilderna" oninput="cmpMove(this.value)">
+        <span class="cmp-tag a" id="cmpTagA"></span>
+        <span class="cmp-tag b" id="cmpTagB"></span>
       </div>
-    </details>`;
-  }
-
-  const rootSec=`<details class="fold sec" id="rootFold" ${ui.open.roots?"open":""} ontoggle="ui.open.roots=this.open">
+      <div class="cmp-pick">
+        <div><label for="cmpSelA">Bild A</label><select id="cmpSelA" onchange="setCompare('a',this.value)">${opts(a.id)}</select></div>
+        <div><label for="cmpSelB">Bild B</label><select id="cmpSelB" onchange="setCompare('b',this.value)">${opts(b.id)}</select></div>
+      </div>
+      <div class="cmp-actions"><button class="compare-btn" onclick="automaticCompare()">Första mot senaste</button> <button class="compare-btn" onclick="sharePair(this)">${ic("share")}Dela som bild</button> <button class="compare-btn" onclick="openFilmDialog(view)">${ic("film")}Gör film</button></div>
+    </div>
+  </details>`;
+}
+function rootPhotosHtml(p,roots){
+  return `<details class="fold sec" id="rootFold" ${ui.open.roots?"open":""} ontoggle="ui.open.roots=this.open">
     <summary><h2 class="display">Rotutveckling</h2><span class="sum-right"><span class="count" aria-label="${plural(roots.length,"bild","bilder")}">${roots.length}</span>${ICONS.chev}</span></summary>
     <div class="fold-body">
       ${roots.length?`<div class="root-grid">${roots.map(r=>`<button onclick="openPhotoById('${p.id}','${r.id}')"><img src="${imgSrc(r)}" data-pid="${r.id}" alt="Rotbild ${escapeHtml(formatDate(r.date))}" loading="lazy"><time>${escapeHtml(shortDate(r.date))}</time>${r.note?`<span>${escapeHtml(r.note)}</span>`:""}</button>`).join("")}</div>`:`<p class="muted" style="margin:0 0 6px">Inga rotbilder ännu.</p>`}
       <button class="compare-btn wide" onclick="openPhotoDialog('${p.id}',true)">${ic("root")}Lägg till rotbild</button>
     </div>
   </details>`;
-
-  const docSec=`<section class="sec" id="docs">
+}
+function docsHtml(p){
+  const docs=p.documents.slice().sort((a,b)=>b.date.localeCompare(a.date));
+  return `<section class="sec" id="docs">
     <div class="sec-head"><h2 class="display">Dokumentation</h2><span class="count">${docs.length}</span></div>
     <button class="compare-btn wide" onclick="openDocumentationDialog('${p.id}')">${ic("pencil")}Dokumentera</button>
     ${docs.length?(ui.allDocs[p.id]?docs:docs.slice(0,DOCS_SHOWN)).map(d=>`<article class="log-item">
@@ -187,9 +177,11 @@ function renderPlant(root,p){
     </article>`).join(""):`<p class="muted" style="margin:14px 0 0">Logga höjd, blad, ljus, luftfuktighet och skötsel så ser du vad som gav tillväxt.</p>`}
     ${docs.length>DOCS_SHOWN?`<button class="link-btn" onclick="toggleDocs()">${ui.allDocs[p.id]?"Visa färre":`Visa alla ${docs.length}`}</button>`:""}
   </section>`;
-
+}
+function profileHtml(p,photos,roots){
   const since=p.createdAt?formatDate(p.createdAt):(photos[0]?formatDate(photos[0].date):"idag");
-  const profile=`<section class="sec" id="profile">
+  const n=photos.length,leafCount=photos.filter(x=>x.newLeaf).length;
+  return `<section class="sec" id="profile">
     <div class="sec-head"><h2 class="display">Växtkort</h2></div>
     ${infoHtml(p)}
     <dl class="facts stats">
@@ -204,26 +196,36 @@ function renderPlant(root,p){
     <div class="sec-head events-head"><h2 class="display">Händelser</h2></div>
     ${eventsHtml(p)}
   </section>`;
-
+}
+/* The first line below the photo: how much there is of what */
+function countsText(p,photos){
+  const leaves=photos.filter(x=>x.newLeaf).length;
+  return [p.photos.length?`<button class="lnk" onclick="openGallery('${p.id}')">${p.photos.length===1?"1 bild":`Alla ${p.photos.length} bilder`}</button>`:"",
+    leaves?plural(leaves,"nytt blad","nya blad"):"",activePending(p)?"blad på väg":""].filter(Boolean).join(", ");
+}
+/* Watering has its own card on the page, and the photo is already there */
+const PLANT_DUE=["change","root","feed","repot"];
+function renderPlant(root,p){
+  const photos=mainPhotos(p),roots=rootPhotosOf(p),sel=frameState(p).i,due=allDue([p],PLANT_DUE),counts=countsText(p,photos);
   const sick=activeIssues(p).length,tab=plantTab();
   const body={
-    tillvaxt:()=>rootGuideHtml(p)+leavesHtml(p)+growthHtml(p)+cmp+rootSec,
-    skotsel:()=>(sick?healthHtml(p):"")+careHtml(p)+potHtml(p)+docSec+(sick?"":healthHtml(p)),
-    om:()=>profile
+    tillvaxt:()=>rootGuideHtml(p)+leavesHtml(p)+growthHtml(p)+compareHtml(p,photos)+rootPhotosHtml(p,roots),
+    skotsel:()=>(sick?healthHtml(p):"")+careHtml(p)+potHtml(p)+docsHtml(p)+(sick?"":healthHtml(p)),
+    om:()=>profileHtml(p,photos,roots)
   }[tab]();
-  root.innerHTML=`<div class="plant-side">${hero}
+  root.innerHTML=`<div class="plant-side">${heroHtml(p,photos,sel)}
     <div class="plant-facts">
-      <div class="lineage">${counts.length?`<span>${counts.join(", ")}</span>`:""}${lineageHtml(p)}</div>
+      <div class="lineage">${counts?`<span>${counts}</span>`:""}${lineageHtml(p)}</div>
       ${saleChipHtml(p)}
     </div>
-    ${dueBanner}
+    ${due.length?`<section class="due${due.length===1?" one":""}" aria-label="Påminnelser" tabindex="0">${due.join("")}</section>`:""}
     ${waterCardHtml(p)}</div>
     <div class="plant-main"><nav class="tabs ptabs" id="plantTabs" role="tablist" aria-label="Om ${escapeHtml(p.name)}">${PLANT_TABS.map(([id,label])=>`<button class="tab${id===tab?" on":""}" role="tab" aria-selected="${id===tab}" onclick="showTab('${id}')">${label}${id==="skotsel"&&sick?'<i class="dot" aria-label="har ett problem"></i>':""}</button>`).join("")}</nav>
     <div class="tab-body" role="tabpanel">${body}</div>${shelfHtml(p)}</div>`;
 
-  if(n)showFrame(sel,{smooth:false});
+  if(photos.length)showFrame(sel,{smooth:false});
   if($("leafRow"))$("leafRow").scrollLeft=1e6;   /* the latest leaf and the next one */
-  if(n>=2&&$("cmpBox")){
+  if($("cmpBox")){
     const c=ui.cmp[p.id];
     paintCompare(photos.find(x=>x.id===c.a),"a");
     paintCompare(photos.find(x=>x.id===c.b),"b");
@@ -321,7 +323,7 @@ function openHeroLightbox(){
   if(ph)openPhotoById(p.id,ph.id);
 }
 function openPhotoById(plantId,photoId){
-  const p=plants.find(x=>x.id===plantId);
+  const p=plantById(plantId);
   const ph=(p&&p.photos||[]).find(x=>x.id===photoId);
   if(!ph)return;
   stopPlay();

@@ -64,8 +64,9 @@ function normView(t){
   if(t==="sale"||t==="stats")return scope().length?t:"home";
   return (t!=="home"&&plants.some(p=>p.id===t))?t:"home";
 }
+function plantById(id){return plants.find(p=>p.id===id)}
 function currentPlant(){
-  return isList(view)?null:(plants.find(p=>p.id===view)||null);
+  return isList(view)?null:(plantById(view)||null);
 }
 function parseHash(){
   const h=location.hash||"";
@@ -78,7 +79,7 @@ function parseHash(){
   if(m){
     let id;
     try{id=decodeURIComponent(m[1])}catch(e){return {view:"home",group:activeGroup}}
-    const p=plants.find(x=>x.id===id);
+    const p=plantById(id);
     return {view:id,group:p?groupOf(p):activeGroup};
   }
   if(h==="#/")return {view:"home",group:"monstera"};
@@ -118,7 +119,7 @@ function applyView(target){
   /* Remember the position in a list, so that coming back from a plant does not start from the top */
   const fromPlant=!isList(view);
   if(!fromPlant)listScroll={key:activeGroup+view,y:window.scrollY};
-  const pl=isList(target)?null:plants.find(p=>p.id===target);
+  const pl=isList(target)?null:plantById(target);
   if(pl)switchGroup(groupOf(pl));
   view=normView(target);
   closeMenu();
@@ -200,7 +201,7 @@ function familyOf(id){
   const seen=new Map(),queue=[id];
   while(queue.length){
     const cid=queue.shift();
-    const cur=plants.find(x=>x.id===cid);
+    const cur=plantById(cid);
     if(!cur||seen.has(cur.id))continue;
     seen.set(cur.id,cur);
     const par=parentOf(cur);
@@ -210,7 +211,7 @@ function familyOf(id){
   return [...seen.values()];
 }
 async function movePlant(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p)return;
   const to=groupOf(p)==="other"?"monstera":"other";
   const fam=familyOf(id);
@@ -293,7 +294,7 @@ function hideToast(){
 }
 /* Runs change on the current version of the plant, which may have been reloaded since the action */
 async function undoOn(plantId,change,msg){
-  const p=plants.find(x=>x.id===plantId);
+  const p=plantById(plantId);
   if(!p)return;
   change(p);
   await put(p);

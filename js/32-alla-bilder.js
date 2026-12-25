@@ -2,7 +2,7 @@
    Grouped by year, latest first. "Välj" marks several photos, to move or delete them together. */
 let galleryPlant=null,gallerySel=null;   /* gallerySel is a Set while photos are being chosen, otherwise null */
 function openGallery(id){
-  const p=plants.find(x=>x.id===id);
+  const p=plantById(id);
   if(!p||!p.photos.length)return;
   galleryPlant=id;
   gallerySel=null;
@@ -15,7 +15,7 @@ function galleryTile(x){
   return `<button type="button" data-id="${x.id}" class="${on?"on":""}"${gallerySel?` aria-pressed="${on}"`:""} aria-label="${kind}, ${escapeHtml(formatDate(x.date))}"><img src="${imgSrc(x)}" data-pid="${x.id}" alt="" loading="lazy">${x.rootPhoto?`<i class="root">${ic("root")}</i>`:x.newLeaf?`<i class="leaf"></i>`:""}<time>${dm(x.date)}</time></button>`;
 }
 function paintGallery(){
-  const p=plants.find(x=>x.id===galleryPlant);
+  const p=plantById(galleryPlant);
   if(!p)return;
   const years=new Map(),n=gallerySel?gallerySel.size:0;
   p.photos.slice().sort((a,b)=>b.date.localeCompare(a.date)).forEach(x=>{const k=x.date.slice(0,4);if(!years.has(k))years.set(k,[]);years.get(k).push(x)});

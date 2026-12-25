@@ -256,6 +256,10 @@
         <option>Vatten</option><option>Jord</option><option>Perlit</option>
         <option>Sphagnum</option><option>LECA</option><option>Annat</option>
       </select>
+      <div id="cutChangeRow">
+        <label for="cutChange">Påminn om att byta vatten</label>
+        <select id="cutChange"></select>
+      </div>
       <label for="cutFirst">Första rötterna syntes (valfritt)</label>
       <input id="cutFirst" type="date">
       <label for="cutPotted">Planterad i kruka (valfritt)</label>
@@ -362,6 +366,7 @@
       <option>Vatten</option><option>Jord</option><option>Perlit</option>
       <option>Sphagnum</option><option>LECA</option><option>Annat</option>
     </select>
+    <label class="check-row" id="splitChangeRow"><input id="splitChange" type="checkbox"> Påminn om att byta vatten varje vecka</label>
     <label class="check-row" id="splitPhotoRow"><input id="splitPhoto" type="checkbox"> Börja med moderväxtens senaste bild</label>
     <p id="splitNames" style="margin-top:16px"></p>
     <div class="modal-actions">
@@ -734,6 +739,7 @@
 <script src="js/33-insikter.js"></script>
 <script src="js/34-passa-in.js"></script>
 <script src="js/35-kalender.js"></script>
+<script src="js/36-vattenbyte.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

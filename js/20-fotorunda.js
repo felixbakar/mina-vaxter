@@ -31,7 +31,7 @@ function roundShot(blob){
   const plantId=round.ids[round.i],photoId=uid(),r=round;
   const entry={plantId,photoId,job:null};
   entry.job=(async()=>{
-    const data=await resizeImage(blob),p=plants.find(x=>x.id===plantId);
+    const data=await resizeImage(blob),p=plantById(plantId);
     if(!p)throw new Error("Plant was removed during the round");
     p.photos.push({id:photoId,date:today(),data,newLeaf:false,newLeafPending:false,rootPhoto:false,note:""});
     await put(p);
@@ -50,7 +50,7 @@ async function finishRound(){
   render();
   if(!saved.length)return;
   $("roundList").innerHTML=saved.map(t=>{
-    const p=plants.find(x=>x.id===t.plantId);
+    const p=plantById(t.plantId);
     return `<li class="round-row" data-plant="${t.plantId}" data-photo="${t.photoId}"><img data-pid="${t.photoId}" src="${imgSrc({id:t.photoId})}" alt="">
       <div><b>${escapeHtml(p.name)}</b><div class="round-do"><label class="tick"><input type="checkbox">${ic("leaf")}<span>Nytt blad</span></label>
       <button type="button" class="round-drop" aria-label="Ta bort bilden på ${escapeHtml(p.name)}" onclick="dropRoundPhoto(this)">${ic("trash")}</button></div></div></li>`;
@@ -59,7 +59,7 @@ async function finishRound(){
   $("roundDialog").showModal();
 }
 async function dropRoundPhoto(btn){
-  const row=btn.closest("li"),p=plants.find(x=>x.id===row.dataset.plant);
+  const row=btn.closest("li"),p=plantById(row.dataset.plant);
   if(!p||btn.disabled)return;
   btn.disabled=true;
   p.photos=p.photos.filter(x=>x.id!==row.dataset.photo);
@@ -73,7 +73,7 @@ async function dropRoundPhoto(btn){
 async function saveRound(){
   for(const row of $("roundList").querySelectorAll("li")){
     if(!row.querySelector("input").checked)continue;
-    const p=plants.find(x=>x.id===row.dataset.plant),photo=p&&p.photos.find(x=>x.id===row.dataset.photo);
+    const p=plantById(row.dataset.plant),photo=p&&p.photos.find(x=>x.id===row.dataset.photo);
     if(!photo)continue;
     photo.newLeaf=true;
     await put(p);
