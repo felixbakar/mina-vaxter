@@ -155,7 +155,7 @@ function openThenNow(id){
 
 /* ───────── Search, sort and filter the collection ───────── */
 const SORT_KEY="vaxterSort";
-const SORTS=[["egen","Min ordning"],["bild","Senaste bild"],["namn","Namn A till Ö"],["blad","Flest nya blad"],["snabb","Snabbast växande"],["ny","Nyast först"]];
+const SORTS=[["egen","Min ordning"],["bild","Senaste bild"],["namn","Namn A till Ö"],["blad","Flest nya blad"],["snabb","Snabbast växande"],["ny","Nyast först"],["plats","Där de står"]];
 function savedSort(){
   try{const v=localStorage.getItem(SORT_KEY);return SORTS.some(s=>s[0]===v)?v:"egen"}catch(e){return "egen"}
 }
@@ -205,6 +205,11 @@ function visiblePlants(mine){
     snabb:(a,b)=>(averageLeafInterval(plantPhotos(a))||1e9)-(averageLeafInterval(plantPhotos(b))||1e9),
     ny:(a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")
   }[savedSort()];
+  /* Place by place in alphabetical order, along the shelves where there is a map, and those without a place last */
+  if(savedSort()==="plats"){
+    const at=p=>p.info&&p.info.plats||"",near=list.slice().sort((a,b)=>!at(a)-!at(b)||at(a).localeCompare(at(b),"sv")||byOwnOrder(a,b));
+    return walkOrder(near.map(p=>p.id)).map(plantById);
+  }
   return list.slice().sort(by||byOwnOrder);
 }
 /* One row: filters, search and sorting. The search field takes over the row while it is in use. */

@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.49.2 – 2026-12-25
+
+- The collection can be sorted by "Där de står": place by place, and along the shelves where a place has a map. `visiblePlants` in `js/04-hem.js`
+
 ## 3.49.1 – 2026-12-25
 
 - Going back from an empty collection to the overview or the sales of the other one opens it, and not the start of the collection. `syncView` in `js/03-navigering.js`

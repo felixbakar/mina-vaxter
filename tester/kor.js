@@ -139,6 +139,8 @@ test("search, filter and sort",async p=>{
   await p.click(".filters >> text=Alla");
   await p.evaluate(async()=>{plants[0].info={plats:"Kök \"norr\""};await put(plants[0]);render()});
   await p.click(".filters >> text=Kök");eq((await names()).length,1);
+  /* Where they stand: by place, along the shelf of a map, and without a place last */
+  await p.click(".filters >> text=Alla");eq(await p.evaluate(()=>{const by=n=>plants.find(x=>x.name===n);by("Albo #1").info={plats:"Skåpet"};by("Thai Constellation").info={plats:"Skåpet"};delete by("Deliciosa").info;maps=[{place:"Skåpet",group:"monstera",ratio:1,image:"",pins:[{id:by("Albo #1").id,x:.8,y:.5},{id:by("Thai Constellation").id,x:.1,y:.5}]}];setSort("plats");const out=[...document.querySelectorAll(".tile-name")].map(x=>x.textContent);maps=[];setSort("egen");return out}),["Thai Constellation","Albo #1","Deliciosa"]);
 });
 test("the plants can be put in an own order, and new plants come last",async p=>{
   await load(p);const names=()=>p.$$eval(".tile-name",e=>e.map(x=>x.textContent)),before=await names();
