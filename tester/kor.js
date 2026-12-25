@@ -652,10 +652,23 @@ test("a message with a button stays on the screen however long it is",async p=>{
 });
 test("every form with something to fill in can be brought back after closing it by accident",async p=>{
   await load(p);
-  /* The photo form asks instead, the feeding form keeps its mix when it closes, the name of a plant is asked for in a dialog of its own, and measuring fills the screen */
-  eq(await p.evaluate(()=>[...document.querySelectorAll("dialog")].filter(d=>d.querySelector("input[type=text],input[type=number],input[type=date]")&&!RESUMABLE.includes(d.id)&&!["photoDialog","feedDialog","askDialog","measureDialog"].includes(d.id)).map(d=>d.id)),[]);
+  /* The photo form asks instead, the feeding form keeps its mix when it closes, the name of a plant is asked for in a dialog of its own, measuring fills the screen, and a round keeps what has been filled in */
+  eq(await p.evaluate(()=>[...document.querySelectorAll("dialog")].filter(d=>d.querySelector("input[type=text],input[type=number],input[type=date]")&&!RESUMABLE.includes(d.id)&&!["photoDialog","feedDialog","askDialog","measureDialog","tourDialog"].includes(d.id)).map(d=>d.id)),[]);
   eq(await p.evaluate(()=>RESUMABLE.filter(id=>!$(id))),[]);
   await p.evaluate(()=>openChoreDialog());await still(p,"choreDialog");await p.fill("#choreName","Rensa fläkten");await p.keyboard.press("Escape");await p.click("#toast button");eq(await p.evaluate(()=>[$("choreDialog").open,$("choreName").value]),[true,"Rensa fläkten"]);
+});
+test("several plants are measured one after the other",async p=>{
+  await load(p);await p.click("text=Logga flera");await still(p,"bulkDialog");eq(await p.evaluate(()=>$("bulkMeasure").hidden),true);await p.click("#bulkAll");eq((await text(p,"#bulkMeasure")).trim(),"Mät 3 växter");await p.click("#bulkMeasure");await still(p,"tourDialog");
+  const who=()=>text(p,"#tourDialogWho"),names=[await who()];eq(await text(p,"#tourCount"),"Växt 1 av 3");eq(await p.evaluate(()=>document.activeElement.id),"tourHeight");await shot(p,"matrunda");
+  const before=await p.evaluate(()=>plants.map(x=>x.documents.length).reduce((a,b)=>a+b,0));
+  await p.keyboard.type("91,5".replace(",","."));await p.keyboard.press("Enter");await p.keyboard.type("9");await p.keyboard.press("Enter");await p.keyboard.type("33");await p.keyboard.press("Enter");
+  eq(await text(p,"#tourCount"),"Växt 2 av 3");names.push(await who());ok(names[0]!==names[1]);eq(await p.evaluate(()=>[document.activeElement.id,$("tourHeight").value]),["tourHeight",""]);
+  await p.click("#tourSkip");eq(await text(p,"#tourNext"),"Spara");await p.fill("#tourLeaves","-1");await p.click("#tourNext");eq(await p.evaluate(()=>$("tourDialog").open),true,"a negative number is refused");
+  await p.fill("#tourLeaves","4");await p.click("#tourNext");await p.waitForFunction(()=>!$("tourDialog").open);await p.waitForFunction(()=>/2 växter mättes/.test($("toast").textContent));
+  await p.evaluate(async()=>{await saveChain});eq(await p.evaluate(async()=>(await getAll()).flatMap(x=>x.documents).filter(d=>d.date===today()&&(d.height==="91.5"&&d.leaves==="9"&&d.largestLeaf==="33"||d.leaves==="4"&&!d.height)).length),2);
+  await p.click("#toast button");await p.waitForFunction(n=>plants.map(x=>x.documents.length).reduce((a,b)=>a+b,0)===n,before);
+  /* Closed half way: what was filled in is kept */
+  await p.evaluate(()=>startTour(["albo1","thai"]));await p.fill("#tourHeight","95");await p.click("#tourNext");await p.keyboard.press("Escape");await p.waitForFunction(()=>/1 växt mättes/.test($("toast").textContent));eq(await p.evaluate(()=>metricPoints(plantById("albo1"),"height").pop().v),95);
 });
 test("the screen is kept on while a backup is made and let go afterwards",async p=>{
   await load(p);await p.evaluate(()=>{window._lock=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async t=>{_lock.push("on "+t);return {release:async()=>{_lock.push("off")}}}}})});

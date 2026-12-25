@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.30.0 – 2026-12-25
+
+- "Mät växter" in "Logga flera" goes through the chosen plants one at a time and asks for height, leaves and the largest leaf, with the latest values in the empty fields. Enter goes to the next field and the next plant. `js/47-matrunda.js`
+
 ## 3.29.0 – 2026-12-25
 
 - Leaves can be counted in a photo: "Antal blad" in "Mät i bilden" numbers every leaf that is tapped, and saves the number on the day of the photo. `js/39-mata.js`

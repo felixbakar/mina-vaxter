@@ -383,6 +383,23 @@
   </div>
 </dialog>
 
+<dialog id="tourDialog">
+  <div class="modal">
+    <h2 id="tourTitle">Mätrunda</h2>
+    <p id="tourCount" role="status"></p>
+    <label class="with-ic" for="tourHeight"><svg class="ic" aria-hidden="true"><use href="#i-height"/></svg>Höjd (cm)</label>
+    <input id="tourHeight" type="number" min="0" step="0.1" inputmode="decimal" enterkeyhint="next">
+    <div class="info-grid">
+      <div><label class="with-ic" for="tourLeaves"><svg class="ic" aria-hidden="true"><use href="#i-leaf"/></svg>Antal blad</label><input id="tourLeaves" type="number" min="0" step="1" inputmode="numeric" enterkeyhint="next"></div>
+      <div><label class="with-ic" for="tourLargest"><svg class="ic" aria-hidden="true"><use href="#i-leafsize"/></svg>Största blad (cm)</label><input id="tourLargest" type="number" min="0" step="0.1" inputmode="decimal" enterkeyhint="done"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="secondary" id="tourSkip">Hoppa över</button>
+      <button class="primary" id="tourNext">Nästa</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="issueDialog">
   <div class="modal">
     <h2 id="issueTitle">Problem</h2>
@@ -691,6 +708,7 @@
     <div class="water-presets" id="bulkPlaces" aria-label="Välj alla på en plats"></div>
     <div class="bulk-list" id="bulkList"></div>
     <button type="button" class="compare-btn wide" id="bulkPhotos"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg><span>Fotografera vald växt</span></button>
+    <button type="button" class="compare-btn wide" id="bulkMeasure"><svg class="ic" aria-hidden="true"><use href="#i-height"/></svg><span>Mät vald växt</span></button>
     <label for="bulkPlace">Flytta de valda till plats (valfritt)</label>
     <input id="bulkPlace" type="text" maxlength="40" autocomplete="off" list="placeList" placeholder="T.ex. Växtskåpet">
     <div class="modal-actions">
@@ -879,6 +897,7 @@
 <script src="js/44-paminnelser.js"></script>
 <script src="js/45-ekonomi.js"></script>
 <script src="js/46-sensor.js"></script>
+<script src="js/47-matrunda.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

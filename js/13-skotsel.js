@@ -308,6 +308,8 @@ function paintBulk(){
   $("bulkSave").textContent=n?`Logga ${plural(n,"växt","växter")}`:"Logga";
   $("bulkPhotos").hidden=!n;
   $("bulkPhotos").querySelector("span").textContent=n<2?"Fotografera vald växt":`Fotografera ${n} växter`;
+  $("bulkMeasure").hidden=!n;
+  $("bulkMeasure").querySelector("span").textContent=n<2?"Mät vald växt":`Mät ${n} växter`;
   $("bulkAll").textContent=n===all?"Avmarkera alla":"Markera alla";
   /* One chip per location. It is active when every plant at the location is selected. */
   $("bulkPlaces").innerHTML=placesOf(bulkPlants).map(x=>{
