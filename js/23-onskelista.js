@@ -1,4 +1,4 @@
-/* ───────── Shared data outside the plants: fertilizer mix, soil mix, reminders, costs and wish list ─────────
+/* ───────── Shared data outside the plants: fertilizer mix, soil mix, reminders, costs, sensor readings and wish list ─────────
    Stored in the META store and included in complete backups under "extras". */
 let dose=null,wishes=[];
 function normalizeDose(d){
@@ -22,6 +22,7 @@ async function loadExtras(){
   mix=normalizeMix(await metaGet("mix"));
   chores=normalizeChores(await metaGet("chores"));
   costs=normalizeCosts(await metaGet("costs"));
+  climate=normalizeClimate(await metaGet("climate"));
 }
 /* Wishes, reminders and costs from the file are added to those in the app, and an existing fertilizer or soil mix is kept */
 async function mergeExtras(x){
@@ -32,6 +33,8 @@ async function mergeExtras(x){
   if(more.length)await saveChores([...chores,...more]);
   const paid=normalizeCosts(x.costs).filter(c=>!costs.some(q=>q.id===c.id));
   if(paid.length)await saveCosts([...costs,...paid]);
+  const days=normalizeClimate(x.climate);
+  if(days.length)await saveClimate(withClimate(days,climate));   /* what is in the app already wins */
   const d=normalizeDose(x.dose);
   if(d&&!dose){dose=d;await metaPut("dose",d)}
   const m=normalizeMix(x.mix);

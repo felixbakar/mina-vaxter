@@ -32,7 +32,7 @@ const LEAF_PATH="M0 0C-8-4-7-12 0-17C7-12 8-4 0 0Z";   /* 17 px tall, placed bet
 function growthChart(mt,pts,{leafDates=[],potDates=[],W=chartWidth(),steps=false}={}){
   const H=218,L=38,R=16,T=26,B=46;
   const x0=dayNum(pts[0].date),x1=dayNum(pts[pts.length-1].date);
-  const vs=pts.map(q=>q.v),tk=niceTicks(steps?0:Math.min(...vs),Math.max(...vs),mt.whole);
+  const vs=pts.map(q=>q.v),ends=pts.flatMap(q=>q.lo===undefined?[]:[q.lo,q.hi]),tk=niceTicks(steps?0:Math.min(...vs,...ends),Math.max(...vs,...ends),mt.whole);
   const y0=tk[0],y1=tk[tk.length-1];
   const X=n=>L+(n-x0)/Math.max(1,x1-x0)*(W-L-R),Y=v=>T+(y1-v)/(y1-y0)*(H-T-B);
   const P=pts.map(q=>({x:X(dayNum(q.date)),y:Y(q.v),v:q.v,date:q.date}));
@@ -43,18 +43,21 @@ function growthChart(mt,pts,{leafDates=[],potDates=[],W=chartWidth(),steps=false
     .map(d=>`<path class="gc-leaf" transform="translate(${X(dayNum(d)).toFixed(1)} ${H-B+21})" d="${LEAF_PATH}"/>`).join("");
   const last=P[P.length-1];
   const many=P.length>14;
+  /* From the lowest to the highest of each day, where a sensor has said what they were */
+  const edge=(k,list)=>list.map(q=>`${X(dayNum(q.date)).toFixed(1)},${Y(q[k]===undefined?q.v:q[k]).toFixed(1)}`).join(" ");
+  const span=ends.length?`<polygon class="gc-span" points="${edge("hi",pts)} ${edge("lo",pts.slice().reverse())}"/>`:"";
   const good=goodRange(mt.key),hi=good&&Math.min(good[1],y1),lo=good&&Math.max(good[0],y0);
   const band=good&&hi>lo?`<rect class="gc-band" x="${L}" width="${W-L-R}" y="${Y(hi).toFixed(1)}" height="${(Y(lo)-Y(hi)).toFixed(1)}"/>`:"";
   return `<div class="gc"><svg class="gc-read" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${mt.label} från ${escapeHtml(formatDate(pts[0].date))} till ${escapeHtml(formatDate(last.date))}: från ${dec(pts[0].v)} till ${dec(last.v)} ${mt.unit}" data-pts="${escapeHtml(JSON.stringify(P.map(q=>[+q.x.toFixed(1),+q.y.toFixed(1),`${dec(q.v)} ${mt.unit}`,shortDate(q.date)])))}">
     ${band}<g class="gc-grid">${grid}</g>${pots}
-    <polyline class="gc-line" points="${P.map((q,i)=>(steps&&i?q.x.toFixed(1)+","+P[i-1].y.toFixed(1)+" ":"")+q.x.toFixed(1)+","+q.y.toFixed(1)).join(" ")}"/>
+    ${span}<polyline class="gc-line" points="${P.map((q,i)=>(steps&&i?q.x.toFixed(1)+","+P[i-1].y.toFixed(1)+" ":"")+q.x.toFixed(1)+","+q.y.toFixed(1)).join(" ")}"/>
     ${many||steps?"":P.map(q=>`<circle class="gc-dot" cx="${q.x}" cy="${q.y}" r="4"/>`).join("")}
     ${leaves}
     <text class="gc-x" x="${L}" y="${H-6}">${escapeHtml(shortDate(pts[0].date))}</text>
     <text class="gc-x" x="${W-R}" y="${H-6}" text-anchor="end">${escapeHtml(shortDate(last.date))}</text>
     ${chartMarker(T,H-B)}
   </svg><div class="gc-tip" hidden></div></div>
-  ${leaves||pots||band?`<div class="rg-legend">${band?'<span><i class="gc-band-key"></i>Bra för monstera</span>':""}${leaves?`<span><svg class="gc-key" viewBox="-7 -18 14 19" aria-hidden="true"><path class="gc-leaf" d="${LEAF_PATH}"/></svg>Nytt blad</span>`:""}${pots?`<span><svg class="gc-key" viewBox="0 0 14 19" aria-hidden="true"><line class="gc-pot" x1="7" x2="7" y1="1" y2="18"/></svg>Omplanterad</span>`:""}</div>`:""}`;
+  ${leaves||pots||band||span?`<div class="rg-legend">${span?'<span><i class="gc-span-key"></i>Lägst till högst</span>':""}${band?'<span><i class="gc-band-key"></i>Bra för monstera</span>':""}${leaves?`<span><svg class="gc-key" viewBox="-7 -18 14 19" aria-hidden="true"><path class="gc-leaf" d="${LEAF_PATH}"/></svg>Nytt blad</span>`:""}${pots?`<span><svg class="gc-key" viewBox="0 0 14 19" aria-hidden="true"><line class="gc-pot" x1="7" x2="7" y1="1" y2="18"/></svg>Omplanterad</span>`:""}</div>`:""}`;
 }
 function growthSummary(mt,pts){
   const a=pts[0],b=pts[pts.length-1],days=daysBetween(a.date,b.date);

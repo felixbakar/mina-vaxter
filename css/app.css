@@ -147,7 +147,7 @@ a{color:inherit}
 .menu-item{width:100%;text-align:left;border-radius:16px;font-weight:650}
 .menu-item:active{background:#E1E9D3}
 .menu-danger{color:var(--danger)}
-.toast{position:fixed;text-wrap:balance;inset:auto 20px calc(max(12px,env(safe-area-inset-bottom,0px)) + 104px);margin:0 auto;border:0;width:fit-content;height:auto;max-width:min(440px,100%);overflow:visible;opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:13px 20px;border-radius:18px 4px 18px 4px;font-weight:650;z-index:100;transition:opacity .2s}
+.toast{position:fixed;text-wrap:balance;overflow-wrap:anywhere;inset:auto 20px calc(max(12px,env(safe-area-inset-bottom,0px)) + 104px);margin:0 auto;border:0;width:fit-content;height:auto;max-width:min(440px,calc(100% - 40px));overflow:visible;opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:13px 20px;border-radius:18px 4px 18px 4px;font-weight:650;z-index:100;transition:opacity .2s}
 .toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 

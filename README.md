@@ -53,6 +53,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/43-narbilder.js` | Close-ups, which are kept out of the timeline |
 | `js/44-paminnelser.js` | The user's own reminders, for a plant or the whole collection |
 | `js/45-ekonomi.js` | What the plants have cost and brought in |
+| `js/46-sensor.js` | Reads the log of a thermometer or hygrometer (CSV) for a place |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

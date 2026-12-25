@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.28.0 – 2026-12-25
+
+- "Läs in mätvärden från en sensor" under "Platser" reads the log of a thermometer or hygrometer, saved as a CSV file from its app. The columns, the separator, the date format and Fahrenheit are recognised. Each day becomes an average with the lowest and highest, drawn as an area in the chart of the place, and the remarks and the care card of the plants that stand there use them. `js/46-sensor.js`
+- Messages with a button could reach outside the right edge of the screen. `css/app.css`
+
 ## 3.27.0 – 2026-12-25
 
 - "Senaste bilder" under "Samlingen" shows the latest photos of all plants, and "Alla" opens every photo in the collection by month. `js/32-alla-bilder.js`

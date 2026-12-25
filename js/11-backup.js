@@ -53,7 +53,7 @@ async function plantParts(p){
 }
 async function buildBackup(step,onlyId=null){
   const all=(await getAll()).filter(p=>!onlyId||p.id===onlyId);
-  const parts=[`{"app":"MonsteraTimeline","version":1,${onlyId?'"scope":"plant",':""}"exportedAt":"${new Date().toISOString()}",${onlyId?"":`"extras":${JSON.stringify({dose,wishes,mix,chores,costs})},`}"plants":[`];
+  const parts=[`{"app":"MonsteraTimeline","version":1,${onlyId?'"scope":"plant",':""}"exportedAt":"${new Date().toISOString()}",${onlyId?"":`"extras":${JSON.stringify({dose,wishes,mix,chores,costs,climate})},`}"plants":[`];
   let missing=0;
   for(let i=0;i<all.length;i++){
     step(i+1,all.length);
@@ -193,8 +193,9 @@ async function* readPlants(file,step=4194304){
   }
 }
 /* The extras object is written before the plants, so it is found at the start of the file */
+const EXTRAS_BYTES=6*1048576;   /* sensor readings for ten years are about half a megabyte */
 async function readExtras(file){
-  const text=await file.slice(0,1048576).text(),key=/^.{0,300}?"extras":\s*(?=\{)/s.exec(text);
+  const text=await file.slice(0,EXTRAS_BYTES).text(),key=/^.{0,300}?"extras":\s*(?=\{)/s.exec(text);
   if(!key)return null;
   let depth=0,quoted=false;
   for(let i=key[0].length;i<text.length;i++){

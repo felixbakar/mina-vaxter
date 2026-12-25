@@ -365,6 +365,24 @@
   </div>
 </dialog>
 
+<dialog id="sensorDialog">
+  <div class="modal">
+    <h2 id="sensorTitle">Mätvärden från en sensor</h2>
+    <p>Spara loggen från termometerns app som en CSV-fil och välj den här. Appen räknar ut snitt, lägsta och högsta per dag.</p>
+    <label for="sensorPlace">Plats</label>
+    <select id="sensorPlace"></select>
+    <div class="pick small">
+      <label class="pick-btn" for="sensorFile"><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg><b>Välj fil</b><input id="sensorFile" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
+    </div>
+    <p id="sensorText" class="field-hint" role="status"></p>
+    <button type="button" class="link-btn danger" id="sensorClear" hidden>Ta bort sensorns värden för platsen</button>
+    <div class="modal-actions">
+      <button class="secondary" id="sensorCancel">Avbryt</button>
+      <button class="primary" id="sensorSave" disabled>Lägg till</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="issueDialog">
   <div class="modal">
     <h2 id="issueTitle">Problem</h2>
@@ -860,6 +878,7 @@
 <script src="js/43-narbilder.js"></script>
 <script src="js/44-paminnelser.js"></script>
 <script src="js/45-ekonomi.js"></script>
+<script src="js/46-sensor.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

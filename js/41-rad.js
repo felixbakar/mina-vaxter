@@ -8,8 +8,14 @@ const HINT_HIDE=30,HINT_FRESH=45,HINTS_SHOWN=3;
 const CLIMATE={cold:16,hot:29,dry:50,dark:5};
 /* The latest value of a reading, if it is recent enough to say something about now */
 function freshReading(p,key){
-  const q=metricPoints(p,key).pop();
+  const q=latestClimate(p,key);
   return q&&daysBetween(q.date,today())<=HINT_FRESH?q:null;
+}
+/* The latest value from the plant itself or from a sensor where it stands: {date, v} */
+function latestClimate(p,key){
+  const own=metricPoints(p,key).pop()||null,at=p.info&&p.info.plats,group=groupOf(p);
+  const there=at?climate.filter(c=>c.group===group&&c.place===at&&c[key]).pop():null;
+  return there&&(!own||there.date>=own.date)?{date:there.date,v:there[key][0]}:own;
 }
 /* What a temperature or a humidity means for monstera: {kind, title, text}, or null when it is fine */
 function climateRemark(key,v){

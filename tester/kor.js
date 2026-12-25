@@ -617,6 +617,39 @@ test("the latest photos of the collection, and all of them by month",async p=>{
   await p.click("#photosMore");eq(await p.locator("#photosBody .gal button").count(),n);eq(await p.locator("#photosMore").count(),0);
   const id=await p.evaluate(()=>{const b=document.querySelector("#photosBody .gal button");b.click();return b.dataset.id});eq(await p.evaluate(()=>[$("photosDialog").open,$("lightbox").classList.contains("show"),lightboxPhotoId]),[false,true,id]);
 });
+test("log files from different sensors are understood",async p=>{
+  await load(p);const read=t=>p.evaluate(t=>{const r=readSensorLog(t);return r&&[r.rows,r.days.map(d=>[d.date,d.temperature,d.humidity])]},t);
+  const want=[4,[["2026-11-01",[21,20,22],[60,55,65]],["2026-11-02",[18.5,18,19],[70,70,70]]]];
+  eq(await read("Timestamp,Temperature_C,Humidity_%\n2026-11-01 08:00,20,55\n2026-11-01 20:00,22,65\n2026-11-02 08:00,18,70\n2026-11-02 20:00,19,70\n"),want,"commas");
+  eq(await read("\ufeffEnhet: Skåpet\r\nDatum;Tid;Temperatur (°C);Luftfuktighet (%)\r\n2026-11-01;08:00;20,0;55\r\n2026-11-01;20:00;22,0;65\r\n2026-11-02;08:00;18,0;70\r\n2026-11-02;20:00;19,0;70\r\n"),want,"Swedish, with a line above the heading");
+  eq(await read('"Time","Temp(°F)","RH"\n"11/01/2026 08:00",68,55\n"11/01/2026 20:00",71.6,65\n"11/13/2026 08:00",64.4,70\n'),[3,[["2026-11-01",[21,20,22],[60,55,65]],["2026-11-13",[18,18,18],[70,70,70]]]],"Fahrenheit and the month first");
+  const s=new Date(iso(-2)+"T12:00:00").getTime()/1000;eq(await read(`timestamp\ttemp\n${s}\t21\n${s*1000}\t23\n`),[2,[[iso(-2),[22,21,23],null]]],"seconds and milliseconds");
+  eq(await read("datum;temp;fukt\n1.11.2026;21;60\n2026-11-02;999;101\n"+iso(3)+";20;50\nskräp;1;2\n"),[1,[["2026-11-01",[21,21,21],[60,60,60]]]],"impossible values and future days are left out");
+  for(const t of ["","hej","a,b,c\n1,2,3","datum;temp\n"])eq(await read(t),null,JSON.stringify(t));
+});
+test("sensor readings for a place are drawn, used in remarks, undone and backed up",async p=>{
+  await load(p,placed());await p.evaluate(()=>{ui.part="plan";go("stats")});await p.click("text=Läs in mätvärden från en sensor");await still(p,"sensorDialog");
+  await p.selectOption("#sensorPlace","Växtskåpet");ok(await p.isDisabled("#sensorSave"));
+  const rows=[];for(let d=-40;d<=-1;d++)for(const [h,v] of [["08:00",13],["20:00",15]])rows.push(`${iso(d)} ${h},${v},${40+(d+40)%5}`);
+  await p.setInputFiles("#sensorFile",{name:"log.csv",mimeType:"text/csv",buffer:Buffer.from("Time,Temp,Humidity\n"+rows.join("\n"))});await p.waitForFunction(()=>!$("sensorSave").disabled);
+  ok(/^80 mätningar från .+ till .+\. I snitt 14 °C och 42 % luftfuktighet\.$/.test(await p.textContent("#sensorText")),await p.textContent("#sensorText"));await shot(p,"sensor");
+  await p.click("#sensorSave");await p.waitForFunction(()=>climate.length===40&&!$("sensorDialog").open);
+  ok(/Svalt för monstera/.test(await text(p,"#places"))&&/Torrt för monstera/.test(await text(p,"#places")));await p.evaluate(()=>{ui.placeMetric="temperature";repaintPlaces()});
+  eq(await p.evaluate(()=>[!!document.querySelector("#places .gc-span"),(/Lägst \d.+/.exec($("places").innerText)||[])[0]]),[true,"Lägst 13, högst 22 och i snitt 14,5 °C."]);await p.evaluate(()=>$("places").scrollIntoView());await shot(p,"sensor-kurva");
+  eq(await p.evaluate(()=>[hintsOf(plantById("albo1")).slice(0,2).map(x=>x.kind),latestClimate(plantById("albo1"),"temperature").v,latestClimate(plantById("del"),"temperature")]),[["cold","dry"],14,null]);
+  /* The same file again replaces the days */
+  await p.evaluate(()=>openSensorDialog("Växtskåpet"));eq(await p.evaluate(()=>[/40 dagar från sensorn/.test($("sensorText").textContent),$("sensorClear").hidden]),[true,false]);await p.evaluate(()=>$("sensorDialog").close());
+  eq(await p.evaluate(()=>withClimate(climate,[{...climate[0],temperature:[1,1,1]}]).length),40);
+  const f=await exportFile(p);await p.evaluate(()=>saveClimate([]));await p.evaluate(()=>openBackupDialog());await p.setInputFiles("#importFile",f);await p.click("#askOk");await p.waitForFunction(()=>climate.length===40&&!$("backupDialog").open);
+  await p.evaluate(()=>openSensorDialog("Växtskåpet"));await p.click("#sensorClear");await p.waitForFunction(()=>!climate.length);await p.click("#toast button");await p.waitForFunction(()=>climate.length===40);
+  await p.evaluate(async()=>{await saveChain;await loadPlants()});eq(await p.evaluate(()=>[climate.length,normalizeClimate([null,{place:"x",date:"igår",temperature:[1,1,1]},{place:"x",date:"2026-01-01",temperature:[1,5,2]},{place:"x",date:"2026-01-01",humidity:[50,40,60]}]).length]),[40,1]);
+});
+test("a message with a button stays on the screen however long it is",async p=>{
+  await load(p);for(const w of [320,390])for(const t of ["Kort","40 dagar lades till för Växtskåpet i vardagsrummet","Donaudampfschifffahrtsgesellschaftskapitän är nu en av dina växter"]){
+    await p.setViewportSize({width:w,height:700});await p.evaluate(t=>toast(t,{label:"Ångra",run:()=>{}}),t);
+    eq(await p.evaluate(()=>{const r=$("toast").getBoundingClientRect(),b=$("toast").querySelector("button").getBoundingClientRect();return [r.left>=19,r.right<=innerWidth-19,b.right<=r.right]}),[true,true,true],w+" "+t);
+  }
+});
 test("the screen is kept on while a backup is made and let go afterwards",async p=>{
   await load(p);await p.evaluate(()=>{window._lock=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async t=>{_lock.push("on "+t);return {release:async()=>{_lock.push("off")}}}}})});
   await exportFile(p);await p.waitForFunction(()=>_lock.length>=2);const l=await p.evaluate(()=>_lock);eq([l[0],l.filter(x=>x==="off").length],["on screen",l.length/2]);

@@ -19,7 +19,7 @@ function careFacts(p){
   add("Vatten",water&&everyText(water));
   add("Näring",feed&&everyText(feed));
   add("Ljus",[l.ppfd!==null?`${dec(l.ppfd,0)} PPFD`:"",l.h!==null?`${dec(l.h)} timmar per dygn`:""].filter(Boolean).join(", "));
-  const h=latest("humidity"),t=latest("temperature");
+  const [h,t]=["humidity","temperature"].map(k=>{const q=latestClimate(p,k);return q?q.v:null});
   add("Luft",[h!==null?`${dec(h)} % fukt`:"",t!==null?`${dec(t)} °C`:""].filter(Boolean).join(", "));
   add("Jord",p.info&&p.info.jord);
   const pot=num(p.info&&p.info.kruka),last=lastRepotted(p);
