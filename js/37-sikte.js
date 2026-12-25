@@ -30,6 +30,16 @@ function stopAim(){
   aim=null;
   showAim("");
 }
+/* What the camera sees right now, small. Null until the camera has started. */
+function liveFrame(){
+  const v=$("camVideo");
+  if(!v.videoWidth)return null;
+  const cv=document.createElement("canvas");
+  cv.width=Math.round(132*Math.min(1,v.videoWidth/v.videoHeight));
+  cv.height=Math.round(cv.width*v.videoHeight/v.videoWidth);
+  cv.getContext("2d").drawImage(v,0,0,cv.width,cv.height);
+  return cv;
+}
 /* ref is the previous photo, or null when there is nothing to aim at */
 async function startAim(ref){
   stopAim();
@@ -39,11 +49,8 @@ async function startAim(ref){
   try{img=await loadImage(await photoUrl(ref.id,"thumb"))}catch(e){return}
   const look=()=>{
     if(aim!==me)return;
-    const v=$("camVideo");
-    if(v.videoWidth&&camGhostOn&&!document.hidden){
-      const cv=document.createElement("canvas");
-      cv.width=Math.round(132*Math.min(1,v.videoWidth/v.videoHeight));cv.height=Math.round(cv.width*v.videoHeight/v.videoWidth);
-      cv.getContext("2d").drawImage(v,0,0,cv.width,cv.height);
+    const cv=camGhostOn&&!document.hidden?liveFrame():null;
+    if(cv){
       const t=matchPhotos(img,cv,cv.width/cv.height,AIM_STEPS),text=t?aimText(t):"";
       showAim(t?text||"Rätt läge":"",!!t&&!text);
     }else showAim("");

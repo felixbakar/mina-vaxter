@@ -1162,11 +1162,14 @@ test("the camera says how to move to repeat the previous photo",async p=>{
   await p.evaluate(async()=>{
     const x=plants.find(q=>q.id==="albo1");x.photos=[{id:"v1",date:plusDays(today(),-20),data:room(3).toDataURL("image/jpeg")}];await put(x);
     /* The camera is a picture of the room that can be moved */
+    window.realFrame=liveFrame;
     window.pose={...FIT_START};window.scene=room(3,true);
-    Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{getUserMedia:async()=>{const cv=document.createElement("canvas"),c=cv.getContext("2d");cv.width=480;cv.height=640;const draw=()=>drawFit(c,480,640,scene,pose);draw();setInterval(draw,60);return cv.captureStream(20)}}});
+    /* The picture is handed over directly, since WebKit without a screen does not always deliver new frames */
+    liveFrame=()=>{const cv=document.createElement("canvas");cv.width=99;cv.height=132;drawFit(cv.getContext("2d"),99,132,scene,pose);return cv};
     go("albo1");openPhotoDialog("albo1");
   });
-  await p.click("#openCameraBtn");await live(p);
+  eq(await p.evaluate(()=>{const cv=realFrame();return cv}),null,"no picture before the camera has started");
+  await p.click("#openCameraBtn");await live(p);eq(await p.evaluate(()=>{const cv=realFrame(),v=$("camVideo");return Math.abs(cv.width/cv.height-v.videoWidth/v.videoHeight)<.02}),true);
   const says=(t,pose)=>p.evaluate(v=>{window.pose=v},pose).then(()=>p.waitForFunction(t=>!$("camHint").hidden&&$("camHint").textContent===t,t,{timeout:15000})).catch(async()=>ok(false,`expected ${t}, got ${await text(p,"#camHint")}`));
   await says("Rätt läge",{z:1,r:0,x:0,y:0});eq(await p.evaluate(()=>$("camBox").classList.contains("right")),true);
   if(SHOTS)await p.screenshot({path:path.join(SHOTS,"sikte.png")});
