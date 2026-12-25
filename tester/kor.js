@@ -1261,6 +1261,16 @@ test("a single plant can be saved to a file and imported",async p=>{
   await wipe(p);await importText(p,j);
   eq(await p.evaluate(async()=>[plants.length,!!await imageBlob("e1"),getLastBackup()]),[1,true,null]);
 });
+test("only the chosen plants are restored from a backup, and nothing else is touched",async p=>{
+  await load(p);await p.evaluate(()=>saveWishes(normalizeWishes([{id:"w1",name:"Burle"}])));const f=await exportFile(p),n=await p.evaluate(()=>[plantById("albo1").photos.length,plantById("del").photos.length]);
+  /* Afterwards one plant is gone for good, another has lost a photo, a wish is removed and the backup date is forgotten */
+  await p.evaluate(async()=>{await remove("albo1");await loadPlants();const d=plantById("del");d.photos.pop();await put(d);await saveWishes([]);localStorage.removeItem(BACKUP_KEY);render();openBackupDialog()});
+  await p.setInputFiles("#importFile",f);await p.click("#askMore");await still(p,"restoreDialog");ok(await p.isDisabled("#restoreOk"));const rows=await p.$$eval("#restoreList .check-row",e=>e.map(x=>x.innerText.replace(/\n/g," | ").trim()));eq([rows.length,rows.find(x=>/Albo/.test(x)),/finns i appen/.test(rows.find(x=>/Deliciosa/.test(x)))],[6,`Albo #1 | ${n[0]} bilder, finns inte i appen`,true]);
+  await p.click("#restoreList >> text=Albo #1");eq(await text(p,"#restoreOk"),"Återställ 1 växt");await shot(p,"valj-vaxter");await p.click("#restoreOk");await p.waitForFunction(()=>/^1 växt återställdes/.test($("toast").textContent));
+  eq(await p.evaluate(async()=>[plantById("albo1").photos.length,!!await imageBlob(plantById("albo1").photos[0].id),plantById("del").photos.length,wishes.length,getLastBackup()]),[n[0],true,n[1]-1,0,null]);
+  /* Changing one's mind does nothing */
+  const before=await dump(p);await p.evaluate(()=>openBackupDialog());await p.setInputFiles("#importFile",f);await p.click("#askMore");await p.click("#restoreList >> text=Deliciosa");await p.click("#restoreCancel");await p.waitForFunction(()=>!$("restoreDialog").open);await p.waitForTimeout(150);eq(await dump(p),before);
+});
 test("backups from the original app and bare arrays can be imported",async p=>{
   for(const c of [JSON.stringify(seed()),JSON.stringify(seed(),null,2),JSON.stringify(seed().plants)]){
     await wipe(p);

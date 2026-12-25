@@ -2,6 +2,11 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.51.0 – 2026-12-25
+
+- When a backup is restored, "Välj vilka växter" restores some of the plants and leaves everything else in the app as it is. The list says which of them the app already has. `choosePlants` in `js/11-backup.js`
+- The dates on the photos for an ad can be read on bright photos too.
+
 ## 3.50.0 – 2026-12-25
 
 - When the map of a place shows the days to the next watering, all plants there that need water can be logged with one tap. `waterHereHtml` in `js/52-karta.js`

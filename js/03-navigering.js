@@ -253,6 +253,9 @@ function ask(o){
     ok.textContent=o.ok||"OK";
     ok.classList.toggle("danger",!!o.danger);
     cancel.textContent=o.cancel||"Avbryt";
+    $("askMore").hidden=!o.more;   /* a third answer, given as "more" */
+    if(o.more)$("askMore").textContent=o.more;
+    $("askMore").onclick=()=>finish("more");
     let settled=false;
     const finish=v=>{
       if(settled)return;

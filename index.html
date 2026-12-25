@@ -839,9 +839,22 @@
     <h2 id="askTitle"></h2>
     <p id="askText"></p>
     <input id="askInput" type="text" aria-labelledby="askTitle" maxlength="60" autocomplete="off" style="display:none;margin-top:16px">
+    <button type="button" class="link-btn" id="askMore" hidden>Mer</button>
     <div class="modal-actions">
       <button class="secondary" id="askCancel">Avbryt</button>
       <button class="primary" id="askOk">OK</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="restoreDialog">
+  <div class="modal">
+    <h2 id="restoreTitle">Välj växter</h2>
+    <p>Bara de växter du väljer hämtas från filen. Allt annat i appen är som förut.</p>
+    <div class="bulk-list" id="restoreList"></div>
+    <div class="modal-actions">
+      <button class="secondary" id="restoreCancel">Avbryt</button>
+      <button class="primary" id="restoreOk" disabled>Återställ</button>
     </div>
   </div>
 </dialog>

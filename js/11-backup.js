@@ -264,6 +264,22 @@ async function mergePlant(local,file,fileTime){
   for(const d of out.documents)if(d.damagePhoto&&await useFile(d.id))d.damagePhoto=images.get(d.id);
   return out;
 }
+/* Lets the user choose plants from the file: list is [{id, name, photos}]. Gives a Set of IDs, or null. */
+function choosePlants(list){
+  const chosen=()=>[...$("restoreList").querySelectorAll("input:checked")].map(i=>i.value),d=$("restoreDialog");
+  const have=new Map([...plants.map(p=>[p.id,"finns i appen"]),...trash.map(p=>[p.id,"ligger i papperskorgen"])]);
+  $("restoreList").innerHTML=list.map(x=>`<label class="check-row"><input type="checkbox" value="${escapeHtml(x.id)}"><span><b>${escapeHtml(x.name)}</b><small>${plural(x.photos,"bild","bilder")}, ${have.get(x.id)||"finns inte i appen"}</small></span></label>`).join("");
+  const paint=()=>{const n=chosen().length;$("restoreOk").disabled=!n;$("restoreOk").textContent=n?`Återställ ${plural(n,"växt","växter")}`:"Återställ"};
+  $("restoreList").onchange=paint;
+  paint();
+  return new Promise(resolve=>{
+    let answer=null;
+    $("restoreOk").onclick=()=>{answer=new Set(chosen());d.close()};
+    $("restoreCancel").onclick=()=>d.close();
+    d.addEventListener("close",()=>resolve(answer),{once:true});
+    d.showModal();
+  });
+}
 async function importBackup(file){
   if(!file)return;
   const box=$("importText"),before=box.textContent,letGo=keepScreenOn();
@@ -271,17 +287,22 @@ async function importBackup(file){
   try{
     /* The first pass validates the entire file, so that nothing is written from a corrupt backup */
     let n=0,photos=0;
-    const ids=new Map();
+    const ids=new Map(),found=[];
     try{
       for await(const x of readPlants(file)){
         if(!x||typeof x.id!=="string"||typeof x.name!=="string")throw new Error("Entry is not a plant");
         ids.set(x.id,goodId(x.id)?x.id:uid());
         n++;photos+=(x.photos||[]).length;
+        found.push({id:x.id,name:x.name,photos:(x.photos||[]).length});
         box.textContent=`Läser växt ${n}`;
       }
     }catch(e){n=0}
     if(!n){toast("Filen ser inte ut som en hel Monstera-backup");return}
-    if(!(await ask({title:"Återställa backup?",text:`${plural(n,"växt","växter")} med ${plural(photos,"bild","bilder")}. Inget du har i appen tas bort. Finns en växt redan slås den ihop med den i filen.`,ok:"Återställ"})))return;
+    const answer=await ask({title:"Återställa backup?",text:`${plural(n,"växt","växter")} med ${plural(photos,"bild","bilder")}. Inget du har i appen tas bort. Finns en växt redan slås den ihop med den i filen.`,ok:"Återställ",more:n>1?"Välj vilka växter":""});
+    if(!answer)return;
+    const only=answer==="more"?await choosePlants(found):null;
+    if(answer==="more"&&!only)return;
+    if(only)n=only.size;
     const head=await file.slice(0,2000).text(),made=(/"exportedAt":\s*"([^"]{10,30})"/.exec(head)||[])[1];
     /* The same image ID in two different plants would mix up their images */
     const owner=new Map(),have=new Map([...plants,...trash].map(p=>[p.id,p]));
@@ -289,6 +310,7 @@ async function importBackup(file){
     let added=0;
     total=n;
     for await(const x of readPlants(file)){
+      if(only&&!only.has(x.id))continue;
       box.textContent=`Återställer ${++k} av ${n}`;
       x.id=ids.get(x.id);
       if(x.parentId)x.parentId=ids.get(x.parentId)||x.parentId;
@@ -305,10 +327,10 @@ async function importBackup(file){
     await sweepImages();
     await loadPlants();
     await forgetAllFits();   /* a photo in the file may have been turned or cropped since */
-    await mergeShared(await readExtras(file));
+    if(!only)await mergeShared(await readExtras(file));
     /* A complete file is itself a backup, so use its date as the date of the latest backup */
     const prev=getLastBackup();
-    if(made&&!isNaN(new Date(made))&&!/"scope":\s*"plant"/.test(head)&&(!prev||prev<made))setLastBackup(made);
+    if(!only&&made&&!isNaN(new Date(made))&&!/"scope":\s*"plant"/.test(head)&&(!prev||prev<made))setLastBackup(made);
     protectStorage();
     $("backupDialog").close();
     render();
