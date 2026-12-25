@@ -324,7 +324,7 @@ async function loadPlants(moving){
    Every record read from the database or from a backup file passes through normalizePlant, which
    coerces each field to its expected type. The rest of the app can therefore rely on the schema,
    and a single corrupt value can never prevent the app from starting. */
-const DOC_NUMBERS=["height","leaves","shoots","largestLeaf","lost","ppfd","humidity","temperature","pot"];
+const DOC_NUMBERS=["height","leaves","shoots","largestLeaf","lost","white","ppfd","humidity","temperature","pot"];
 const DOC_FLAGS=["watered","fertilized","repotted","pruned","cleaned","turned","quick"];
 const INFO_NUMBERS=["kruka","lampa","pris"];
 function goodId(v){return typeof v==="string"&&/^[\w-]{1,80}$/.test(v)}

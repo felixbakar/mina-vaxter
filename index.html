@@ -67,6 +67,7 @@
   <symbol id="i-archive" viewBox="0 0 24 24"><path d="M3.5 5h17v4h-17zM5 9v10.5h14V9M10 13h4"/></symbol>
   <symbol id="i-clean" viewBox="0 0 24 24"><path d="M11 4c.7 4.2 2.3 5.8 6.5 6.5-4.2.7-5.8 2.3-6.5 6.5-.7-4.2-2.3-5.8-6.5-6.5C8.7 9.8 10.3 8.2 11 4ZM18.5 15.5v5M16 18h5"/></symbol>
   <symbol id="i-fall" viewBox="0 0 24 24"><path d="M4.5 13C4.5 7 8 4.5 14 4.5c0 6-3 8.5-9.5 8.5Zm0 0L9 8.5M17.5 10v9.5M14 16l3.5 3.5L21 16"/></symbol>
+  <symbol id="i-white" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14ZM5 19 14.5 9.5"/><path d="M12 12c3.5.3 5-1.5 7-7C10 5 5 10 5 19Z" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-macro" viewBox="0 0 24 24"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5M8.5 15.5c0-4.5 2.5-7 7-7 0 4.5-2.5 7-7 7Zm0 0 3.5-3.5"/></symbol>
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M7 3v14h14M3 7h14v14"/></symbol>
   <symbol id="i-still" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21"/></symbol>
@@ -182,6 +183,10 @@
         <label class="with-ic" for="docLost"><svg class="ic" aria-hidden="true"><use href="#i-fall"/></svg>Tappade blad</label>
         <input id="docLost" type="number" min="0" step="1" inputmode="numeric" placeholder="1">
       </div>
+      <div>
+        <label class="with-ic" for="docWhite"><svg class="ic" aria-hidden="true"><use href="#i-white"/></svg>Vitt i bladet (%)</label>
+        <input id="docWhite" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="40">
+      </div>
     </div>
 
     <h3 class="grp display">Miljö</h3>
@@ -247,6 +252,8 @@
     </div>
     <h3 class="grp display" id="themeLabel">Utseende</h3>
     <div class="seg" id="themeChoice" role="group" aria-labelledby="themeLabel"></div>
+    <h3 class="grp display">Kameran</h3>
+    <label class="check-row"><input id="aimToggle" type="checkbox"> Säg hur jag ska rikta för att få samma bild igen</label>
     <p id="storageText" class="field-hint"></p>
     <div class="modal-actions">
       <button class="secondary" id="closeBackup">Stäng</button>
@@ -761,6 +768,7 @@
     <div class="cam-stage" id="measureStage">
       <div class="cam-box" id="measureBox">
         <img id="measureImg" alt="">
+        <canvas id="measureMask" hidden></canvas>
         <svg id="measureLines" aria-hidden="true"></svg>
         <button type="button" class="measure-end" aria-label="Krukans vänstra kant. Flytta med piltangenterna."></button>
         <button type="button" class="measure-end" aria-label="Krukans högra kant. Flytta med piltangenterna."></button>
@@ -898,6 +906,7 @@
 <script src="js/45-ekonomi.js"></script>
 <script src="js/46-sensor.js"></script>
 <script src="js/47-matrunda.js"></script>
+<script src="js/48-vitt.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

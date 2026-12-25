@@ -724,6 +724,7 @@ test("a plant shows what its cuttings have been sold for",async p=>{
   s.plants=s.plants.filter(x=>x.id==="albo1").concat([mk("k1","albo1",300),mk("k2","albo1"),mk("k3","k2",250),mk("k4","k2",null),mk("a","b"),mk("b","a",100)]);await load(p,s);
   eq(await p.evaluate(()=>["albo1","k2","k1"].map(id=>{const x=soldOffspring(plantById(id));return [x.n,x.sum]})),[[3,550],[2,250],[0,0]]);
   await p.evaluate(()=>{ui.tab="om";go("albo1")});ok(/Sålda sticklingar\s*3 för 550\skr/.test(await text(p,".family")),await text(p,".family"));
+  await p.evaluate(async()=>{const x=plantById("albo1");x.info={...x.info,pris:"99"};await put(x);render()});ok(/Efter inköpet på 99\skr\s*\+451\skr/.test(await text(p,".family")),await text(p,".family"));
   await p.evaluate(()=>{ui.part="alla";go("stats")});ok(/Moderväxter\s*Albo #1\s*3 sålda sticklingar\s*550\skr\s*k2/.test(await text(p,"#app")),"mothers in order");
 });
 test("photos of a problem are followed on its card",async p=>{
@@ -1441,6 +1442,9 @@ test("the camera says how to move to repeat the previous photo",async p=>{
     go("albo1");openPhotoDialog("albo1");
   });
   eq(await p.evaluate(()=>{const cv=realFrame();return cv}),null,"no picture before the camera has started");
+  /* Nothing is said until it has been turned on in the settings */
+  await p.click("#openCameraBtn");await live(p);await p.waitForTimeout(900);eq(await p.evaluate(()=>[aim,$("camHint").hidden]),[null,true]);await p.click("#camClose");await p.waitForFunction(()=>!camStream);
+  await p.evaluate(()=>{$("photoDialog").close();openBackupDialog()});eq(await p.isChecked("#aimToggle"),false);await p.check("#aimToggle");await p.evaluate(()=>{$("backupDialog").close();openBackupDialog()});eq(await p.isChecked("#aimToggle"),true);await p.evaluate(()=>{$("backupDialog").close();openPhotoDialog("albo1")});
   await p.click("#openCameraBtn");await live(p);eq(await p.evaluate(()=>{const cv=realFrame(),v=$("camVideo");return Math.abs(cv.width/cv.height-v.videoWidth/v.videoHeight)<.02}),true);
   const says=(t,pose)=>p.evaluate(v=>{window.pose=v},pose).then(()=>p.waitForFunction(t=>!$("camHint").hidden&&$("camHint").textContent===t,t,{timeout:15000})).catch(async()=>ok(false,`expected ${t}, got ${await text(p,"#camHint")}`));
   await says("Rätt läge",{z:1,r:0,x:0,y:0});eq(await p.evaluate(()=>$("camBox").classList.contains("right")),true);
@@ -1487,6 +1491,22 @@ test("camera and fitting fit the screen, upright, sideways and on a tablet",asyn
     await p.evaluate(()=>{$("measureDialog").close();closeLightbox()});
   }
 },{camera:true});
+test("how much of a leaf is white is worked out from an outline",async p=>{
+  await load(p);
+  /* A leaf that is a quarter cream on a white wall, with a dark stem: only what is inside the outline counts */
+  const r=await p.evaluate(async()=>{const cv=document.createElement("canvas");cv.width=900;cv.height=1200;const c=cv.getContext("2d");c.fillStyle="#f2f2ee";c.fillRect(0,0,900,1200);c.fillStyle="#2c6b3a";c.fillRect(200,300,400,400);c.fillStyle="#efe9cf";c.fillRect(200,300,100,400);c.fillStyle="#2a2723";c.fillRect(395,300,10,400);
+    const box=[[200,300],[600,300],[600,700],[200,700]].map(([x,y])=>[x/900,y/1200]),all=whiteShare(cv,box),none=whiteShare(cv,[[.5,.4],[.6,.4],[.6,.5],[.5,.5]]),tiny=whiteShare(cv,[[.5,.4],[.51,.4],[.51,.41]]);
+    window._leaf=cv.toDataURL("image/png");return [Math.round(all.share*100),all.mask.width,none.share,tiny]});ok(r[0]>=24&&r[0]<=26,"white "+r[0]);eq(r.slice(1),[420,0,null]);
+  await p.evaluate(async()=>{const x=plantById("albo1");x.photos=[{id:"leafy",date:today(),data:_leaf}];await put(x);go("albo1");openPhotoById("albo1","leafy");return openMeasure()});await p.waitForTimeout(80);
+  await p.click("#measureKind >> text=Vitt");eq([await text(p,"#measureResult"),await p.evaluate(()=>[$("measureSave").disabled,$("measureHint").hidden,$("measureMask").hidden])],["Rita runt ett blad med fingret",[true,false,true]]);
+  const b=await p.locator("#measureBox").boundingBox(),pt=(x,y)=>[b.x+b.width*x/900,b.y+b.height*y/1200],ring=[[210,310],[590,310],[590,690],[210,690]];
+  await p.mouse.move(...pt(...ring[0]));await p.mouse.down();for(const q of [...ring.slice(1),ring[0]])await p.mouse.move(...pt(...q),{steps:12});await p.mouse.up();
+  const t=await text(p,"#measureResult");ok(/^Ungefär 2[3-6] % av bladet är vitt$/.test(t),t);eq(await p.evaluate(()=>[$("measureSave").disabled,$("measureMask").hidden]),[false,false]);await shot(p,"vitt");
+  await p.click("#measureKind >> text=Höjd");eq(await p.evaluate(()=>$("measureMask").hidden),true);await p.click("#measureKind >> text=Vitt");await p.click("#measureSave");await p.waitForFunction(()=>!$("measureDialog").open);
+  ok(await p.evaluate(()=>{const v=metricPoints(plantById("albo1"),"white").pop();return v.date===today()&&v.v>=23&&v.v<=26}));await p.evaluate(()=>{ui.tab="skotsel";render()});ok(/2\d.% vitt/.test(await text(p,"#docs")),await text(p,"#docs"));
+  /* A tap is not an outline */
+  await p.evaluate(()=>{openPhotoById("albo1","leafy");return openMeasure()});await p.click("#measureKind >> text=Vitt");await p.mouse.click(...pt(400,500));eq(await text(p,"#measureResult"),"Rita runt ett blad med fingret");
+});
 test("leaves are counted by tapping them in a photo",async p=>{
   await load(p);await p.evaluate(()=>{go("albo1");openPhotoById("albo1",mainPhotos(currentPlant())[4].id);return openMeasure()});await p.waitForTimeout(80);
   await p.click("#measureKind >> text=Antal blad");eq(await p.evaluate(()=>[$("measurePot").closest(".measure-row").hidden,$("measureSave").disabled,$("measureHint").textContent,$("measureHint").hidden]),[true,true,"Tryck på bladen",false]);

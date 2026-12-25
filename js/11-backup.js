@@ -18,6 +18,7 @@ function openBackupDialog(){
   resetBackupBtn();
   updateBackupText();
   paintThemeChoice();
+  $("aimToggle").checked=aimWanted();
   renderTrash();
   paintStorage();
   $("backupDialog").showModal();

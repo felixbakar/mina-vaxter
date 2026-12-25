@@ -51,6 +51,9 @@ function familyHtml(p){
   if(kids.length)rows.push(`<div class="fam-row"><span>Sticklingar</span><b>${kids.map(plantLink).join(", ")}</b></div>`);
   const sold=soldOffspring(p);
   if(sold.n)rows.push(`<div class="fam-row"><span>Sålda sticklingar</span><b>${sold.n} för ${kr(sold.sum)}</b></div>`);
+  /* For a pot that was bought to be divided and sold */
+  const paid=num(p.info&&p.info.pris),left=sold.sum-paid;
+  if(sold.n&&paid>0)rows.push(`<div class="fam-row"><span>Efter inköpet på ${kr(paid)}</span><b>${left<0?"−":"+"}${kr(Math.abs(left))}</b></div>`);
   return `<div class="family"><strong>Släkt och stickling</strong>${rows.join("")}</div>`;
 }
 function syncCutFields(){

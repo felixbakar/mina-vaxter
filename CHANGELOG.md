@@ -2,6 +2,13 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.33.0 – 2026-12-25
+
+- "Vitt" in "Mät i bilden" works out how much of a variegated leaf is white, from an outline drawn with the finger. What counts as white is marked, so that the result can be judged. It is saved as a reading of its own and drawn as a curve. `js/48-vitt.js`
+- The camera no longer says how to move, unless it is turned on under "Kameran" in the settings. `js/37-sikte.js`
+- A plant whose cuttings have been sold shows what is left after its own price, for pots that are bought to be divided.
+- Each way of measuring in a photo describes itself in `MEASURE_MODES`, `js/39-mata.js`.
+
 ## 3.32.0 – 2026-12-25
 
 - During the first week of a month the collection shows what happened in the one before: new leaves, photos, the plant with the most leaves and the one that grew the most. It can be shared as the picture of the month. `monthRecapHtml` in `js/21-vaxtaret.js`

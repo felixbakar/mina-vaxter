@@ -4,10 +4,14 @@
    the camera than the pot looks larger. That is said in the form.
 
    Leaves can be counted as well: a tap on a leaf numbers it, and a tap on the number takes it away. */
-const MEASURES={largestLeaf:{label:"Bladet",name:"Största blad"},height:{label:"Höjden",name:"Höjd"},leaves:{name:"Antal blad",counts:true}};
-const MEASURE_NOTES=["Lägg den vita linjen över krukan och den gröna över det du mäter. Måttet stämmer bäst när båda är lika långt från kameran.","Tryck på varje blad. Tryck på en siffra för att ta bort den igen."];
+const MEASURES={largestLeaf:{mode:"ruler",label:"Bladet",name:"Största blad"},height:{mode:"ruler",label:"Höjden",name:"Höjd"},leaves:{mode:"count",name:"Antal blad"},white:{mode:"outline",name:"Vitt"}};
 const TAP_SLACK=10,TAP_NEAR=20;   /* px */
-let measure=null;   /* {plantId, photo, img, pts: four [x, y] from 0 to 1, taps: the counted leaves, kind, drag} */
+/* {plantId, photo, img, kind, drag,
+    pts: the four ends of the lines, [x, y] from 0 to 1,
+    taps: the counted leaves,
+    path: the outline of a leaf, and share: how much of it is white, see 48-vitt.js} */
+let measure=null;
+function modeNow(){return MEASURE_MODES[MEASURES[measure.kind].mode]}
 /* What the plant stood in on that day: the pot of the latest repotting before it, otherwise the plant card */
 function potOn(p,date){
   const d=p.documents.filter(x=>x.repotted&&num(x.pot)>0&&x.date<=date).sort(byDate).pop();
@@ -18,7 +22,7 @@ async function openMeasure(){
   if(!photo)return;
   try{
     const img=await loadImage(await photoUrl(photo.id));
-    measure={plantId:p.id,photo,img,pts:[[.36,.84],[.64,.84],[.36,.34],[.64,.34]],taps:[],kind:"largestLeaf",drag:null};
+    measure={plantId:p.id,photo,img,pts:[[.36,.84],[.64,.84],[.36,.34],[.64,.34]],taps:[],path:[],share:null,kind:"largestLeaf",drag:null};
   }catch(e){toast("Kunde inte öppna bilden");return}
   $("measureImg").src=measure.img.src;
   $("measurePot").value=potOn(p,photo.date)||"";
@@ -39,23 +43,66 @@ function measuredCm(){
   const [w,h]=sizeOf(measure.img),[a,b,c,d]=measure.pts,len=(p,q)=>Math.hypot((p[0]-q[0])*w,(p[1]-q[1])*h),pot=num($("measurePot").value),ref=len(a,b);
   return pot>0&&ref>0?pot*len(c,d)/ref:null;
 }
-function paintCount(){
-  const box=$("measureBox"),W=box.clientWidth,H=box.clientHeight,n=measure.taps.length;
-  $("measureLines").setAttribute("viewBox",`0 0 ${W} ${H}`);
-  $("measureLines").innerHTML=measure.taps.map(([x,y],i)=>`<g class="tap" transform="translate(${(x*W).toFixed(1)} ${(y*H).toFixed(1)})"><circle r="14"/><text y="5" text-anchor="middle">${i+1}</text></g>`).join("");
-  $("measureResult").textContent=n?`${n} blad`:"Inga blad ännu";
-  $("measureSave").disabled=!n;
+function setLines(html){
+  const box=$("measureBox");
+  $("measureLines").setAttribute("viewBox",`0 0 ${box.clientWidth} ${box.clientHeight}`);
+  $("measureLines").innerHTML=html;
 }
 function paintMeasure(){
   if(!measure)return;
-  const counts=!!MEASURES[measure.kind].counts;
-  $("measureBox").classList.toggle("counting",counts);
-  $("measurePot").closest(".measure-row").hidden=counts;
-  $("measureNote").textContent=MEASURE_NOTES[+counts];
-  $("measureHint").textContent=counts?"Tryck på bladen":"Dra i ändarna";
-  $("measureHint").hidden=counts?measure.taps.length>0:measure.moved;
-  $("measureKind").innerHTML=Object.entries(MEASURES).map(([k,m])=>`<button type="button" class="${k===measure.kind?"on":""}" aria-pressed="${k===measure.kind}" data-kind="${k}">${m.name}</button>`).join("");
-  if(counts){paintCount();return}
+  const m=modeNow(),v=m.value();
+  $("measureBox").dataset.mode=MEASURES[measure.kind].mode;
+  $("measurePot").closest(".measure-row").hidden=m!==MEASURE_MODES.ruler;
+  $("measureNote").textContent=m.note;
+  $("measureHint").textContent=m.hint;
+  $("measureHint").hidden=m.started();
+  $("measureKind").innerHTML=Object.entries(MEASURES).map(([k,x])=>`<button type="button" class="${k===measure.kind?"on":""}" aria-pressed="${k===measure.kind}" data-kind="${k}">${x.name}</button>`).join("");
+  $("measureMask").hidden=true;
+  m.paint();
+  $("measureResult").textContent=v===null?m.empty:m.result(v);
+  $("measureSave").disabled=v===null;
+}
+/* Each way to measure: its texts, the value so far (or null), how it is drawn, and what the finger does. x and y go from 0 to 1. */
+const MEASURE_MODES={
+  ruler:{
+    hint:"Dra i ändarna",empty:"Skriv hur bred krukan är",
+    note:"Lägg den vita linjen över krukan och den gröna över det du mäter. Måttet stämmer bäst när båda är lika långt från kameran.",
+    started:()=>!!measure.moved,
+    value:measuredCm,
+    result:v=>`${MEASURES[measure.kind].label} är ungefär ${dec(v)} cm`,
+    saved:v=>`${MEASURES[measure.kind].name} ${dec(v)} cm är sparat`,origin:"Mätt i bilden",
+    paint:paintRuler,
+    /* The closest end follows the finger from where it is, so the finger can be kept beside it */
+    down(x,y,r){
+      const far=p=>Math.hypot((p[0]-x)*r.width,(p[1]-y)*r.height),i=measure.pts.reduce((b,p,k)=>far(p)<far(measure.pts[b])?k:b,0);
+      measure.moved=$("measureHint").hidden=true;
+      paintLoupe(i);
+      return {i,x,y,from:measure.pts[i]};
+    },
+    move(d,x,y){movePoint(d.i,d.from[0]+x-d.x,d.from[1]+y-d.y);paintLoupe(d.i)},
+    up(){paintLoupe(null)}
+  },
+  count:{
+    hint:"Tryck på bladen",empty:"Inga blad ännu",note:"Tryck på varje blad. Tryck på en siffra för att ta bort den igen.",
+    started:()=>measure.taps.length>0,
+    value:()=>measure.taps.length||null,
+    result:v=>`${v} blad`,
+    saved:v=>`Sparat: ${v} blad`,origin:"Räknat i bilden",
+    paint(){
+      const box=$("measureBox"),W=box.clientWidth,H=box.clientHeight;
+      setLines(measure.taps.map(([x,y],i)=>`<g class="tap" transform="translate(${(x*W).toFixed(1)} ${(y*H).toFixed(1)})"><circle r="14"/><text y="5" text-anchor="middle">${i+1}</text></g>`).join(""));
+    },
+    down:(x,y)=>({x,y}),
+    move(){},
+    up(d,x,y,r,done){
+      if(!done||Math.hypot((x-d.x)*r.width,(y-d.y)*r.height)>TAP_SLACK)return;
+      const near=measure.taps.findIndex(q=>Math.hypot((q[0]-x)*r.width,(q[1]-y)*r.height)<TAP_NEAR);
+      if(near>=0)measure.taps.splice(near,1);else measure.taps.push([x,y]);
+      paintMeasure();
+    }
+  }
+};
+function paintRuler(){
   const box=$("measureBox"),W=box.clientWidth,H=box.clientHeight,at=measure.pts.map(([x,y])=>[x*W,y*H]),cm=measuredCm(),pot=num($("measurePot").value);
   const line=(a,b,cls,text)=>{
     /* The text stands beside the middle of the line, on the side that is up, or to the right of an upright line */
@@ -65,11 +112,8 @@ function paintMeasure(){
     return `<line class="under" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><line class="${cls}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`+
       (text?`<text class="${cls}" x="${x+nx*18}" y="${y+ny*18+(ny<-.35?0:7)}" text-anchor="${nx>.35?"start":nx<-.35?"end":"middle"}">${text}</text>`:"");
   };
-  $("measureLines").setAttribute("viewBox",`0 0 ${W} ${H}`);
-  $("measureLines").innerHTML=line(at[0],at[1],"pot",pot>0?`${dec(pot)} cm`:"")+line(at[2],at[3],"leaf",cm?`${dec(cm)} cm`:"");
+  setLines(line(at[0],at[1],"pot",pot>0?`${dec(pot)} cm`:"")+line(at[2],at[3],"leaf",cm?`${dec(cm)} cm`:""));
   [...box.querySelectorAll("button")].forEach((b,i)=>{b.style.left=at[i][0]+"px";b.style.top=at[i][1]+"px"});
-  $("measureResult").textContent=cm?`${MEASURES[measure.kind].label} är ungefär ${dec(cm)} cm`:"Skriv hur bred krukan är";
-  $("measureSave").disabled=!cm;
 }
 /* A magnifying glass in the corner away from the finger, so that the finger does not hide the spot */
 function paintLoupe(i){
@@ -90,38 +134,23 @@ function movePoint(i,x,y){
   measure.pts[i]=[at(x),at(y)];
   paintMeasure();
 }
-/* The closest end follows the finger from where it is, so the finger can be kept beside it */
+/* The finger, passed on to the way of measuring that has been chosen */
+function onPhoto(e){
+  const r=$("measureBox").getBoundingClientRect(),at=v=>Math.max(0,Math.min(1,v));
+  return [at((e.clientX-r.left)/r.width),at((e.clientY-r.top)/r.height),r];
+}
 $("measureBox").addEventListener("pointerdown",e=>{
   if(!measure||measure.drag||!e.isPrimary)return;
-  if(MEASURES[measure.kind].counts){measure.drag={tap:[e.clientX,e.clientY]};return}
-  const r=$("measureBox").getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-  const far=p=>Math.hypot((p[0]-x)*r.width,(p[1]-y)*r.height),i=measure.pts.reduce((b,p,k)=>far(p)<far(measure.pts[b])?k:b,0);
-  measure.drag={i,x,y,from:measure.pts[i]};
-  measure.moved=$("measureHint").hidden=true;
+  measure.drag=modeNow().down(...onPhoto(e));
   try{$("measureBox").setPointerCapture(e.pointerId)}catch(_){}
-  paintLoupe(i);
 });
-$("measureBox").addEventListener("pointermove",e=>{
-  const d=measure&&measure.drag;
-  if(!d||d.tap||!e.isPrimary)return;
-  const r=$("measureBox").getBoundingClientRect();
-  movePoint(d.i,d.from[0]+(e.clientX-r.left)/r.width-d.x,d.from[1]+(e.clientY-r.top)/r.height-d.y);
-  paintLoupe(d.i);
-});
+$("measureBox").addEventListener("pointermove",e=>{if(measure&&measure.drag&&e.isPrimary)modeNow().move(measure.drag,...onPhoto(e))});
 ["pointerup","pointercancel"].forEach(n=>$("measureBox").addEventListener(n,e=>{
   const d=measure&&measure.drag;
   if(!d)return;
   measure.drag=null;
-  paintLoupe(null);
-  if(d.tap&&n==="pointerup"&&Math.hypot(e.clientX-d.tap[0],e.clientY-d.tap[1])<TAP_SLACK)countTap(e);
+  modeNow().up(d,...onPhoto(e),n==="pointerup");
 }));
-function countTap(e){
-  const r=$("measureBox").getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-  if(x<0||y<0||x>1||y>1)return;
-  const near=measure.taps.findIndex(q=>Math.hypot((q[0]-x)*r.width,(q[1]-y)*r.height)<TAP_NEAR);
-  if(near>=0)measure.taps.splice(near,1);else measure.taps.push([x,y]);
-  paintMeasure();
-}
 $("measureBox").addEventListener("keydown",e=>{
   const i=[...$("measureBox").querySelectorAll("button")].indexOf(e.target),step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(i<0||!step||!measure)return;
@@ -131,9 +160,9 @@ $("measureBox").addEventListener("keydown",e=>{
 $("measureKind").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&measure){measure.kind=b.dataset.kind;paintMeasure()}});
 $("measurePot").addEventListener("input",paintMeasure);
 async function saveMeasure(){
-  const p=measure&&plantById(measure.plantId),counts=measure&&MEASURES[measure.kind].counts,v=measure&&(counts?measure.taps.length:measuredCm());
-  if(!v||!p)return;
-  const d=Object.assign(emptyDoc(measure.photo.date),{[measure.kind]:String(Math.round(v*10)/10),note:counts?"Räknat i bilden":"Mätt i bilden"}),text=counts?`Sparat: ${v} blad`:`${MEASURES[measure.kind].name} ${dec(v)} cm är sparat`;
+  const p=measure&&plantById(measure.plantId),m=measure&&modeNow(),v=m?m.value():null;
+  if(v===null||!p)return;
+  const d=Object.assign(emptyDoc(measure.photo.date),{[measure.kind]:String(Math.round(v*10)/10),note:m.origin}),text=m.saved(v);
   p.documents.push(d);
   await put(p);
   $("measureDialog").close();

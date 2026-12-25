@@ -24,7 +24,7 @@ let deletePhotoArmed = false;
 
 
 /* ───────── Documentation entries: create or edit ───────── */
-const DOC_TEXT={height:"docHeight",leaves:"docLeaves",shoots:"docShoots",largestLeaf:"docLargestLeaf",lost:"docLost",ppfd:"docPpfd",humidity:"docHumidity",temperature:"docTemperature",note:"docNote"};
+const DOC_TEXT={height:"docHeight",leaves:"docLeaves",shoots:"docShoots",largestLeaf:"docLargestLeaf",lost:"docLost",white:"docWhite",ppfd:"docPpfd",humidity:"docHumidity",temperature:"docTemperature",note:"docNote"};
 const DOC_CHECK={watered:"docWatered",fertilized:"docFertilized",repotted:"docRepotted",pruned:"docPruned",cleaned:"docCleaned",turned:"docTurned"};
 let editingDocId=null;
 function openDocumentationDialog(id,docId=null){

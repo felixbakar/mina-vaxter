@@ -229,6 +229,7 @@ function fillPlaceList(){
 function readingProblem(v){
   if(DOC_NUMBERS.some(k=>k!=="temperature"&&num(v[k])<0))return "Bara temperaturen kan vara negativ";
   if(num(v.humidity)>100)return "Luftfuktigheten kan vara högst 100 %";
+  if(num(v.white)>100)return "Bladet kan vara högst 100 % vitt";
   return null;
 }
 async function saveInfo(){

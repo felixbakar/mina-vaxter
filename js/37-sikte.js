@@ -1,7 +1,10 @@
 /* ───────── Aiming with the camera ─────────
    While the camera is open, the live picture is compared with the previous photo about once a second. A short text says
    how to move to get the same picture again, and the frame turns green when it is right. If the two cannot be
-   compared, for example because the plant stands somewhere else, nothing is said. */
+   compared, for example because the plant stands somewhere else, nothing is said. Off until it is turned on in the settings. */
+const AIM_KEY="mina-vaxter-sikte";
+function aimWanted(){return lsGet(AIM_KEY)==="1"}
+$("aimToggle").addEventListener("change",()=>lsSet(AIM_KEY,$("aimToggle").checked?"1":""));
 const AIM_EVERY=700;
 const AIM_STEPS=[
   {w:44,zoom:1.08,zooms:4,turn:4,turns:2,reach:9,keep:3},
@@ -43,7 +46,7 @@ function liveFrame(){
 /* ref is the previous photo, or null when there is nothing to aim at */
 async function startAim(ref){
   stopAim();
-  if(!ref)return;
+  if(!ref||!aimWanted())return;
   const me=aim={timer:0};
   let img;
   try{img=await loadImage(await photoUrl(ref.id,"thumb"))}catch(e){return}

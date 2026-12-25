@@ -65,7 +65,7 @@ function toggleEvents(){
 }
 
 /* Measurements as stored, with a decimal comma. Text that is not a number is shown as it is. */
-const READINGS=[["height","height","cm"],["leaves","leaf","blad"],["shoots","shoot","skott"],["largestLeaf","leafsize","cm blad"],["lost","fall","tappat blad","tappade blad"],["ppfd","light","PPFD"],["humidity","humidity","%"],["temperature","temp","°C"],["pot","pot","cm kruka"]];
+const READINGS=[["height","height","cm"],["leaves","leaf","blad"],["shoots","shoot","skott"],["largestLeaf","leafsize","cm blad"],["lost","fall","tappat blad","tappade blad"],["white","white","% vitt"],["ppfd","light","PPFD"],["humidity","humidity","%"],["temperature","temp","°C"],["pot","pot","cm kruka"]];
 function docReading(v,unit,many=unit){return `${num(v)===null?v:dec(num(v),2)}\u00a0${num(v)===1?unit:many}`}
 function docReadings(d){return READINGS.filter(([k])=>d[k]).map(([k,,...unit])=>docReading(d[k],...unit)).join(", ")}
 function docPills(d){

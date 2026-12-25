@@ -3,6 +3,7 @@ const METRICS=[
   {key:"height",label:"Höjd",unit:"cm",grow:true},
   {key:"leaves",label:"Antal blad",unit:"blad",grow:true,whole:true},
   {key:"largestLeaf",label:"Största blad",unit:"cm",grow:true},
+  {key:"white",label:"Vitt i bladet",unit:"%"},
   {key:"ppfd",label:"PPFD",unit:"PPFD"},
   {key:"humidity",label:"Luftfuktighet",unit:"%"},
   {key:"temperature",label:"Temperatur",unit:"°C"}
