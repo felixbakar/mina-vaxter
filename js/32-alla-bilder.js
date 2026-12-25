@@ -80,7 +80,8 @@ function latestPhotosHtml(){
   if(!shown&&!sort)return "";
   return `<section class="sec" id="latestPhotos"><div class="sec-head"><h2 class="display">${shown?"Senaste bilder":"Bilder"}</h2>${shown?`<button class="link-btn" onclick="openAllPhotos()">Alla ${list.length}</button>`:""}</div>
     ${shown?`<div class="gal every">${list.slice(0,RECENT_SHOWN).map(photoTile).join("")}</div>`:`<p class="muted" style="margin:0">Har du fotat flera växter med telefonens kamera? Välj alla bilder på en gång och tryck på rätt växt för varje bild.</p>`}
-    ${sort?`<button class="compare-btn wide" onclick="pickSortFiles()">${ic("gallery")}Sortera in bilder</button>`:""}</section>`;
+    ${sort?`<button class="compare-btn wide" onclick="pickSortFiles()">${ic("gallery")}Sortera in bilder</button>`:""}
+    ${wallPlants().length>1?`<button class="compare-btn wide" onclick="shareCollection(this)">${ic("share")}Samlingen som bild</button>`:""}</section>`;
 }
 function paintAllPhotos(){
   const list=allPhotos(),months=new Map();

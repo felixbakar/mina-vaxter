@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.42.0 – 2026-12-25
+
+- "Dela alla i en bild" under "Till salu" puts every plant for sale in one picture with its name and price, and "Samlingen som bild" in the overview does the same for the collection. `wallImage` in `js/26-delbilder.js`
+
 ## 3.41.0 – 2026-12-25
 
 - "Jämna ut ljuset" in "Gör film" lifts dark photos to the brighter ones around them and takes away a cast from a lamp, so that the film does not flicker. The photos themselves are not changed. `js/51-ljus.js`

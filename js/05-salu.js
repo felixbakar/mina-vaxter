@@ -47,7 +47,7 @@ function renderSale(root){
   const sold=pool.filter(isSold).sort((a,b)=>(b.sale.soldDate||"").localeCompare(a.sale.soldDate||""));
   const total=list.length&&list.every(p=>p.sale.price!=null)?kr(list.reduce((n,p)=>n+p.sale.price,0)):"";
   const body=list.length
-    ? `<div class="sale-list">${list.map(saleCard).join("")}</div>`
+    ? `<div class="sale-list">${list.map(saleCard).join("")}</div>${list.length>1?`<button class="compare-btn wide" onclick="shareForSale(this)">${ic("share")}Dela alla i en bild</button>`:""}`
     : `<section class="sale-empty"><strong>Inget är till salu just nu.</strong>Öppna en växt, tryck på Mer och välj Sätt till salu, eller använd knappen nedan. Då dyker den upp här.</section>`;
   let soldSec="";
   if(sold.length){

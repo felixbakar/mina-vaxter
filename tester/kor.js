@@ -1008,6 +1008,14 @@ test("share an ad",async p=>{
   await p.evaluate(()=>go("sale"));await p.click(".sale-btn >> text=Dela");await p.waitForFunction(()=>window._ad);
   eq(await p.evaluate(()=>[_ad.text.replace(/\u00a0/g," "),_ad.files.length]),["Deliciosa, Monstera\n3 blad, 45,5 cm hög, 17 cm kruka\n3 blad\nPris: 450 kr",1]);
 });
+test("everything for sale, and the whole collection, are shared as one picture",async p=>{
+  const s=seed();s.plants.forEach((x,i)=>{if(i<3){x.sale={price:i?100*i:null,note:"",since:iso(-3),sold:false};delete x.left}});await load(p,s);await p.evaluate(()=>{navigator.canShare=undefined;go("sale")});
+  const get=async sel=>{const [d]=await Promise.all([p.waitForEvent("download"),p.click(sel)]);const f=path.join(os.tmpdir(),"vagg-"+Date.now()+".jpg");await d.saveAs(f);const b="data:image/jpeg;base64,"+fs.readFileSync(f).toString("base64");fs.unlinkSync(f);
+    return [d.suggestedFilename().replace(/-20\d\d.*/,""),await p.evaluate(async src=>{const i=await loadImage(src),cv=document.createElement("canvas");cv.width=i.width;cv.height=i.height;const c=cv.getContext("2d");c.drawImage(i,0,0);const d=c.getImageData(0,250,i.width,i.height-250).data;let lime=0;for(let k=0;k<d.length;k+=4)if(d[k]>180&&d[k+1]>210&&d[k+2]<130)lime++;return [i.width,i.height>400,lime]},b)]};
+  const [sale,a]=await get("text=Dela alla i en bild");eq([sale,a[0],a[1]],["till-salu",1080,true]);ok(a[2]>300,"the prices are missing: "+a[2]);
+  await p.evaluate(()=>{ui.part="alla";go("stats")});const [all,b]=await get("text=Samlingen som bild");eq([all,b[0],b[1]],["samlingen",1080,true]);ok(b[2]<100,"there is no price on the plants in the collection: "+b[2]);
+  eq(await p.evaluate(async()=>{const h=async n=>{const i=await loadImage(URL.createObjectURL(await wallImage("Titel","Text",Array.from({length:n},(_,k)=>plants[k%plants.length]))));return i.height};return [await h(3)<await h(4),await h(60)<16000]}),[true,true]);
+});
 /* ── Trash ── */
 test("delete, restore and family links",async p=>{
   await load(p);await p.evaluate(()=>go("albo1"));

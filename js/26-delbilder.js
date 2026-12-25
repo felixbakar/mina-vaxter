@@ -151,3 +151,42 @@ function shareSeries(btn,id){
   const p=plantById(id);
   if(p)return shareImage(btn,`${fileNameOf(p)}-tidslinje.jpg`,()=>seriesImage(p),"tidslinje"+id);
 }
+
+/* Many plants in one picture, each with its latest photo and its name. tag(p) gives a short line in lime, such as a price. */
+const WALL_MAX=60;
+async function wallImage(title,sub,list,tag=()=>""){
+  const n=list.length,cols=n===3?3:n<=4?2:n<=12?3:n<=24?4:5,W=1080,edge=44,gap=cols>3?18:24,w=(W-edge*2-gap*(cols-1))/cols,photoH=w*1.2;
+  const px=Math.round(Math.max(22,w*.092)),tags=list.map(tag),cellH=photoH+px*(tags.some(Boolean)?3.4:1.9)+gap*.6,head=250;
+  const cv=document.createElement("canvas"),ctx=cv.getContext("2d");
+  cv.width=W;cv.height=Math.round(head+Math.ceil(n/cols)*cellH+30);
+  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  ctx.fillStyle="#0F3D2C";ctx.fillRect(0,0,W,cv.height);
+  ctx.fillStyle="#FFFFFF";ctx.fillText(shrinkText(ctx,title,W-edge*2-190,128,70),edge,148);
+  ctx.fillStyle="#D5E5D6";canvasFont(ctx,600,38);ctx.fillText(sub,edge+2,206);
+  canvasLeaf(ctx,W-edge-140,56,1.4);
+  for(const [i,p] of list.entries()){
+    const x=edge+i%cols*(w+gap),y=head+Math.floor(i/cols)*cellH,photo=mainPhotos(p).pop();
+    const img=photo?await photoUrl(photo.id,cols>2?"thumb":"full").then(loadImage).catch(()=>null):null;
+    ctx.save();
+    leafBox(ctx,x,y,w,photoH,w*.2,w*.04);ctx.clip();
+    if(img)drawCover(ctx,img,x,y,w,photoH);
+    else{
+      ctx.fillStyle="#1B5A41";ctx.fillRect(x,y,w,photoH);
+      canvasLeaf(ctx,x+w*.25,y+photoH/2-w*.25,w*.005);
+    }
+    ctx.restore();
+    ctx.fillStyle="#FFFFFF";canvasFont(ctx,700,px);ctx.fillText(fitText(ctx,p.name,w-4),x+2,y+photoH+px*1.4);
+    if(tags[i]){ctx.fillStyle="#CDEB4B";canvasFont(ctx,800,px*1.15,true);ctx.fillText(tags[i],x+2,y+photoH+px*2.65)}
+  }
+  return toJpeg(cv);
+}
+/* The plants in the collection, in the user's own order. Beyond WALL_MAX they would be too small to see. */
+function wallPlants(){return scope().filter(p=>!isGone(p)&&mainPhotos(p).length).sort(byOwnOrder).slice(0,WALL_MAX)}
+function shareCollection(btn){
+  const list=wallPlants();
+  return shareImage(btn,`samlingen-${today()}.jpg`,()=>wallImage(activeGroup==="other"?"Mina växter":"Mina monsteror",plural(list.length,"växt","växter"),list));
+}
+function shareForSale(btn){
+  const list=scope().filter(isForSale).sort(byOwnOrder).slice(0,WALL_MAX);
+  return shareImage(btn,`till-salu-${today()}.jpg`,()=>wallImage("Till salu",plural(list.length,"växt","växter"),list,p=>p.sale.price!=null?kr(p.sale.price):""));
+}
