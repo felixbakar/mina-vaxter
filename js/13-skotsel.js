@@ -216,7 +216,7 @@ function infoText(p,k){
 function infoHtml(p){
   const rows=INFO_FIELDS.map(([k,l])=>{const t=infoText(p,k);return t?`<div><dt>${l}</dt><dd>${escapeHtml(t)}</dd></div>`:""}).join("");
   const note=p.info&&p.info.not?`<p class="log-note">${escapeHtml(p.info.not)}</p>`:"";
-  return `${rows?`<dl class="facts">${rows}</dl>`:""}${note}
+  return `${rows?`<dl class="facts">${rows}</dl>`:""}${note}${whereHtml(p)}
     <button class="compare-btn wide" onclick="openInfoDialog('${p.id}')">${ic("pencil")}${rows||note?"Ändra växtkort":"Fyll i växtkort"}</button>`;
 }
 let infoTarget=null;

@@ -228,8 +228,8 @@ function toggleSearch(){
   else repaintGrid();
 }
 function gridHtml(mine){
-  const list=visiblePlants(mine);
-  return list.length?`<div class="grid">${list.map(tileHtml).join("")}</div>`
+  const list=visiblePlants(mine),place=!ui.q&&(ui.filter||"").startsWith("plats:")?ui.filter.slice(6):"";
+  return list.length?`${place?mapPicture(mapOf(place)):""}<div class="grid">${list.map(tileHtml).join("")}</div>`
     :`<section class="sale-empty"><strong>Ingen växt passar.</strong>Ändra sökningen eller välj Alla.</section>`;
 }
 /* Redraws only the grid so that the search field keeps its focus and caret position */

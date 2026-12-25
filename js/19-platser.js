@@ -72,8 +72,8 @@ function readingText(r){
 /* One shared date if all readings are from the same day, otherwise a date per reading */
 function readingsText(rs){
   if(!rs.length)return "Inga mätvärden ännu";
-  const same=rs.every(r=>r.date===rs[0].date);
-  return rs.map(r=>readingText(r)+(same?"":` (${dm(r.date)})`)).join(", ")+(same?` (${dm(rs[0].date)})`:"");
+  const same=rs.every(r=>r.date===rs[0].date),day=r=>` (${dm(r.date).replace(" ","\u00a0")})`;
+  return rs.map(r=>readingText(r)+(same?"":day(r))).join(", ")+(same?day(rs[0]):"");
 }
 function placesHtml(){
   const mine=scope().filter(p=>!isGone(p)),places=placesOf(mine);
@@ -85,7 +85,7 @@ function placesHtml(){
   return `${head}<div class="places">${places.map(x=>{
     const charts=placeCharts(x.name,log),readings=placeReadings(x.name,log),open=charts.length&&ui.place===x.name;
     return `<article class="place"><div class="place-head"><div><h3>${escapeHtml(x.name)}</h3><p>${plural(x.list.length,"växt","växter")}</p>
-      <p>${readingsText(readings)}</p>${climateHtml(readings)}</div><span class="prow-pic stack n${Math.min(3,x.list.length)}">${x.list.slice(0,3).map(plantPic).join("")}</span></div>
+      <p>${readingsText(readings)}</p>${climateHtml(readings)}</div>${mapOf(x.name)?"":`<span class="prow-pic stack n${Math.min(3,x.list.length)}">${x.list.slice(0,3).map(plantPic).join("")}</span>`}</div>
       <div class="due-btns"><button class="due-btn" data-place="${escapeHtml(x.name)}" onclick="openBulkDialog(this.dataset.place)">Logga</button><button class="due-btn ghost" data-place="${escapeHtml(x.name)}" onclick="showPlace(this.dataset.place)">Visa</button>${charts.length?`<button class="due-btn ghost" data-place="${escapeHtml(x.name)}" aria-expanded="${!!open}" onclick="togglePlaceChart(this.dataset.place)">${open?"Dölj":"Kurva"}</button>`:""}</div>${open?placeChartHtml(x.name,charts):""}${mapHtml(x.name)}</article>`;
   }).join("")}</div>${without?`<p class="rg-note small">${plural(without,"växt","växter")} saknar plats.</p>`:""}
     <button class="link-btn" onclick="openSensorDialog()">Läs in mätvärden från en sensor</button></section>`;

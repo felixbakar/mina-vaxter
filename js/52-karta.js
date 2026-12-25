@@ -32,18 +32,27 @@ function mapUrl(m){
   return url;
 }
 function plantsAt(place){return scope().filter(p=>!isGone(p)&&p.info&&p.info.plats===place).sort(byOwnOrder)}
-/* The pins of plants that still stand here. A plant that has been moved keeps its pin, in case it comes back. */
-function pinsHtml(m,action){
+/* The pins of plants that still stand here. A plant that has been moved keeps its pin, in case it comes back. current is
+   the plant whose page the map is on. */
+function pinsHtml(m,action,current){
   const here=new Map(plantsAt(m.place).map(p=>[p.id,p]));
   return m.pins.filter(q=>here.has(q.id)).map(q=>{
     const p=here.get(q.id),due=needsCare(p);
-    return `<button type="button" class="pin${due?" due":""}" data-id="${p.id}" style="left:${(q.x*100).toFixed(1)}%;top:${(q.y*100).toFixed(1)}%" aria-label="${escapeHtml(p.name)}${due?", har något att göra":""}"${action?` onclick="${action}('${p.id}')"`:""}>${plantPic(p)}</button>`;
+    return `<button type="button" class="pin${due?" due":""}${p===current?" on":""}" data-id="${p.id}" style="left:${(q.x*100).toFixed(1)}%;top:${(q.y*100).toFixed(1)}%" aria-label="${escapeHtml(p.name)}${due?", har något att göra":""}"${action?` onclick="${action}('${p.id}')"`:""}>${plantPic(p)}</button>`;
   }).join("");
 }
 function mapHtml(place){
-  const m=mapOf(place),name=escapeHtml(place);
-  if(!m)return `<button class="link-btn" data-place="${name}" onclick="openMap(this.dataset.place)">Gör en karta med foto</button>`;
-  return `<div class="map" style="aspect-ratio:${m.ratio.toFixed(3)}"><img src="${mapUrl(m)}" alt="Foto av ${name}" loading="lazy">${pinsHtml(m,"openPlant")}
+  return mapPicture(mapOf(place))||`<button class="link-btn" data-place="${escapeHtml(place)}" onclick="openMap(this.dataset.place)">Gör en karta med foto</button>`;
+}
+/* On the page of a plant, where it stands */
+function whereHtml(p){
+  const m=p.info&&p.info.plats&&!isGone(p)?mapOf(p.info.plats):null;
+  return m&&m.pins.some(q=>q.id===p.id)?mapPicture(m,p):"";
+}
+function mapPicture(m,current){
+  if(!m)return "";
+  const name=escapeHtml(m.place);
+  return `<div class="map${current?" where":""}" style="aspect-ratio:${m.ratio.toFixed(3)}"><img src="${mapUrl(m)}" alt="Foto av ${name}" loading="lazy">${pinsHtml(m,"openPlant",current)}
     <button type="button" class="map-edit" data-place="${name}" aria-label="Ändra kartan över ${name}" onclick="openMap(this.dataset.place)">${ic("pencil")}</button></div>`;
 }
 
@@ -146,4 +155,12 @@ $("mapDelete").onclick=async()=>{
   toast("Kartan togs bort",{label:"Ångra",run:async()=>{await saveShared("maps",[...maps,m]);render();toast("Kartan är tillbaka")}});
 };
 $("mapDone").onclick=()=>$("mapDialog").close();
-$("mapDialog").addEventListener("close",e=>{if(e.target===$("mapDialog")&&!$("mapDialog").open){mapping=null;$("mapImg").removeAttribute("src");$("mapPins").innerHTML="";repaintPlaces()}});
+$("mapDialog").addEventListener("close",e=>{
+  if(e.target!==$("mapDialog")||$("mapDialog").open)return;
+  mapping=null;
+  $("mapImg").removeAttribute("src");$("mapPins").innerHTML="";
+  repaintPlaces();
+  repaintGrid();
+  const where=document.querySelector(".map.where"),p=currentPlant();
+  if(where&&p)where.outerHTML=whereHtml(p);
+});

@@ -501,6 +501,10 @@ html[data-theme=dark] .cal .now b{color:#FF8ACB}
 .pin :is(img,.no-pic){display:grid;place-items:center;width:36px;height:36px;object-fit:cover;border-radius:14px 4px 14px 4px;pointer-events:none}
 .pin .leafmark{width:22px;height:22px}
 .pin.due::after{content:"";position:absolute;top:-6px;right:-6px;width:13px;height:13px;border-radius:50%;background:var(--glow);box-shadow:0 0 0 2.5px #fff}
+.map.where{margin-top:18px}
+.map.where .pin:not(.on){opacity:.6}
+.pin.on{z-index:1;transform:scale(1.25);box-shadow:0 0 0 3px var(--lime),0 3px 12px rgba(8,30,21,.6)}
+#gridWrap .map{margin-bottom:22px}
 .map-edit{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(8,30,21,.74);color:#fff}
 .map-edit .ic{width:21px;height:21px}
 #mapStage{margin-top:14px;cursor:crosshair;touch-action:pan-y;user-select:none;-webkit-user-select:none}

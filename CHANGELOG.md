@@ -2,6 +2,10 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.43.1 – 2026-12-25
+
+- The map of a place is also shown in the collection when only that place is chosen, and under "Om växten", where the pin of the plant is marked. `mapPicture` and `whereHtml` in `js/52-karta.js`
+
 ## 3.43.0 – 2026-12-25
 
 - A place can have a map: a photo of the cabinet, shelf or window, with a pin for every plant that stands there. A pin opens its plant and shows when there is something to do. Pins are placed by tapping the photo, dragged to move, and tapped to be placed again. `js/52-karta.js`

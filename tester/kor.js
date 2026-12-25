@@ -662,6 +662,9 @@ test("a place gets a map: a photo with a pin for every plant",async p=>{
   const f=await exportFile(p);await p.evaluate(()=>saveShared("maps",[]));await p.evaluate(()=>openBackupDialog());await p.setInputFiles("#importFile",f);await p.click("#askOk");await p.waitForFunction(()=>maps.length===1&&maps[0].pins.length===2&&!$("backupDialog").open);
   eq(await p.evaluate(()=>[normalizeMaps([{place:"A",image:"data:text/html;base64,AAAA",ratio:1,pins:[]},{place:"B",image:"data:image/jpeg;base64,AA",ratio:1,pins:[{id:"x",x:2,y:0},{id:'"><b',x:0,y:0}]}]).map(m=>[m.place,m.pins.length])]),[[["B",0]]],"what is read from a file is checked");
   await p.evaluate(async()=>{await changeTogether([plantsAt("Växtskåpet")[0]],q=>{q.info.plats="Köket"});go("stats")});eq(await p.locator(".place .map .pin").count(),1);await p.locator(".place .map .pin").click();await p.waitForFunction(()=>!!currentPlant());
+  /* The page of the plant shows where it stands, and so does the collection when only this place is shown */
+  eq(await p.evaluate(()=>{const id=plantsAt("Växtskåpet")[0].id;go(id);showTab("om");const on=document.querySelectorAll(".map.where .pin.on");return [on.length,on[0]&&on[0].dataset.id===id]}),[1,true]);await p.click(".map.where .map-edit");await p.click("#mapDone");await p.waitForFunction(()=>!$("mapDialog").open);eq(await p.locator(".map.where .pin.on").count(),1);
+  await p.evaluate(()=>showPlace("Växtskåpet"));eq(await p.locator("#gridWrap .map .pin").count(),1);await p.evaluate(()=>setFilter(""));eq(await p.locator("#gridWrap .map").count(),0);
   await p.evaluate(()=>{go("stats");openMap("Växtskåpet")});await p.click("#mapDelete");await p.waitForFunction(()=>!maps.length);await p.click("#toast button");await p.waitForFunction(()=>maps.length===1);
 });
 test("the latest photos of the collection, and all of them by month",async p=>{
