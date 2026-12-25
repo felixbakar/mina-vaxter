@@ -17,26 +17,33 @@ function openFilmDialog(id){
   $("filmMake").disabled=false;
   $("filmMake").textContent="Skapa film";
   $("filmSave").style.display="none";
-  $("filmSpeed").disabled=false;
+  $("filmSpeed").disabled=$("filmStill").disabled=false;
   const c=$("filmCanvas");
   c.width=FILM_W;c.height=FILM_H;
   $("filmDialog").showModal();
   filmFrame(mainPhotos(p)[0]).then(f=>{if(film&&film.id===id&&!film.busy)filmDraw(c.getContext("2d"),f,null,0,p,mainPhotos(p)[0],0)}).catch(()=>{});
 }
-/* Scales the image down to the film size so that many images do not exhaust memory */
-function filmFrame(photo){
-  return new Promise((resolve,reject)=>{
-    const img=new Image();
-    img.onload=()=>{
-      const c=document.createElement("canvas");
-      c.width=FILM_W;c.height=FILM_H;
-      const s=Math.max(FILM_W/img.width,FILM_H/img.height),w=img.width*s,h=img.height*s;
-      c.getContext("2d").drawImage(img,(FILM_W-w)/2,(FILM_H-h)/2,w,h);
-      resolve(c);
-    };
-    img.onerror=()=>reject(new Error("Image could not be loaded"));
-    photoUrl(photo.id).then(u=>{img.src=u},reject);
-  });
+/* Scales the photo down to the film size so that many photos do not exhaust memory */
+async function filmFrame(photo,t=FIT_START){
+  const img=await loadImage(await photoUrl(photo.id)),c=document.createElement("canvas");
+  c.width=FILM_W;c.height=FILM_H;
+  drawFit(c.getContext("2d"),FILM_W,FILM_H,img,t,t!==FIT_START);
+  return c;
+}
+/* Fits every photo to the one before, so that the plant stays in place through the film. Where no safe place is
+   found the photo is shown as it is, and the next one is fitted to that. Done before the recording starts, since the
+   search would make the film stutter. */
+async function filmFits(photos,alive,progress){
+  const fits=[FIT_START];
+  let before=await filmFrame(photos[0]);
+  for(let i=1;i<photos.length&&alive();i++){
+    progress(i+1);
+    await new Promise(r=>setTimeout(r,20));
+    const img=await loadImage(await photoUrl(photos[i].id)).catch(()=>null),found=img&&matchPhotos(before,img);
+    fits.push(found?tamed(found):FIT_START);
+    if(img)before=await filmFrame(photos[i],fits[i]);
+  }
+  return fits;
 }
 function filmDraw(ctx,a,b,k,p,photo,day){
   ctx.globalAlpha=1;
@@ -63,11 +70,14 @@ async function makeFilm(){
   const run=++film.run,me=film,photos=mainPhotos(p),hold=Number($("filmSpeed").value);
   const alive=()=>film===me&&me.run===run;
   me.busy=true;
-  $("filmMake").disabled=true;$("filmSpeed").disabled=true;
+  $("filmMake").disabled=$("filmSpeed").disabled=$("filmStill").disabled=true;
   const ctx=$("filmCanvas").getContext("2d");
   let rec=null,stream=null;
   try{
-    let cur=await filmFrame(photos[0]),next=null;
+    if($("filmStill").checked&&!me.fits)me.fits=await filmFits(photos,alive,n=>{$("filmMake").textContent=`Passar in ${n} av ${photos.length}`});
+    if(!alive())return;
+    const fits=$("filmStill").checked?me.fits:[],frame=i=>filmFrame(photos[i],fits[i]);
+    let cur=await frame(0),next=null;
     const day=i=>daysBetween(photos[0].date,photos[i].date);
     filmDraw(ctx,cur,null,0,p,photos[0],0);
     stream=$("filmCanvas").captureStream(30);
@@ -78,7 +88,7 @@ async function makeFilm(){
     rec.start(500);
     for(let i=0;i<photos.length&&alive();i++){
       const last=i===photos.length-1;
-      const loading=last?Promise.resolve(null):filmFrame(photos[i+1]).catch(()=>null);
+      const loading=last?Promise.resolve(null):frame(i+1).catch(()=>null);
       $("filmMake").textContent=`Bild ${i+1} av ${photos.length}`;
       await filmFor(last?hold+900:hold,()=>filmDraw(ctx,cur,null,0,p,photos[i],day(i)),alive);
       if(last)break;
@@ -99,7 +109,7 @@ async function makeFilm(){
   }finally{
     if(rec&&rec.state!=="inactive")try{rec.stop()}catch(e){}
     if(stream)stream.getTracks().forEach(t=>t.stop());
-    if(alive()){me.busy=false;$("filmMake").disabled=false;$("filmSpeed").disabled=false}
+    if(alive()){me.busy=false;$("filmMake").disabled=$("filmSpeed").disabled=$("filmStill").disabled=false}
   }
 }
 function filmFor(ms,draw,alive){

@@ -41,6 +41,7 @@ App: https://felixbakar.github.io/mina-vaxter/
 | `js/31-milstolpar.js` | Milestones, worked out from what is already stored |
 | `js/32-alla-bilder.js` | All photos of a plant, to move or delete several at once |
 | `js/33-insikter.js` | How place, season, light and feeding relate to new leaves |
+| `js/34-passa-in.js` | Fits a photo to the previous one, by hand or automatically |
 | `js/99-start.js` | App startup |
 | `sw.js` | Service worker for offline support |
 | `version.js` | Version number |

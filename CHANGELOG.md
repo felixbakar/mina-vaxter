@@ -2,6 +2,12 @@
 
 Newest version first. The app's user interface is in Swedish, so Swedish UI labels are quoted as they appear in the app.
 
+## 3.14.0 – 2026-12-25
+
+- A photo can be fitted to the previous one: drag, pinch and turn it under the previous photo, or let the app find the place. The button is on the photo in "Ny bild" and "Redigera bild". Edges the photo does not reach are filled with its own blurred colours. `js/34-passa-in.js`
+- "Håll växten stilla" for films fits every photo to the one before, so that only the growth moves. `filmFits` in `js/16-film.js`
+- The camera compares with the photo that is closest in time.
+
 ## 3.13.0 – 2026-12-25
 
 - "Alla bilder": every photo of a plant in one place, by year, including root photos. Several can be chosen and moved to another plant or deleted at once, and undone. Opened from the number of photos on the plant page. `js/32-alla-bilder.js`

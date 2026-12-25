@@ -223,6 +223,7 @@ function showPreview(file){
 function previewShown(on){
   $("preview").style.display=on?"block":"none";
   $("photoBox").hidden=$("turnPhoto").hidden=!on;
+  $("fitPhoto").hidden=!on||!photoBefore($("photoDate").value||today());
   $("photoPick").classList.toggle("small",on);
 }
 function hidePreview(){

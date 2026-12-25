@@ -9,7 +9,7 @@ $("plantName").addEventListener("keydown",e=>{if(e.key==="Enter")createPlant()})
 /* Screen readers announce the dialog heading, and fields with the same name in different dialogs can be told apart */
 document.querySelectorAll("dialog").forEach(d=>{
   const h=d.querySelector("h2");
-  if(!h){d.setAttribute("aria-label","Kamera");return}
+  if(!h)return;   /* the camera and the fitting have their own heading */
   if(!h.id)h.id=d.id+"Title";
   d.setAttribute("aria-labelledby",h.id);
   /* Focus the heading instead of the first field, which would open the keyboard on a phone.

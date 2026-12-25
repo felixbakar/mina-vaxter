@@ -50,14 +50,6 @@ function stopCamera(){
 /* ───────── Camera with the previous photo as a ghost ───────── */
 const GHOST_KEY="mina-vaxter-spoke";
 let camStream=null,camFacing="environment",camTarget="photo",camGhostOn=true,camZooms=[],camZoom=1;
-function ghostReference(){
-  const plant=plants.find(p=>p.id===activePlantId);
-  if(!plant)return null;
-  const isRoot=$("rootPhoto").checked;
-  return (plant.photos||[])
-    .filter(x=>!!x.rootPhoto===isRoot && x.id!==editingPhotoId)
-    .sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
-}
 function applyGhostOpacity(){
   const val=Number($("camOpacity").value);
   $("camGhost").style.opacity=camGhostOn?val/100:0;
@@ -112,7 +104,7 @@ function cameraFailed(e){
 }
 /* Shows the latest photo of the active plant as a transparent overlay, and as itself on the button */
 function showGhost(){
-  const plant=plants.find(p=>p.id===activePlantId),ref=camTarget==="doc"?null:ghostReference(),g=$("camGhost");
+  const plant=plants.find(p=>p.id===activePlantId),ref=camTarget==="doc"?null:photoBefore(today()),g=$("camGhost");
   if(ref){showPhoto(g,ref.id);showPhoto($("camGhostThumb"),ref.id)}
   else{clearPhoto(g);clearPhoto($("camGhostThumb"))}
   g.style.display=ref?"block":"none";

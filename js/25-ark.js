@@ -1,5 +1,5 @@
 /* ───────── Sheets ─────────
-   Every dialog except the camera is a sheet. It closes with its button, with Escape, with a tap outside it,
+   Every dialog except the camera and the fitting of photos is a sheet. It closes with its button, with Escape, with a tap outside it,
    and by pulling the handle at the top down. Closing always goes through close(), so the close events still run. */
 const SHEET_PULL=110;   /* px the handle must be pulled before the sheet closes */
 /* Forms that can be opened again with everything still filled in. The photo form clears the chosen photo, so it asks first instead. */
@@ -21,7 +21,7 @@ async function dismissSheet(d){
   d.close();
   offerResume(d);
 }
-document.querySelectorAll("dialog:not(#cameraDialog)").forEach(d=>{
+document.querySelectorAll("dialog:not(#cameraDialog,#fitDialog)").forEach(d=>{
   d.addEventListener("click",e=>{if(e.target===d)dismissSheet(d)});
   d.addEventListener("cancel",e=>{
     if(e.target!==d)return;

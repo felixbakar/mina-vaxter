@@ -1049,6 +1049,57 @@ test("timeline film",async p=>{
   if(SHOTS)await p.screenshot({path:path.join(SHOTS,"dialog-film.png")});
   await p.click("#filmClose");await p.waitForFunction(()=>film===null);
 });
+/* A room with furniture, a pot and leaves, drawn from a seed. extra adds a leaf and lets the others move a little. */
+const ROOM=`window.room=(n,extra)=>{let q=n*977+5;const R=()=>{q=(q*1103515245+12345)&0x7fffffff;return q/0x7fffffff},J=()=>extra?(R()-.5)*14:0,W=600,H=800,cv=document.createElement("canvas"),c=cv.getContext("2d");
+  cv.width=W;cv.height=H;c.fillStyle="#cfc7b8";c.fillRect(0,0,W,H);for(let k=0;k<10;k++){c.fillStyle="hsl("+R()*360+" 30% "+(30+R()*50)+"%)";c.fillRect(R()*W,R()*H*.7,30+R()*110,40+R()*170)}
+  c.fillStyle="#8a6b4d";c.fillRect(0,H*.82,W,H*.18);c.fillStyle="#7a4a35";c.fillRect(240,600,130,125);
+  for(let k=0;k<6+(extra?1:0);k++){const a=-Math.PI*(.08+.84*k/6),l=170+(k*53)%160,x=305+Math.cos(a)*l+J(),y=600+Math.sin(a)*l+J();c.fillStyle="hsl(125 40% "+(22+k*3)+"%)";c.beginPath();c.ellipse(x,y,70,55,a,0,7);c.fill()}
+  return cv}`;
+test("a moved, zoomed and turned photo is fitted automatically, and a different one is refused",async p=>{
+  await p.evaluate(ROOM);
+  const r=await p.evaluate(()=>{
+    const out=[],at=(t,[x,y])=>[t.x+t.z*(x*Math.cos(t.r)-y*Math.sin(t.r)),t.y+t.z*(x*Math.sin(t.r)+y*Math.cos(t.r))];
+    for(const [n,t0] of [[1,{z:1.15,r:.07,x:.06,y:-.05}],[2,{z:1.3,r:-.09,x:-.08,y:.04}],[3,{z:1,r:0,x:.09,y:0}]]){
+      const now=room(n,true),shot=document.createElement("canvas");shot.width=600;shot.height=800;const c=shot.getContext("2d");drawFit(c,600,800,now,t0);
+      c.fillStyle="rgba(255,220,150,.25)";c.fillRect(0,0,600,800);   /* evening light */
+      const t=matchPhotos(room(n,false),shot);
+      out.push(t?Math.max(...[[-.5,-.66],[.5,-.66],[-.5,.66],[.5,.66]].map(q=>{const e=at(t,at(t0,q));return Math.hypot(e[0]-q[0],e[1]-q[1])})):"none");
+    }
+    /* Another place: other furniture, upside down */
+    const other=document.createElement("canvas"),c=other.getContext("2d");other.width=600;other.height=800;c.translate(600,800);c.rotate(Math.PI);c.drawImage(room(8,false),0,0);
+    return [out,matchPhotos(room(1,false),other)];
+  });
+  ok(r[0].every(x=>x<.025),"off by: "+r[0]);eq(r[1],null,"different rooms");
+});
+test("a photo is fitted by hand and saved in the shape of the previous one",async p=>{
+  await load(p);await p.evaluate(ROOM);
+  await p.evaluate(async()=>{const x=plants.find(q=>q.id==="del"),cv=document.createElement("canvas");cv.width=900;cv.height=500;cv.getContext("2d").drawImage(room(4),0,0,900,500);x.photos=[{id:"r1",date:plusDays(today(),-30),data:room(4).toDataURL("image/jpeg")},{id:"r2",date:plusDays(today(),-2),data:cv.toDataURL("image/jpeg")}];await put(x);go("del");editPhoto("del","r2")});
+  await p.click("#fitPhoto");await p.waitForSelector("#fitDialog[open]");eq(await text(p,"#fitName"),"Deliciosa");
+  const b=await p.locator("#fitCanvas").boundingBox();ok(Math.abs(b.width/b.height-.75)<.01,"the frame has the shape of the previous photo");
+  const t=()=>p.evaluate(()=>({...fit.t}));
+  await p.mouse.move(b.x+100,b.y+100);await p.mouse.down();await p.mouse.move(b.x+130,b.y+90,{steps:4});await p.mouse.up();
+  let now=await t();ok(Math.abs(now.x-30/b.width)<.004&&Math.abs(now.y+10/b.width)<.004&&now.z===1,"drag: "+JSON.stringify(now));
+  /* Two fingers: the spots under them stay under them */
+  await p.evaluate(([x,y])=>{const f=(n,id,a,c)=>$("fitCanvas").dispatchEvent(new PointerEvent(n,{pointerId:id,clientX:a,clientY:c,bubbles:true}));$("fitCanvas").setPointerCapture=()=>{};
+    f("pointerdown",11,x+100,y+200);f("pointerdown",12,x+200,y+200);f("pointermove",12,x+300,y+200);f("pointerup",11,x+100,y+200);f("pointerup",12,x+300,y+200)},[b.x,b.y]);
+  const z=await t();ok(Math.abs(z.z-2)<.01&&Math.abs(z.r)<.01,"pinch: "+JSON.stringify(z));
+  ok(Math.abs((z.x*b.width+b.width/2-100)-2*(now.x*b.width+b.width/2-100))<1,"the spot under the still finger stays");
+  await p.fill("#fitTurn","10");ok(Math.abs((await t()).r-.1745)<.001);await p.click("#fitReset");eq(await t(),{z:1,r:0,x:0,y:0});
+  await p.focus("#fitCanvas");await p.keyboard.press("ArrowRight");await p.keyboard.press("+");now=await t();ok(now.x>0&&now.z>1,"keys");
+  if(SHOTS)await p.screenshot({path:path.join(SHOTS,"passa-in.png")});
+  await p.click("#fitSave");await p.waitForFunction(()=>!$("fitDialog").open&&selectedFile);await p.click("#savePhoto");await p.waitForFunction(()=>!$("photoDialog").open);
+  const size=await p.evaluate(async()=>{await saveChain;const i=await loadImage(URL.createObjectURL(await imageBlob("r2")));return [i.naturalWidth/i.naturalHeight,currentPlant().photos.length]});ok(Math.abs(size[0]-.75)<.01&&size[1]===2,"saved: "+size);
+  /* The first photo of a plant is compared with the one after it, and a single photo has nothing to be compared with */
+  await p.evaluate(()=>editPhoto("del","r1"));eq(await p.evaluate(()=>[$("fitPhoto").hidden,photoBefore($("photoDate").value).id]),[false,"r2"]);
+  await p.evaluate(async()=>{$("photoDialog").close();const x=currentPlant();x.photos=x.photos.slice(0,1);await put(x);editPhoto("del",x.photos[0].id)});eq(await p.evaluate(()=>$("fitPhoto").hidden),true);
+});
+test("a film can keep the plant still",async p=>{
+  await load(p);await p.evaluate(ROOM);if(!await p.evaluate(()=>filmMime()))return;
+  await p.evaluate(async()=>{const x=plants.find(q=>q.id==="del"),shot=t=>{const cv=document.createElement("canvas");cv.width=600;cv.height=800;drawFit(cv.getContext("2d"),600,800,room(5),t);return cv.toDataURL("image/jpeg")};
+    x.photos=[FIT_START,{z:1.12,r:.05,x:.05,y:0},{z:1.05,r:-.04,x:-.06,y:.03}].map((t,i)=>({id:"s"+i,date:plusDays(today(),i-9),data:shot(t)}));await put(x);go("del");openFilmDialog("del")});
+  await p.check("#filmStill");await p.selectOption("#filmSpeed","450");await p.click("#filmMake");await p.waitForSelector("#filmSave:visible",{timeout:40000});
+  const f=await p.evaluate(()=>film.fits.map(t=>[t.z,t.r,t.x]));ok(f.length===3&&Math.abs(f[1][0]-1/1.12)<.03&&Math.abs(f[1][1]+.05)<.02&&Math.abs(f[2][0]-1/1.05)<.03&&Math.abs(f[2][1]-.04)<.02,JSON.stringify(f));
+});
 /* ── iPhone ── */
 const IPHONE={ua:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 EdgiOS/140.0 Mobile/15E148 Safari/604.1",touch:true};
 test("iPhone users get home screen advice that can be dismissed",async p=>{

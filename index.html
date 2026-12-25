@@ -65,6 +65,7 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.6l4.2 4.2 8.8-9"/></symbol>
   <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M6 20v-9.3a6 6 0 0 1 12 0V20l-2-1.7L14 20l-2-1.7L10 20l-2-1.7zM10 11v.4M14 11v.4"/></symbol>
   <symbol id="i-archive" viewBox="0 0 24 24"><path d="M3.5 5h17v4h-17zM5 9v10.5h14V9M10 13h4"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M7 3v14h14M3 7h14v14"/></symbol>
   <symbol id="i-grip" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol>
   <symbol id="i-torch" viewBox="0 0 24 24"><path d="M13.5 3 6 13.5h5L10.5 21 18 10.5h-5z"/></symbol>
   <symbol id="i-flip" viewBox="0 0 24 24"><path d="M5 9.6A7.4 7.4 0 0 1 18.4 8M18.9 4.3V8.4h-4.1M19 14.4A7.4 7.4 0 0 1 5.6 16M5.1 19.7v-4.1h4.1"/></symbol>
@@ -109,6 +110,7 @@
     <div class="photo-box" id="photoBox" hidden>
       <img id="preview" class="preview" alt="Förhandsvisning">
       <button type="button" id="turnPhoto" aria-label="Rotera bilden" hidden><svg class="ic" aria-hidden="true"><use href="#i-turn"/></svg></button>
+      <button type="button" id="fitPhoto" aria-label="Passa in mot förra bilden" hidden><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg></button>
     </div>
     <div class="pick" id="photoPick">
       <button type="button" class="pick-btn main" id="openCameraBtn"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg><b>Ta bild</b><span>Med förra bilden ovanpå</span></button>
@@ -607,6 +609,8 @@
       <option value="850" selected>Lagom</option>
       <option value="1500">Lugnt</option>
     </select>
+    <label class="check-row"><input id="filmStill" type="checkbox"><span>Håll växten stilla</span></label>
+    <p class="field-hint">Varje bild passas in mot den förra. Det tar ungefär en sekund per bild.</p>
     <div class="modal-actions">
       <button class="secondary" id="filmClose">Stäng</button>
       <button class="primary" id="filmMake">Skapa film</button>
@@ -623,6 +627,36 @@
     <div class="modal-actions">
       <button class="secondary" id="askCancel">Avbryt</button>
       <button class="primary" id="askOk">OK</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="fitDialog" aria-labelledby="fitName">
+  <div class="cam-wrap">
+    <div class="cam-top">
+      <button type="button" class="cam-close" id="fitClose">Avbryt</button>
+      <div class="cam-title"><strong id="fitName"></strong><span id="fitRef"></span></div>
+      <button type="button" class="cam-close on" id="fitSave">Klar</button>
+    </div>
+    <div class="cam-stage" id="fitStage">
+      <div class="cam-box" id="fitBox">
+        <canvas id="fitCanvas" tabindex="0" autofocus role="img" aria-label="Bilden. Dra för att flytta, nyp för att zooma och vrida. Piltangenterna, plus och minus fungerar också."></canvas>
+        <img id="fitGhost" alt="">
+      </div>
+    </div>
+    <div class="cam-panel">
+      <div class="cam-slider">
+        <label for="fitOpacity">Förra bilden</label>
+        <input id="fitOpacity" type="range" min="0" max="100" value="50">
+      </div>
+      <div class="cam-slider">
+        <label for="fitTurn">Vrid</label>
+        <input id="fitTurn" type="range" min="-45" max="45" step="0.5" value="0">
+      </div>
+      <div class="fit-buttons">
+        <button type="button" class="cam-close" id="fitReset">Börja om</button>
+        <button type="button" class="cam-close" id="fitAuto">Passa in automatiskt</button>
+      </div>
     </div>
   </div>
 </dialog>
@@ -698,6 +732,7 @@
 <script src="js/31-milstolpar.js"></script>
 <script src="js/32-alla-bilder.js"></script>
 <script src="js/33-insikter.js"></script>
+<script src="js/34-passa-in.js"></script>
 <script src="js/99-start.js"></script>
 </body>
 </html>

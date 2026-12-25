@@ -163,3 +163,5 @@ input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1)}
 .welcome.first p{margin:14px 0 24px}
 .welcome.first .primary{width:100%;min-height:58px;font-size:18px}
 .welcome.first .link-btn{min-height:48px;margin-top:8px}
+#fitPhoto{top:66px}
+#preview+button[hidden]+#fitPhoto{top:10px}
